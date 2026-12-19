@@ -203,10 +203,15 @@ export default function Beskjedskjerm() {
         // Nyeste nederst, som i en meldingsapp: rull dit når noe kommer til.
         onContentSizeChange={() => rulle.current?.scrollToEnd({ animated: false })}
       >
+        {/* Hvem som ser hva, sagt rett ut. Det er ingen gruppechat, og det
+              skal ingen tro at det er. */}
         <View style={stil.forklaring}>
           <Tekst variant="liten" farget="myk" style={{ textAlign: "center" }}>
-            Det {fornavn} skriver her, går til alle som har meldt seg. Det du skriver, ser
-            bare {fornavn}.
+            {fornavn} skriver til alle som har meldt seg.
+          </Tekst>
+          <Tekst variant="liten" halvfet style={{ textAlign: "center" }}>
+            Det du skriver, går bare til {ansvarlig ?? "den ansvarlige"}. De andre på lista
+            ser det ikke.
           </Tekst>
         </View>
 
@@ -226,7 +231,7 @@ export default function Beskjedskjerm() {
                     {dagtekst(m.opprettet)}
                   </Tekst>
                 ) : null}
-                <Boble melding={m} />
+                <Boble melding={m} mottaker={fornavn} />
               </View>
             );
           })
@@ -243,9 +248,24 @@ export default function Beskjedskjerm() {
         <View
           style={[
             stil.skrivefelt,
+            stil.skrivefeltKolonne,
             { paddingBottom: (tastaturLuft > 0 ? 0 : insets.bottom) + rom.m },
           ]}
         >
+          {/* Mottakeren står rett over feltet, der man ser når man skriver. */}
+          <View style={stil.mottaker} accessible accessibilityLabel={`Til ${ansvarlig ?? "den ansvarlige"}, ansvarlig for arrangementet. De andre på lista ser det ikke.`}>
+            <View style={stil.laas}>
+              <View style={stil.laasBoyle} />
+              <View style={stil.laasKropp} />
+            </View>
+            <Tekst variant="liten" style={{ flexShrink: 1 }}>
+              <Tekst variant="liten" halvfet>
+                Til {ansvarlig ?? "den ansvarlige"}
+              </Tekst>
+              {ansvarlig ? " (ansvarlig)" : ""} · de andre på lista ser det ikke
+            </Tekst>
+          </View>
+          <View style={stil.skriverad}>
           <View style={{ flex: 1, gap: rom.xs }}>
             {sendefeil ? (
               <Tekst variant="liten" farget="rod">
@@ -259,7 +279,7 @@ export default function Beskjedskjerm() {
                 if (sendefeil) settSendefeil(null);
               }}
               onFocus={() => setTimeout(() => rulle.current?.scrollToEnd({ animated: true }), 250)}
-              placeholder={`Skriv til ${fornavn} …`}
+              placeholder={`Bare til ${fornavn} …`}
               placeholderTextColor={farge.granSvak}
               accessibilityLabel={`Skriv til ${fornavn}. Bare ${fornavn} ser det.`}
               multiline
@@ -287,6 +307,7 @@ export default function Beskjedskjerm() {
               </Tekst>
             )}
           </Pressable>
+          </View>
         </View>
       )}
     </View>
@@ -295,13 +316,13 @@ export default function Beskjedskjerm() {
 
 /* ── Én melding ──────────────────────────────────────────────────────── */
 
-function Boble({ melding }: { melding: Melding }) {
+function Boble({ melding, mottaker }: { melding: Melding; mottaker: string }) {
   const egen = melding.type === "svar";
   return (
     <View
       style={[stil.rad, egen ? stil.radEgen : null]}
       accessible
-      accessibilityLabel={`${egen ? "Du skrev" : `${melding.fra ?? "Den ansvarlige"} skrev`} klokka ${klokka(
+      accessibilityLabel={`${egen ? `Du skrev, bare til ${mottaker},` : `${melding.fra ?? "Den ansvarlige"} skrev til alle`} klokka ${klokka(
         new Date(melding.opprettet),
       )}: ${melding.tittel ?? ""} ${melding.tekst}`}
     >
@@ -324,6 +345,7 @@ function Boble({ melding }: { melding: Melding }) {
       </View>
       <Tekst variant="liten" farget="svak" style={egen ? { textAlign: "right" } : null}>
         kl. {klokka(new Date(melding.opprettet)).replace(":", ".")}
+        {egen ? ` · bare til ${mottaker}` : ""}
       </Tekst>
     </View>
   );
@@ -384,6 +406,7 @@ const stil = StyleSheet.create({
   midt: { flex: 1, alignItems: "center", justifyContent: "center", padding: rom.l },
   samtale: { padding: rom.l, gap: rom.m, paddingBottom: rom.xl },
   forklaring: {
+    gap: 2,
     alignSelf: "center",
     maxWidth: 320,
     paddingVertical: rom.s,
@@ -411,6 +434,30 @@ const stil = StyleSheet.create({
     backgroundColor: farge.gran,
     borderBottomRightRadius: radius.liten,
   },
+  skrivefeltKolonne: { flexDirection: "column", alignItems: "stretch", gap: rom.s },
+  skriverad: { flexDirection: "row", alignItems: "flex-end", gap: rom.s },
+  mottaker: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: rom.s,
+    alignSelf: "flex-start",
+    paddingVertical: rom.xs,
+    paddingHorizontal: rom.m,
+    borderRadius: 14,
+    backgroundColor: farge.messingLys,
+  },
+  // En liten hengelås, tegnet med to bokser: bøylen og låsekroppen.
+  laas: { alignItems: "center" },
+  laasBoyle: {
+    width: 7,
+    height: 5,
+    borderWidth: 1.5,
+    borderBottomWidth: 0,
+    borderColor: farge.messing,
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 4,
+  },
+  laasKropp: { width: 11, height: 8, borderRadius: 2, backgroundColor: farge.messing },
   skrivefelt: {
     flexDirection: "row",
     alignItems: "flex-end",
