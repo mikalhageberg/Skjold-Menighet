@@ -43,8 +43,8 @@ export function Beskjeder({
   }, [hendelser.length]);
 
   return (
-    <div style={{ display: "grid", gap: "2rem" }}>
-      {hendelser.length > 0 && (
+    <div className="samtaleboks">
+      {hendelser.length > 0 ? (
         <ol ref={liste} className="samtale" aria-label="Beskjeder og svar">
           {hendelser.map((h) => (
             <li key={`${h.type}-${h.id}`} className={`samtale__post samtale__post--${h.type}`}>
@@ -73,40 +73,48 @@ export function Beskjeder({
             </li>
           ))}
         </ol>
+      ) : (
+        <p className="samtale__tom">
+          {antallFrivillige === 0
+            ? "Ingen har meldt seg ennå. Så snart noen har gjort det, kan du skrive til alle på lista her."
+            : `Ingen beskjeder ennå. Det du skriver her, står i appen hos alle som har meldt seg, under navnet ${
+                ansvarlig ? `«${ansvarlig}»` : "ditt"
+              }. De kan svare deg, men ikke hverandre.`}
+        </p>
       )}
 
-      {antallFrivillige === 0 ? (
-        <p className="stille">
-          Så snart noen har meldt seg, kan du skrive en beskjed til alle på lista herfra.
-        </p>
-      ) : (
-        <BeskjedSkjema
+      {antallFrivillige > 0 && (
+        <Skrivefelt
           arrangementId={arrangementId}
           antallTelefoner={antallTelefoner}
           antallEpost={antallEpost}
           antallFrivillige={antallFrivillige}
-          ansvarlig={ansvarlig}
         />
       )}
     </div>
   );
 }
 
-function BeskjedSkjema({
+/**
+ * Skrivefeltet nederst i samtalen, som i en meldingsapp. Det vokser med
+ * teksten. Enter gir ny linje, siden en beskjed ofte har flere avsnitt;
+ * ⌘/Ctrl + Enter sender. Siden beskjeden går til alle og varselet ikke kan
+ * hentes tilbake, spørres det én gang før det sendes.
+ */
+function Skrivefelt({
   arrangementId,
   antallTelefoner,
   antallEpost,
   antallFrivillige,
-  ansvarlig,
 }: {
   arrangementId: string;
   antallTelefoner: number;
   antallEpost: number;
   antallFrivillige: number;
-  ansvarlig: string | null;
 }) {
   const [svar, send] = useActionState(sendBeskjedAction, START);
   const skjema = useRef<HTMLFormElement>(null);
+  const felt = useRef<HTMLTextAreaElement>(null);
   const [tekst, settTekst] = useState("");
 
   useEffect(() => {
@@ -116,15 +124,29 @@ function BeskjedSkjema({
     }
   }, [svar]);
 
+  // Feltet vokser med teksten, opp til et tak, og ruller derfra.
+  useEffect(() => {
+    const f = felt.current;
+    if (!f) return;
+    f.style.height = "auto";
+    f.style.height = `${Math.min(f.scrollHeight + 2, 240)}px`;
+  }, [tekst]);
+
   const utenApp = antallFrivillige - antallTelefoner;
+  const tom = !tekst.trim();
 
   return (
     <form
       ref={skjema}
       action={send}
-      className="skjema"
+      className="skriv"
       onSubmit={(e) => {
-        if (!window.confirm("Sende beskjeden til alle på lista? Den kan slettes fra appen etterpå, men varselet kan ikke hentes tilbake."))
+        if (
+          tom ||
+          !window.confirm(
+            "Sende beskjeden til alle på lista? Den kan slettes fra appen etterpå, men varselet kan ikke hentes tilbake.",
+          )
+        )
           e.preventDefault();
       }}
     >
@@ -136,60 +158,59 @@ function BeskjedSkjema({
         </p>
       )}
 
-      <div className="felt">
-        <label className="felt__etikett" htmlFor="beskjed-tekst">
-          Ny beskjed
+      <div className="skriv__rad">
+        <label htmlFor="beskjed-tekst" className="skjult">
+          Ny beskjed til alle på lista
         </label>
-        <p className="felt__hjelp">
-          Står på arrangementet i appen hos alle som har meldt seg, under navnet{" "}
-          {ansvarlig ? `«${ansvarlig}»` : "ditt"}. De kan svare deg, men ikke hverandre.
-        </p>
         <textarea
+          ref={felt}
           id="beskjed-tekst"
           name="tekst"
-          className="felt__inn felt__inn--omrade"
-          rows={5}
+          className="skriv__felt"
+          rows={1}
           value={tekst}
           onChange={(e) => settTekst(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault();
+              skjema.current?.requestSubmit();
+            }
+          }}
           maxLength={MAKS_BESKJED}
-          placeholder="F.eks. Vi møtes ved kjøkkeninngangen kl. 10. Kan noen ta med en ekstra kaffetrakter?"
-          required
+          placeholder="Skriv en beskjed til alle på lista …"
         />
-        <p className="felt__hjelp">
-          {tekst.length} av {MAKS_BESKJED} tegn. Blank linje mellom avsnitt.
-        </p>
+        <Send tom={tom} />
       </div>
 
-      {antallEpost > 0 && (
-        <label className="avkryss">
-          <input type="checkbox" className="avkryss__boks" name="epost" value="ja" defaultChecked={utenApp > 0} />
-          <span className="avkryss__tekst">
-            Send også på e-post til {antallEpost} som har oppgitt e-postadresse
-          </span>
-        </label>
-      )}
-
-      <p className="felt__hjelp">
-        {antallTelefoner > 0
-          ? `${antallTelefoner} ${antallTelefoner === 1 ? "telefon" : "telefoner"} får et varsel.`
-          : "Ingen av de påmeldte har appen med varsler på."}
-        {utenApp > 0 &&
-          ` ${utenApp} meldte seg på nett eller uten varsler, og ser den bare om de får den på e-post — eller om du ringer dem.`}
-      </p>
-
-      <Send />
+      <div className="skriv__under">
+        <span>
+          {antallTelefoner > 0
+            ? `${antallTelefoner} ${antallTelefoner === 1 ? "telefon" : "telefoner"} får et varsel.`
+            : "Ingen av de påmeldte har appen med varsler på."}
+          {utenApp > 0 &&
+            ` ${utenApp} meldte seg på nett eller uten varsler, og ser den bare på e-post — eller om du ringer.`}
+        </span>
+        {antallEpost > 0 && (
+          <label className="skriv__valg">
+            <input type="checkbox" name="epost" value="ja" defaultChecked={utenApp > 0} />
+            Send også på e-post til {antallEpost}
+          </label>
+        )}
+        <span>
+          {tekst.length > MAKS_BESKJED * 0.8 ? `${tekst.length} av ${MAKS_BESKJED} tegn · ` : ""}
+          ⌘/Ctrl + Enter sender
+        </span>
+      </div>
     </form>
   );
 }
 
-function Send() {
+function Send({ tom }: { tom: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <div>
-      <button type="submit" className="knapp" disabled={pending}>
-        {pending ? "Sender …" : "Send beskjeden"}
-      </button>
-    </div>
+    <button type="submit" className="knapp skriv__send" disabled={pending || tom}>
+      {pending ? "Sender …" : "Send"}
+    </button>
   );
 }
 

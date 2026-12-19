@@ -1423,16 +1423,94 @@ img {
    høyre i gran, svarene fra de frivillige til venstre. Samme oppsett som i
    appen, bare speilvendt. */
 
+.samtaleboks {
+  display: grid;
+  background: var(--kalk);
+  border: 1px solid var(--strek);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
 .samtale {
   list-style: none;
   margin: 0;
-  padding: 1rem;
+  padding: 1.25rem 1rem;
   display: grid;
   gap: 1.1rem;
-  background: var(--kalk);
-  border-radius: var(--radius);
   max-height: 36rem;
   overflow-y: auto;
+}
+
+.samtale__tom {
+  margin: 0;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  color: var(--gran-myk);
+  font-size: var(--t-liten);
+}
+
+/* Skrivefeltet nederst i boksen. */
+.skriv {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem 0.75rem;
+  border-top: 1px solid var(--strek);
+  background: var(--papir);
+}
+
+.skriv__rad {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.skriv__felt {
+  flex: 1;
+  min-height: 3rem;
+  max-height: 15rem;
+  resize: none;
+  padding: 0.7rem 1.1rem;
+  border: 1px solid var(--strek);
+  border-radius: 1.5rem;
+  background: var(--papir);
+  font: inherit;
+  font-size: var(--t-brod);
+  line-height: 1.45;
+  color: var(--gran);
+}
+
+.skriv__felt:focus {
+  outline: 2px solid var(--messing);
+  outline-offset: 1px;
+}
+
+.skriv__send.knapp {
+  border-radius: 1.5rem;
+  min-height: 3rem;
+  padding-inline: 1.4rem;
+}
+
+.skriv__send:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.skriv__under {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1.25rem;
+  padding-inline: 0.4rem;
+  font-size: var(--t-etikett);
+  color: var(--gran-svak);
+}
+
+.skriv__valg {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--gran-myk);
+  cursor: pointer;
 }
 
 .samtale__post {
