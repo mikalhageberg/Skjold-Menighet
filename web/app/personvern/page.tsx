@@ -124,6 +124,12 @@ export default function Personvern() {
           varsler om det du selv har sagt ja til.
         </p>
         <p>
+          Varslene du har fått, samles under Varsler i appen. For å kunne vise dem der, tar vi
+          vare på hvert varsel — tittel, tekst og når det ble sendt — sammen med koden til
+          telefonene det gikk til. Varsler eldre enn 30 dager slettes automatisk, både hos oss
+          og på telefonen.
+        </p>
+        <p>
           Du kan når som helst skru av varsler i innstillingene på telefonen, og fortsatt
           bruke appen som før.
         </p>
@@ -206,6 +212,10 @@ export default function Personvern() {
           Påmeldingen din blir stående så lenge oppgaven finnes, slik at menigheten vet hvem
           som stilte. Oppgaver slettes normalt ett til to døgn etter at de har vært, og da
           forsvinner lista over frivillige sammen med dem.
+        </p>
+        <p>
+          Varslene som vises under Varsler i appen, slettes automatisk når de er 30 dager
+          gamle.
         </p>
         <p>
           Har du bedt om Android-appen, blir e-postadressen din stående så lenge appen er

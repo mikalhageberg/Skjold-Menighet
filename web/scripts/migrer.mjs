@@ -163,6 +163,8 @@ try {
     "enhet_grupper",
     "oppgaver",
     "utsendinger",
+    "varsler",
+    "varsel_mottakere",
   ];
   const finnes = tabeller.filter((navn) =>
     db.prepare(`select 1 from sqlite_master where type = 'table' and name = ?`).get(navn),

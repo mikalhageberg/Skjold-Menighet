@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AppState } from "react-native";
 import { Redirect, Stack, router } from "expo-router";
 import * as Notifications from "expo-notifications";
 import { StatusBar } from "expo-status-bar";
@@ -15,6 +16,7 @@ import {
 } from "@expo-google-fonts/schibsted-grotesk";
 import { farge, skrift, storrelse } from "@/design/tema";
 import { meldInnEnhet } from "@/lib/varsler";
+import { oppdaterInnboks } from "@/lib/innboks";
 import { hentProfil } from "@/lib/profil";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -39,6 +41,20 @@ export default function Rot() {
   // ikke det, skjer det ingenting her.
   useEffect(() => {
     meldInnEnhet().catch(() => {});
+  }, []);
+
+  // Varslingssenteret hentes på nytt når et varsel kommer mens appen er
+  // oppe, og når appen kommer fram igjen — så telleren på fanen stemmer.
+  useEffect(() => {
+    const oppdater = () => oppdaterInnboks().catch(() => {});
+    const mottatt = Notifications.addNotificationReceivedListener(oppdater);
+    const tilstand = AppState.addEventListener("change", (s) => {
+      if (s === "active") oppdater();
+    });
+    return () => {
+      mottatt.remove();
+      tilstand.remove();
+    };
   }, []);
 
   // Trykker man på et varsel, skal man havne på det arrangementet varselet

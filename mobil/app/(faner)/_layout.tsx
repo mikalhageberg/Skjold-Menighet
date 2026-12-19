@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { farge, MAKS_TITTELSKALA, skrift, storrelse } from "@/design/tema";
 import { Tekst } from "@/design/Grunnelementer";
 import { useTekstskala } from "@/design/tekstskala";
+import { useInnboks } from "@/lib/innboks";
 
 /** Høyden fanelinja trenger til ikon og etikett, uten systemlinja. */
 const FANEHOYDE = 72;
@@ -12,9 +13,9 @@ const FANEHOYDE = 72;
 const ETIKETTLINJE = 17;
 
 /**
- * To faner er nok: det som trenger folk, og det du har sagt ja til.
- * Ikonene er enkle former i stedet for et ikonbibliotek — en fylt sirkel
- * (kirkeårets knute) og en hake.
+ * Tre faner: det som trenger folk, det du har sagt ja til, og varslene du
+ * har fått. Ikonene er enkle former i stedet for et ikonbibliotek — en
+ * ring (kirkeårets knute), en hake og en bjelle.
  */
 export default function Faner() {
   // Android tegner kant-til-kant, så navigasjonslinja nederst ligger oppå
@@ -32,6 +33,9 @@ export default function Faner() {
   const { skala } = useTekstskala();
   const etikettskala = Platform.OS === "ios" ? 1 : Math.min(skala, MAKS_TITTELSKALA);
   const ekstra = Math.ceil(ETIKETTLINJE * (etikettskala - 1));
+
+  // Telleren på varselfanen: det som har kommet siden man sist så etter.
+  const { uleste } = useInnboks();
 
   return (
     <Tabs
@@ -80,6 +84,18 @@ export default function Faner() {
           tabBarIcon: ({ color }) => <Hake farge={color} />,
         }}
       />
+      <Tabs.Screen
+        name="varsler"
+        options={{
+          title: "Varsler",
+          headerTitle: overskrift("Varsler"),
+          tabBarIcon: ({ color }) => <Bjelle farge={color} />,
+          tabBarBadge: uleste > 0 ? (uleste > 9 ? "9+" : uleste) : undefined,
+          tabBarBadgeStyle: stil.teller,
+          tabBarAccessibilityLabel:
+            uleste > 0 ? `Varsler, ${uleste} ${uleste === 1 ? "nytt" : "nye"}` : "Varsler",
+        }}
+      />
     </Tabs>
   );
 }
@@ -115,6 +131,17 @@ function Hake({ farge: f }: { farge: ColorValue }) {
   );
 }
 
+/** Bjella tegnes av en kuppel, en kant under og en kolv. */
+function Bjelle({ farge: f }: { farge: ColorValue }) {
+  return (
+    <View style={stil.bjellefelt}>
+      <View style={[stil.kuppel, { borderColor: f }]} />
+      <View style={[stil.kant, { backgroundColor: f }]} />
+      <View style={[stil.kolv, { backgroundColor: f }]} />
+    </View>
+  );
+}
+
 const stil = StyleSheet.create({
   etikett: {
     fontFamily: skrift.tekstMedium,
@@ -123,6 +150,23 @@ const stil = StyleSheet.create({
     textAlign: "center",
   },
   ring: { width: 20, height: 20, borderRadius: 10, borderWidth: 2.5 },
+  bjellefelt: { width: 24, height: 24, alignItems: "center", paddingTop: 2 },
+  kuppel: {
+    width: 15,
+    height: 14,
+    borderWidth: 2.5,
+    borderBottomWidth: 0,
+    borderTopLeftRadius: 8,
+    borderTopRightRadius: 8,
+  },
+  kant: { width: 20, height: 2.5, borderRadius: 1.5 },
+  kolv: { width: 5, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, marginTop: 1 },
+  teller: {
+    backgroundColor: farge.messing,
+    color: farge.papir,
+    fontFamily: skrift.tekstHalvfet,
+    fontSize: 12,
+  },
   hakefelt: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
   hake: {
     width: 10,

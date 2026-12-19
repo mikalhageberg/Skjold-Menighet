@@ -1,5 +1,6 @@
 import "server-only";
 import { klokka, langDato, ukedag } from "@skjold/delt";
+import { lagreSendtVarsel } from "./data";
 
 /**
  * Push-varsler via Expo. Vi sender til Expos tjeneste, som videresender til
@@ -33,6 +34,7 @@ export async function sendVarsel({ til, tittel, tekst, data }: Varsel) {
 
   let sendt = 0;
   let feilet = 0;
+  const kom: string[] = [];
 
   // Expo tar imot inntil 100 meldinger per kall.
   for (let i = 0; i < tokens.length; i += 100) {
@@ -61,9 +63,12 @@ export async function sendVarsel({ til, tittel, tekst, data }: Varsel) {
       const kropp = (await svar.json()) as {
         data?: { status: string; message?: string }[];
       };
-      for (const kvittering of kropp.data ?? []) {
-        if (kvittering.status === "ok") sendt++;
-        else {
+      // Kvitteringene kommer i samme rekkefølge som meldingene.
+      for (const [n, kvittering] of (kropp.data ?? []).entries()) {
+        if (kvittering.status === "ok") {
+          sendt++;
+          if (bolk[n]) kom.push(bolk[n].to);
+        } else {
           feilet++;
           console.warn(`[push] avvist: ${kvittering.message ?? "ukjent grunn"}`);
         }
@@ -71,6 +76,19 @@ export async function sendVarsel({ til, tittel, tekst, data }: Varsel) {
     } catch (feil) {
       console.error("[push] Nettverksfeil", feil);
       feilet += bolk.length;
+    }
+  }
+
+  // Det som kom fram, legges også i varslingssenteret i appen. Feiler
+  // det, er varselet likevel sendt — det skal ikke velte noe.
+  if (kom.length > 0) {
+    try {
+      await lagreSendtVarsel(
+        { tittel, tekst, type: data?.type ?? null, slug: data?.slug ?? null },
+        kom,
+      );
+    } catch (feil) {
+      console.error("[push] Kunne ikke lagre varselet til varslingssenteret", feil);
     }
   }
 

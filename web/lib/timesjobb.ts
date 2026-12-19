@@ -1,5 +1,11 @@
 import "server-only";
-import { harDatabase, hentForfaltePaaminnelser, merkJobbKjort, merkPaaminnelseSendt } from "./data";
+import {
+  harDatabase,
+  hentForfaltePaaminnelser,
+  merkJobbKjort,
+  merkPaaminnelseSendt,
+  slettGamleVarsler,
+} from "./data";
 import { varslePaaminnelse } from "./push";
 import { TIMESJOBB, varsleOmNyeOppgaver, varsleOmNyeTestere } from "./varsling";
 
@@ -10,7 +16,9 @@ import { TIMESJOBB, varsleOmNyeOppgaver, varsleOmNyeTestere } from "./varsling";
  *  - etternølere av «det trengs frivillige»-varselet som ikke kom av gårde
  *    da arrangementet ble publisert,
  *  - beskjed på e-post til den ansvarlige om hvem som har bedt om
- *    Android-appen siden sist.
+ *    Android-appen siden sist,
+ *  - opprydding i appens varslingssenter: varsler eldre enn 30 dager
+ *    slettes.
  *
  * Serveren kjører den selv hver time (se planleggTimesjobb under), og
  * GitHub Actions kaller /api/varsler/paaminnelser som sikkerhetsnett.
@@ -67,6 +75,12 @@ async function gjennomfor(): Promise<Timesjobbsvar> {
     if (resultat.sendt > 0) sendteIder.push(...post.ider);
   }
   await merkPaaminnelseSendt(sendteIder);
+
+  try {
+    await slettGamleVarsler();
+  } catch (feil) {
+    console.error("[timesjobb] Kunne ikke slette gamle varsler", feil);
+  }
 
   // Kvitteringen settes også når det ikke var noe å sende. Poenget er å
   // vite at jobben går, ikke at den hadde noe å gjøre.

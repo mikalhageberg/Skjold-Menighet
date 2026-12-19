@@ -183,6 +183,35 @@ create table if not exists utsendinger (
   opprettet   text not null
 );
 
+-- ── Varsler telefonene har fått ───────────────────────────────────────
+-- Alt serveren sender som push, slik at appen kan vise det igjen i sitt
+-- eget varslingssenter. Et varsel man sveipet bort, eller som kom mens
+-- telefonen var av, skal ikke være borte for godt.
+--
+-- Mottakeren er push-koden, ikke en person — det er det samme vi alt har.
+-- Alt eldre enn 30 dager slettes av timesjobben.
+
+create table if not exists varsler (
+  id     text primary key,
+  tittel text not null,
+  tekst  text not null,
+  -- «paaminnelse», «ny-oppgave», «avbud», «melding» eller «avlyst».
+  type   text,
+  -- Arrangementet varselet gjelder, så et trykk kan åpne det.
+  slug   text,
+  sendt  text not null
+);
+
+create index if not exists varsler_sendt_idx on varsler (sendt);
+
+create table if not exists varsel_mottakere (
+  varsel_id  text not null references varsler(id) on delete cascade,
+  expo_token text not null,
+  primary key (varsel_id, expo_token)
+);
+
+create index if not exists varsel_mottakere_token_idx on varsel_mottakere (expo_token);
+
 -- ── Administratorer ───────────────────────────────────────────────────
 -- De som skal inn på /admin. Brukernavn og passord — ingen e-post, for
 -- adressen ble aldri brukt til noe annet enn å logge inn med.

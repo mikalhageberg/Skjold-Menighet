@@ -5,6 +5,7 @@ import type {
   AvmeldingSvar,
   Frivillig,
   Gruppe,
+  MottattVarsel,
   OppgaveValg,
   PameldingInn,
   PameldingSvar,
@@ -131,6 +132,16 @@ export async function registrerEnhet(token: string, grupper?: string[] | null): 
   } catch {
     // Neste gang appen åpnes prøver vi igjen.
   }
+}
+
+/** Varslene denne telefonen har fått de siste 30 dagene. */
+export async function hentMottatteVarsler(token: string): Promise<MottattVarsel[]> {
+  const { varsler } = await hent<{ varsler: MottattVarsel[] }>("/api/offentlig/varsler", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ token }),
+  });
+  return varsler ?? [];
 }
 
 export async function meldPa(input: PameldingInn): Promise<PameldingSvar> {

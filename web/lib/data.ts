@@ -2,11 +2,13 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { harDatabase, hentDb } from "./db";
 import { demolager } from "./demo";
+import { VARSEL_DAGER } from "@skjold/delt";
 import type {
   Arrangement,
   ArrangementMedAntall,
   Frivillig,
   Gruppe,
+  MottattVarsel,
   Oppgave,
   OppgaveValg,
   Pamelding,
@@ -1222,3 +1224,58 @@ export async function hentUtsendinger(grense = 30): Promise<Utsending[]> {
     .prepare(`select * from utsendinger order by opprettet desc limit ?`)
     .all(grense) as Utsending[];
 }
+
+/* ── Varslingssenteret i appen ───────────────────────────────────────── */
+
+/** Tidspunktet varsler eldre enn dette slettes fra. */
+function varselgrense() {
+  return new Date(Date.now() - VARSEL_DAGER * 24 * 60 * 60 * 1000).toISOString();
+}
+
+/**
+ * Husker et push-varsel og hvilke telefoner det gikk til, så appen kan vise
+ * det i varslingssenteret sitt. Én rad per varsel, og én per mottaker.
+ */
+export async function lagreSendtVarsel(
+  varsel: { tittel: string; tekst: string; type: string | null; slug: string | null },
+  tokens: string[],
+) {
+  if (!harDatabase() || tokens.length === 0) return;
+  const db = hentDb();
+  const id = randomUUID();
+  db.transaction(() => {
+    db.prepare(
+      `insert into varsler (id, tittel, tekst, type, slug, sendt) values (?, ?, ?, ?, ?, ?)`,
+    ).run(id, varsel.tittel, varsel.tekst, varsel.type, varsel.slug, new Date().toISOString());
+    const leggTil = db.prepare(
+      `insert or ignore into varsel_mottakere (varsel_id, expo_token) values (?, ?)`,
+    );
+    for (const t of tokens) leggTil.run(id, t);
+  })();
+}
+
+/** Varslene én telefon har fått de siste 30 dagene, nyeste først. */
+export async function hentMottatteVarsler(token: string): Promise<MottattVarsel[]> {
+  if (!harDatabase()) return [];
+  return hentDb()
+    .prepare(
+      `select v.id, v.tittel, v.tekst, v.type, v.slug, v.sendt
+         from varsler v
+         join varsel_mottakere m on m.varsel_id = v.id
+        where m.expo_token = ? and v.sendt >= ?
+        order by v.sendt desc
+        limit 200`,
+    )
+    .all(token, varselgrense()) as MottattVarsel[];
+}
+
+/**
+ * Sletter varsler eldre enn 30 dager, med mottakerne. Kjøres av
+ * timesjobben. Henteren over ser bort fra dem uansett, så et døgn der
+ * jobben ikke gikk, viser aldri noe for gammelt.
+ */
+export async function slettGamleVarsler(): Promise<number> {
+  if (!harDatabase()) return 0;
+  return hentDb().prepare(`delete from varsler where sendt < ?`).run(varselgrense()).changes;
+}
+

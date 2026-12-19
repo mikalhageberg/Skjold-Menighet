@@ -55,6 +55,20 @@ export type Gruppe = {
   navn: string;
 };
 
+/** Hvor lenge et varsel blir liggende i appens varslingssenter. */
+export const VARSEL_DAGER = 30;
+
+/** Et push-varsel telefonen har fått, slik varslingssenteret i appen viser det. */
+export type MottattVarsel = {
+  id: string;
+  tittel: string;
+  tekst: string;
+  type: string | null;
+  /** Arrangementet varselet gjelder. Mangler når det ikke er noe å åpne. */
+  slug: string | null;
+  sendt: string;
+};
+
 /**
  * Én oppgaveplass slik admin ser den. Trengs det to kakebakere, er det to
  * slike med samme tittel.

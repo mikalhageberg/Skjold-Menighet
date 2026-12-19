@@ -118,6 +118,16 @@ telefonen seg inn med `POST /api/offentlig/enheter` ved hver oppstart — ikke f
 når noen melder seg på noe. Vi lagrer ingenting om personen, bare Expo-tokenet.
 Sier man nei til varsler, virker resten av appen som før.
 
+**Varsler-fanen** i appen samler alt telefonen har fått de siste 30 dagene, så
+et varsel som ble sveipet bort ikke er borte for godt. Telefonen får ikke kjørt
+noe når et varsel kommer mens appen er lukket, så det er serveren som husker:
+`sendVarsel` lagrer hvert varsel i `varsler`, og push-kodene det faktisk kom fram
+til i `varsel_mottakere`. Appen henter sine med `POST /api/offentlig/varsler`
+(koden i kroppen, ikke i adressen) og legger det siste den fikk på telefonen, så
+lista vises uten nett. Hva som er lest, vet bare telefonen. Timesjobben sletter
+varsler eldre enn 30 dager, og henteren ser bort fra dem uansett. Varsler sendt
+før dette kom på plass, finnes ikke i lista.
+
 ### Hva det krever å melde seg
 
 Navn er alt som kreves, pluss minst én oppgave når arrangementet har oppgaver.
@@ -430,7 +440,8 @@ Excel-fil når hun skal handle inn.
 har en vakt som starter om mellom 20 og 28 timer, tar igjen «det trengs
 frivillige»-varsler som ikke kom av gårde da arrangementet ble publisert, og
 sender beskjed til `VARSEL_EPOST` om hvem som har bedt om Android-appen siden
-sist. Alle tre merkes som sendt, så ingenting går ut to ganger. Serveren kjører
+sist. Alle tre merkes som sendt, så ingenting går ut to ganger. Til slutt slettes
+varsler eldre enn 30 dager fra appens varslingssenter. Serveren kjører
 den selv hver time, og GitHub Actions kaller ruta som sikkerhetsnett — se
 **Timesjobben** under utrullingen nedenfor. Hver vellykket kjøring skriver
 tidspunktet sitt, så admin kan si fra når den stopper.
