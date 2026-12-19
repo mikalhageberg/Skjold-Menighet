@@ -1,0 +1,63 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--workspace=web"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "web-demo",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd web && DATABASE_PATH= exec npx next dev -p 3001"
+      ],
+      "port": 3001
+    },
+    {
+      "name": "app",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "EXPO_PUBLIC_API_BASE=http://localhost:3000 exec npm run web --workspace=mobil"
+      ],
+      "port": 8081
+    },
+    {
+      "name": "app-demo",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "EXPO_PUBLIC_API_BASE=http://localhost:3001 exec npm run web --workspace=mobil -- --port 8082"
+      ],
+      "port": 8082
+    },
+    {
+      "name": "app-go",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "start",
+        "--workspace=mobil",
+        "--",
+        "--go"
+      ],
+      "port": 8081
+    },
+    {
+      "name": "app-lan",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "IF=$(route -n get default | awk \"/interface:/{print \\$2}\"); IP=$(ipconfig getifaddr \"$IF\"); echo \"Appen snakker med http://$IP:3000\"; EXPO_PUBLIC_API_BASE=\"http://$IP:3000\" exec npm run start --workspace=mobil"
+      ],
+      "port": 8081
+    }
+  ]
+}
