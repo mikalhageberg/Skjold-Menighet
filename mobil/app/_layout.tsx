@@ -86,6 +86,7 @@ export default function Rot() {
             den fra — og kommer man hit fra et varsel, er det ingen skjerm
             bak i det hele tatt. */}
         <Stack.Screen name="arrangement/[slug]" options={{ headerShown: false }} />
+        <Stack.Screen name="meld-pa/[slug]" options={{ headerShown: false }} />
       </Stack>
       {!harProfil && <Redirect href="/velkommen" />}
     </>

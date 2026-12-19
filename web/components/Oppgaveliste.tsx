@@ -196,7 +196,7 @@ function LeggTil({ arrangementId }: { arrangementId: string }) {
         </div>
         <div className="felt oppgaveeditor__plasser">
           <label className="felt__etikett" htmlFor="ny-oppgave-plasser">
-            Plasser
+            Antall
           </label>
           <input
             id="ny-oppgave-plasser"

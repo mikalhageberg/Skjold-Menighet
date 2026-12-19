@@ -64,7 +64,7 @@ export function OppgaveEditor() {
                 </div>
                 <div className="felt oppgaveeditor__plasser">
                   <label className="felt__etikett" htmlFor={`oppgave-${r.nokkel}-plasser`}>
-                    Plasser
+                    Antall
                   </label>
                   <input
                     id={`oppgave-${r.nokkel}-plasser`}
