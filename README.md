@@ -419,6 +419,13 @@ beskjeden
 Et varsel fra varslingssenteret til «alle som er påmeldt et arrangement» blir
 også lagret som en beskjed på arrangementet.
 
+I appen har beskjedene en egen skjerm (`mobil/app/beskjeder/[slug].tsx`), satt
+opp som en meldingsapp: den ansvarlige til venstre, det man selv skriver til
+høyre, og skrivefeltet nederst. Arrangementssiden viser bare den siste
+meldingen og «ny beskjed» når noe er kommet siden man sist åpnet skjermen
+(husket på telefonen). Et trykk på et beskjedvarsel åpner skjermen direkte.
+Admin viser den samme samtalen speilvendt.
+
 De frivillige kan svare den ansvarlige fra appen, men ikke hverandre. Svaret
 står i admin, og timesjobben sender alt som er kommet inn på ett arrangement i
 én e-post til `ansvarlig_epost` (eller `VARSEL_EPOST` når den mangler). Uten

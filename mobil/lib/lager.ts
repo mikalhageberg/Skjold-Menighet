@@ -74,3 +74,26 @@ export async function minPameldingId(slug: string): Promise<string | null> {
   const alle = await hentMine();
   return alle.find((p) => p.slug === slug)?.pameldingId ?? null;
 }
+
+/* ── Leste beskjeder ─────────────────────────────────────────────────── */
+
+const NOKKEL_LEST = "skjold.beskjeder-lest.v1";
+
+/**
+ * Når man sist åpnet beskjedene på hvert arrangement, så arrangementssiden
+ * kan si fra om noe nytt. Ligger bare på telefonen.
+ */
+export async function sistLest(slug: string): Promise<string | null> {
+  const alle = await les<Record<string, string>>(NOKKEL_LEST, {});
+  return alle[slug] ?? null;
+}
+
+export async function merkLest(slug: string) {
+  const alle = await les<Record<string, string>>(NOKKEL_LEST, {});
+  alle[slug] = new Date().toISOString();
+  try {
+    await AsyncStorage.setItem(NOKKEL_LEST, JSON.stringify(alle));
+  } catch {
+    // Da vises «ny» én gang for mye. Det tåler vi.
+  }
+}

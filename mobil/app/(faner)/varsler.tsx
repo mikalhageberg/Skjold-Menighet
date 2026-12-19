@@ -110,7 +110,14 @@ export default function Varsler() {
               varsel={v}
               ny={erUlest(v, lest)}
               onTrykk={
-                v.slug ? () => router.push(`/arrangement/${v.slug}?fra=Varsler`) : undefined
+                v.slug
+                    ? () =>
+                        router.push(
+                          v.type === "melding"
+                            ? `/beskjeder/${v.slug}`
+                            : `/arrangement/${v.slug}?fra=Varsler`,
+                        )
+                    : undefined
               }
             />
           ))}

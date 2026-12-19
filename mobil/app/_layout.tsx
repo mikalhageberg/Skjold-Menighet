@@ -61,9 +61,13 @@ export default function Rot() {
   // handlet om — ikke på forsiden, der man må lete seg fram igjen.
   useEffect(() => {
     const abonnement = Notifications.addNotificationResponseReceivedListener((svar) => {
-      const slug = svar.notification.request.content.data?.slug;
+      const data = svar.notification.request.content.data;
+      const slug = data?.slug;
       if (typeof slug === "string" && slug) {
-        router.push(`/arrangement/${slug}?fra=Varsel`);
+        // En beskjed fra den ansvarlige åpner beskjedene, ikke arrangementet.
+        router.push(
+          data?.type === "melding" ? `/beskjeder/${slug}` : `/arrangement/${slug}?fra=Varsel`,
+        );
       }
     });
     return () => abonnement.remove();
@@ -103,6 +107,7 @@ export default function Rot() {
             bak i det hele tatt. */}
         <Stack.Screen name="arrangement/[slug]" options={{ headerShown: false }} />
         <Stack.Screen name="meld-pa/[slug]" options={{ headerShown: false }} />
+        <Stack.Screen name="beskjeder/[slug]" options={{ headerShown: false }} />
       </Stack>
       {!harProfil && <Redirect href="/velkommen" />}
     </>

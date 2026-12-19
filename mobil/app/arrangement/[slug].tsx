@@ -27,10 +27,10 @@ import {
   type Svarmelding,
 } from "@skjold/delt";
 import { API_BASE, hentArrangement } from "@/lib/api";
-import { minPameldingId } from "@/lib/lager";
+import { minPameldingId, sistLest } from "@/lib/lager";
 import { Tilbakeknapp } from "@/komponenter/Tilbakeknapp";
 import { Kalenderknapp } from "@/komponenter/Kalenderknapp";
-import { Beskjeder } from "@/komponenter/Beskjeder";
+import { BeskjedInngang } from "@/komponenter/Beskjeder";
 import { TastaturRulle } from "@/design/Tastatur";
 import { Knapp, Notis, Tekst } from "@/design/Grunnelementer";
 import { farge, radius, rom, TREFF } from "@/design/tema";
@@ -46,6 +46,7 @@ export default function Arrangementsside() {
   const [minId, settMinId] = useState<string | null>(null);
   const [beskjeder, settBeskjeder] = useState<Beskjed[]>([]);
   const [mineSvar, settMineSvar] = useState<Svarmelding[]>([]);
+  const [lest, settLest] = useState<string | null>(null);
   const router = useRouter();
 
   const last = useCallback(async () => {
@@ -60,6 +61,7 @@ export default function Arrangementsside() {
       settMinId(minId);
       settBeskjeder(svar.beskjeder);
       settMineSvar(svar.mineSvar);
+      settLest(await sistLest(slug));
       settLastefeil(null);
     } catch (f) {
       settLastefeil(f instanceof Error ? f.message : "Noe gikk galt.");
@@ -195,16 +197,12 @@ export default function Arrangementsside() {
         {/* Beskjedene står rett under «du har sagt ja»: det er det den
               påmeldte kommer hit for etter at et varsel er sveipet bort. */}
         {minId ? (
-          <Beskjeder
+          <BeskjedInngang
             slug={arrangement.slug}
-            pameldingId={minId}
             ansvarlig={arrangement.ansvarlig_navn}
             beskjeder={beskjeder}
             mineSvar={mineSvar}
-            kanSkrive={
-              new Date(arrangement.slutter ?? arrangement.starter).getTime() > Date.now()
-            }
-            onSendt={(nytt) => settMineSvar((v) => [...v, nytt])}
+            sistLest={lest}
           />
         ) : null}
 

@@ -1419,42 +1419,83 @@ img {
 }
 
 /* ── Beskjeder og svar (admin) ───────────────────────────────────────── */
+/* Satt opp som en meldingsapp, sett fra den ansvarlige: egne beskjeder til
+   høyre i gran, svarene fra de frivillige til venstre. Samme oppsett som i
+   appen, bare speilvendt. */
 
 .samtale {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 1rem;
   display: grid;
-  gap: 1rem;
+  gap: 1.1rem;
+  background: var(--kalk);
+  border-radius: var(--radius);
+  max-height: 36rem;
+  overflow-y: auto;
 }
 
 .samtale__post {
   display: grid;
-  gap: 0.35rem;
-  padding: 0.9rem 1rem;
-  border-left: 3px solid var(--gran);
-  background: var(--papir);
+  gap: 0.25rem;
+  max-width: min(34rem, 85%);
+  justify-items: start;
 }
 
-/* Svarene står innrykket og i messing: de er til deg, ikke til alle. */
-.samtale__post--svar {
-  margin-left: 2rem;
-  border-left-color: var(--messing);
-  background: var(--kalk);
+.samtale__post--beskjed {
+  justify-self: end;
+  justify-items: end;
+}
+
+.samtale__avsender {
+  margin: 0 0.4rem;
+  font-size: var(--t-etikett);
+  color: var(--gran-myk);
+}
+
+.samtale__boble {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border-radius: 18px;
+  line-height: 1.5;
+}
+
+.samtale__post--svar .samtale__boble {
+  background: var(--papir);
+  border: 1px solid var(--strek);
+  border-bottom-left-radius: 3px;
+}
+
+.samtale__post--beskjed .samtale__boble {
+  background: var(--gran);
+  color: var(--papir);
+  border-bottom-right-radius: 3px;
 }
 
 .samtale__tittel {
+  margin: 0;
   font-weight: 600;
 }
 
 .samtale__tekst {
   margin: 0;
-  line-height: 1.55;
   white-space: pre-line;
 }
 
-.samtale__post form {
-  justify-self: start;
+.samtale__under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  margin: 0 0.4rem;
+  font-size: var(--t-etikett);
+  color: var(--gran-svak);
+}
+
+.samtale__under .tekstknapp {
+  font-size: var(--t-etikett);
+  padding: 0;
 }
 
 /* ── Påmelding med oppgaver (nett) ───────────────────────────────────── */

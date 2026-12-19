@@ -1,149 +1,86 @@
-import { useState } from "react";
-import { StyleSheet, View } from "react-native";
-import {
-  dato,
-  klokka,
-  MAKS_SVAR,
-  ukedag,
-  type Beskjed,
-  type Svarmelding,
-} from "@skjold/delt";
-import { sendSvar } from "@/lib/api";
-import { Felt, Knapp, Notis, Tekst } from "@/design/Grunnelementer";
-import { farge, radius, rom } from "@/design/tema";
+import { Pressable, StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
+import { klokka, ukedag, dato, type Beskjed, type Svarmelding } from "@skjold/delt";
+import { Tekst } from "@/design/Grunnelementer";
+import { farge, radius, rom, TREFF } from "@/design/tema";
 
 /**
- * Beskjeder fra den ansvarlige, for dem som har sagt ja.
+ * Inngangen til beskjedene, på arrangementssiden.
  *
- * Dette er med vilje ingen gruppechat. Den ansvarlige skriver til alle, og
- * man kan svare den ansvarlige — men ikke de andre på lista. Det man selv
- * har skrevet står innimellom, så man ser hva man har sagt, med en
- * påminnelse om at bare den ansvarlige ser det.
+ * Selve samtalen har sin egen skjerm (app/beskjeder/[slug].tsx). Her står
+ * bare den siste meldingen, og et merke når det er kommet noe nytt fra den
+ * ansvarlige siden man sist så etter — hele flaten er én knapp.
  */
-export function Beskjeder({
+export function BeskjedInngang({
   slug,
-  pameldingId,
   ansvarlig,
   beskjeder,
   mineSvar,
-  kanSkrive,
-  onSendt,
+  sistLest,
 }: {
   slug: string;
-  pameldingId: string;
   ansvarlig: string | null;
   beskjeder: Beskjed[];
   mineSvar: Svarmelding[];
-  /** Av når arrangementet har vært. */
-  kanSkrive: boolean;
-  onSendt: (svar: Svarmelding) => void;
+  /** Når beskjedene sist ble åpnet på denne telefonen. */
+  sistLest: string | null;
 }) {
-  const [tekst, settTekst] = useState("");
-  const [sender, settSender] = useState(false);
-  const [feil, settFeil] = useState<string | null>(null);
-  const [sendt, settSendt] = useState(false);
-
-  const hvem = ansvarlig ?? "den ansvarlige";
+  const router = useRouter();
   const fornavn = ansvarlig?.split(" ")[0] ?? "den ansvarlige";
 
-  const tidslinje = [
-    ...beskjeder.map((b) => ({ type: "beskjed" as const, ...b })),
-    ...mineSvar.map((s) => ({ type: "svar" as const, ...s })),
-  ].sort((a, b) => a.opprettet.localeCompare(b.opprettet));
+  const siste = [
+    ...beskjeder.map((b) => ({ egen: false, fra: b.fra, tekst: b.tittel ?? b.tekst, opprettet: b.opprettet })),
+    ...mineSvar.map((s) => ({ egen: true, fra: null, tekst: s.tekst, opprettet: s.opprettet })),
+  ].sort((a, b) => b.opprettet.localeCompare(a.opprettet))[0];
 
-  async function send() {
-    const renset = tekst.trim();
-    if (!renset) {
-      settFeil("Skriv noe først.");
-      return;
-    }
-    settSender(true);
-    settFeil(null);
-    settSendt(false);
-    try {
-      const svar = await sendSvar(slug, pameldingId, renset);
-      if (svar.ok) {
-        onSendt(svar.svar);
-        settTekst("");
-        settSendt(true);
-      } else {
-        settFeil(svar.feil);
-      }
-    } catch {
-      settFeil("Fikk ikke sendt. Prøv igjen om litt.");
-    } finally {
-      settSender(false);
-    }
-  }
+  const nye = beskjeder.filter((b) => !sistLest || b.opprettet > sistLest).length;
+
+  const merkelapp =
+    nye > 0 ? `${nye} ${nye === 1 ? "ny beskjed" : "nye beskjeder"}` : null;
 
   return (
-    <View style={{ gap: rom.m }}>
-      <Tekst variant="mellom" halvfet>
-        Beskjeder
-      </Tekst>
-
-      {tidslinje.length === 0 ? (
-        <Tekst farget="myk">
-          Ingen beskjeder ennå. Skriver {hvem} noe til alle som har meldt seg, står det her, og
-          du får et varsel.
+    <Pressable
+      onPress={() => router.push(`/beskjeder/${slug}`)}
+      accessibilityRole="button"
+      accessibilityLabel={`Beskjeder${merkelapp ? `, ${merkelapp}` : ""}. Åpner samtalen med ${fornavn}.`}
+      style={({ pressed }) => [stil.kort, pressed && { opacity: 0.85 }]}
+    >
+      <View style={stil.topp}>
+        <Tekst variant="mellom" halvfet>
+          Beskjeder
         </Tekst>
-      ) : (
-        <View style={{ gap: rom.m }}>
-          {tidslinje.map((h) =>
-            h.type === "beskjed" ? (
-              <View key={`b-${h.id}`} style={stil.beskjed}>
-                <Tekst variant="liten" farget="myk">
-                  {h.fra ? `Fra ${h.fra}` : "Fra den ansvarlige"} · {tid(h.opprettet)}
-                </Tekst>
-                {h.tittel ? <Tekst halvfet>{h.tittel}</Tekst> : null}
-                {h.tekst.split(/\n{2,}/).map((avsnitt, i) => (
-                  <Tekst key={i}>{avsnitt}</Tekst>
-                ))}
-              </View>
-            ) : (
-              <View key={`s-${h.id}`} style={stil.svar}>
-                <Tekst variant="liten" farget="myk">
-                  Du skrev · {tid(h.opprettet)}
-                </Tekst>
-                <Tekst>{h.tekst}</Tekst>
-                <Tekst variant="liten" farget="myk">
-                  Bare {fornavn} ser dette.
-                </Tekst>
-              </View>
-            ),
-          )}
+        {merkelapp ? (
+          <View style={stil.merke}>
+            <Tekst variant="liten" halvfet farget="papir">
+              {merkelapp}
+            </Tekst>
+          </View>
+        ) : null}
+      </View>
+
+      {siste ? (
+        <View style={stil.siste}>
+          <Tekst variant="liten" farget="myk">
+            {siste.egen ? "Du" : (siste.fra ?? "Den ansvarlige")} · {tid(siste.opprettet)}
+          </Tekst>
+          {/* På én linje, så to avsnitt ikke blir «Første setning …». */}
+          <Tekst numberOfLines={2}>{siste.tekst.replace(/\s+/g, " ")}</Tekst>
         </View>
+      ) : (
+        <Tekst farget="myk">
+          Ingen beskjeder ennå. Her kan du også skrive til {fornavn} — bare {fornavn} ser det.
+        </Tekst>
       )}
 
-      {kanSkrive ? (
-        <View style={{ gap: rom.m, marginTop: rom.s }}>
-          <Felt
-            etikett={`Skriv til ${fornavn}`}
-            hjelp={`Bare ${fornavn} ser det du skriver, ikke de andre på lista.`}
-            value={tekst}
-            onChangeText={(t) => {
-              settTekst(t);
-              if (sendt) settSendt(false);
-            }}
-            multiline
-            maxLength={MAKS_SVAR}
-            style={stil.tekstfelt}
-            feil={feil ?? undefined}
-          />
-          <Knapp
-            tittel={`Send til ${fornavn}`}
-            onPress={send}
-            travel={sender}
-            deaktivert={!tekst.trim()}
-          />
-          {sendt ? (
-            <Notis tone="klar">
-              <Tekst>Sendt til {fornavn}.</Tekst>
-            </Notis>
-          ) : null}
-        </View>
-      ) : null}
-    </View>
+      <View style={stil.handling}>
+        <Tekst halvfet farget="messing">
+          {siste ? "Åpne beskjedene" : `Skriv til ${fornavn}`}
+        </Tekst>
+        <Tekst halvfet farget="messing">
+          ›
+        </Tekst>
+      </View>
+    </Pressable>
   );
 }
 
@@ -153,25 +90,31 @@ function tid(iso: string) {
 }
 
 const stil = StyleSheet.create({
-  beskjed: {
-    gap: rom.xs,
+  kort: {
+    gap: rom.m,
     padding: rom.l,
     backgroundColor: farge.papir,
     borderWidth: 1,
     borderColor: farge.strek,
-    borderLeftWidth: 3,
-    borderLeftColor: farge.gran,
     borderRadius: radius.kort,
   },
-  // Ens egne står innrykket og i messing, som i admin: de er til den
-  // ansvarlige, ikke til alle.
-  svar: {
-    gap: rom.xs,
-    marginLeft: rom.xl,
-    paddingLeft: rom.m,
-    paddingVertical: rom.xs,
-    borderLeftWidth: 2,
-    borderLeftColor: farge.messing,
+  topp: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: rom.s },
+  merke: {
+    backgroundColor: farge.messing,
+    borderRadius: 12,
+    paddingHorizontal: rom.s,
+    paddingVertical: 2,
   },
-  tekstfelt: { minHeight: 110, textAlignVertical: "top", paddingTop: rom.m },
+  siste: {
+    gap: 2,
+    paddingLeft: rom.m,
+    borderLeftWidth: 2,
+    borderLeftColor: farge.strek,
+  },
+  handling: {
+    minHeight: TREFF - rom.l,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: rom.s,
+  },
 });

@@ -36,33 +36,40 @@ export function Beskjeder({
   antallEpost: number;
   ansvarlig: string | null;
 }) {
+  // Nyeste nederst, som i en meldingsapp: start der.
+  const liste = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    if (liste.current) liste.current.scrollTop = liste.current.scrollHeight;
+  }, [hendelser.length]);
+
   return (
     <div style={{ display: "grid", gap: "2rem" }}>
       {hendelser.length > 0 && (
-        <ol className="samtale" aria-label="Beskjeder og svar">
+        <ol ref={liste} className="samtale" aria-label="Beskjeder og svar">
           {hendelser.map((h) => (
             <li key={`${h.type}-${h.id}`} className={`samtale__post samtale__post--${h.type}`}>
-              <p className="merke">
+              <p className="samtale__avsender">
                 {h.type === "beskjed"
-                  ? `Beskjed til alle${h.fra ? ` · fra ${h.fra}` : ""}`
-                  : `Svar fra ${h.navn} · til den ansvarlige, ikke til alle`}
-                {" · "}
-                {tid(h.opprettet)}
+                  ? `${h.fra ?? "Den ansvarlige"} · til alle på lista`
+                  : `${h.navn} · bare til den ansvarlige`}
               </p>
-              {h.type === "beskjed" && h.tittel && (
-                <p className="samtale__tittel">{h.tittel}</p>
-              )}
-              {h.tekst.split(/\n{2,}/).map((avsnitt, i) => (
-                <p key={i} className="samtale__tekst">
-                  {avsnitt}
-                </p>
-              ))}
-              {h.type === "svar" && h.telefon && (
-                <p className="samtale__tekst">
+              <div className="samtale__boble">
+                {h.type === "beskjed" && h.tittel && (
+                  <p className="samtale__tittel">{h.tittel}</p>
+                )}
+                {h.tekst.split(/\n{2,}/).map((avsnitt, i) => (
+                  <p key={i} className="samtale__tekst">
+                    {avsnitt}
+                  </p>
+                ))}
+              </div>
+              <div className="samtale__under">
+                <span>{tid(h.opprettet)}</span>
+                {h.type === "svar" && h.telefon && (
                   <a href={`tel:${h.telefon.replace(/\s/g, "")}`}>Ring {h.telefon}</a>
-                </p>
-              )}
-              {h.type === "beskjed" && <SlettBeskjed id={h.id} arrangementId={arrangementId} />}
+                )}
+                {h.type === "beskjed" && <SlettBeskjed id={h.id} arrangementId={arrangementId} />}
+              </div>
             </li>
           ))}
         </ol>
