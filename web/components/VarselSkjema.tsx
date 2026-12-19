@@ -20,11 +20,14 @@ type Mottakere = "alle" | "grupper" | "arrangement";
 export function VarselSkjema({
   grupper,
   ikkeValgt,
+  kombinasjoner,
   alle,
   arrangementer,
 }: {
   grupper: { id: string; navn: string; telefoner: number }[];
   ikkeValgt: number;
+  /** Hvor mange telefoner som følger hver kombinasjon av grupper. */
+  kombinasjoner: { grupper: string[]; antall: number }[];
   alle: number;
   arrangementer: {
     id: string;
@@ -53,8 +56,9 @@ export function VarselSkjema({
 
   const valgtArrangement = arrangementer.find((a) => a.id === arrangementId);
 
-  // Et anslag, ikke et nøyaktig tall: en telefon som følger to av gruppene
-  // telles to ganger her, men får bare ett varsel.
+  // Samme regel som utsendingen: en telefon nås om den følger minst én av
+  // de valgte gruppene, eller aldri har valgt. Hver telefon telles én gang,
+  // også når den følger flere av dem.
   const anslag =
     mottakere === "alle"
       ? alle
@@ -62,13 +66,10 @@ export function VarselSkjema({
         ? (valgtArrangement?.telefoner ?? 0)
         : valgteGrupper.length === 0
           ? 0
-          : Math.min(
-              alle,
-              ikkeValgt +
-                grupper
-                  .filter((g) => valgteGrupper.includes(g.id))
-                  .reduce((sum, g) => sum + g.telefoner, 0),
-            );
+          : ikkeValgt +
+            kombinasjoner
+              .filter((k) => k.grupper.some((g) => valgteGrupper.includes(g)))
+              .reduce((sum, k) => sum + k.antall, 0);
 
   const mottakertekst =
     mottakere === "alle"

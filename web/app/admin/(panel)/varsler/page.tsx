@@ -62,6 +62,7 @@ export default async function Varslingssenter() {
         <VarselSkjema
           grupper={grupper.map((g) => ({ ...g, telefoner: tall.perGruppe[g.id] ?? 0 }))}
           ikkeValgt={tall.ikkeValgt}
+          kombinasjoner={tall.kombinasjoner}
           alle={tall.alle}
           arrangementer={arrangementer}
         />

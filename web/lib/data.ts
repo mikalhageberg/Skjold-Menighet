@@ -979,8 +979,15 @@ export async function tellEnheterPerGruppe(): Promise<{
   alle: number;
   ikkeValgt: number;
   perGruppe: Record<string, number>;
+  /**
+   * Telefonene som har valgt, samlet etter hvilken kombinasjon av grupper
+   * de følger. Uten dette kan ikke skjemaet si hvor mange som nås når flere
+   * grupper er valgt: en telefon som følger to av dem, ville blitt telt to
+   * ganger. Telefoner som har valgt bort alt, er ikke med.
+   */
+  kombinasjoner: { grupper: string[]; antall: number }[];
 }> {
-  if (!harDatabase()) return { alle: 0, ikkeValgt: 0, perGruppe: {} };
+  if (!harDatabase()) return { alle: 0, ikkeValgt: 0, perGruppe: {}, kombinasjoner: [] };
   const db = hentDb();
   const { alle, ikkeValgt } = db
     .prepare(
@@ -992,10 +999,24 @@ export async function tellEnheterPerGruppe(): Promise<{
   const rader = db
     .prepare(`select gruppe_id, count(*) as antall from enhet_grupper group by gruppe_id`)
     .all() as { gruppe_id: string; antall: number }[];
+  const kombinasjoner = db
+    .prepare(
+      `select grupper, count(*) as antall
+         from (select e.id,
+                      (select group_concat(gruppe_id, ',')
+                         from (select gruppe_id from enhet_grupper
+                                where enhet_id = e.id order by gruppe_id)) as grupper
+                 from enheter e
+                where e.grupper_valgt is not null)
+        where grupper is not null
+        group by grupper`,
+    )
+    .all() as { grupper: string; antall: number }[];
   return {
     alle,
     ikkeValgt: ikkeValgt ?? 0,
     perGruppe: Object.fromEntries(rader.map((r) => [r.gruppe_id, r.antall])),
+    kombinasjoner: kombinasjoner.map((k) => ({ grupper: k.grupper.split(","), antall: k.antall })),
   };
 }
 
