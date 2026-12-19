@@ -102,6 +102,29 @@ try {
   leggTilKolonne("pameldinger", "bidrag", "text");
   leggTilKolonne("pameldinger", "del_nummer", "integer not null default 0");
   leggTilKolonne("android_testere", "admin_varslet", "text");
+  leggTilKolonne("arrangementer", "gruppe_id", "text references grupper(id) on delete set null");
+  leggTilKolonne("enheter", "grupper_valgt", "text");
+
+  // Gruppene menigheten jobber i. Legges inn her og ikke i admin, så alle
+  // telefoner og alle arrangementer ser den samme lista. «insert or ignore»
+  // lar et navn som er rettet for hånd i basen bli stående.
+  const grupper = [
+    ["familiedag", "Familiedag"],
+    ["kirkekaffe", "Kirkekaffe"],
+    ["apent-hus", "Åpent hus"],
+    ["babysang", "Hjelpe til på babysang"],
+    ["kirkeverter", "Kirkeverter"],
+    ["seniortreff", "Seniortreff"],
+    ["forsangere", "Forsangere"],
+  ];
+  const leggInnGruppe = db.prepare(
+    `insert or ignore into grupper (id, navn, rekkefolge) values (?, ?, ?)`,
+  );
+  let nyeGrupper = 0;
+  grupper.forEach(([id, navn], i) => {
+    nyeGrupper += leggInnGruppe.run(id, navn, i).changes;
+  });
+  if (nyeGrupper > 0) console.log(`La inn ${nyeGrupper} grupper.`);
 
   // Arrangementer som fantes før varselet om nye oppgaver ble laget, skal
   // ikke utløse et varsel med det samme jobben neste gang kjører.
@@ -136,6 +159,10 @@ try {
     "administratorer",
     "android_testere",
     "jobbkjoringer",
+    "grupper",
+    "enhet_grupper",
+    "oppgaver",
+    "utsendinger",
   ];
   const finnes = tabeller.filter((navn) =>
     db.prepare(`select 1 from sqlite_master where type = 'table' and name = ?`).get(navn),

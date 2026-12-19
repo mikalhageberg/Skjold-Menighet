@@ -6,7 +6,6 @@ import { TastaturRulle } from "@/design/Tastatur";
 import { farge, rom } from "@/design/tema";
 import { hentProfil, lagreProfil } from "@/lib/profil";
 import { Personvernlenke } from "@/komponenter/Personvernlenke";
-import { meldInnEnhet } from "@/lib/varsler";
 
 /**
  * Det første man møter. Ett spørsmål — hva heter du — og så er man i gang.
@@ -16,9 +15,10 @@ import { meldInnEnhet } from "@/lib/varsler";
  * oppgave. Telefon og e-post er frivillig her; vi maser bare hvis en oppgave
  * faktisk trenger det.
  *
- * Her spør vi også om lov til å sende varsler. Det er det eneste stedet det
- * gir mening: det viktigste varselet — «kan noen steppe inn?» — går jo til
- * dem som ennå ikke har sagt ja til noe.
+ * Etter navnet kommer gruppene (grupper.tsx), og der, til slutt, spør vi om
+ * lov til å sende varsler. Det er det eneste stedet det gir mening: det
+ * viktigste varselet — «kan noen steppe inn?» — går jo til dem som ennå
+ * ikke har sagt ja til noe.
  */
 export default function Velkommen() {
   const router = useRouter();
@@ -47,12 +47,12 @@ export default function Velkommen() {
     }
     settLagrer(true);
     await lagreProfil({ navn, telefon, epost });
-    // Bare første gang. Den som redigerer navnet sitt skal ikke få
-    // spørsmålet om varsler slengt i ansiktet på nytt.
-    if (!redigerer) await meldInnEnhet({ spor: true });
     settLagrer(false);
+    // Første gang går vi videre til gruppene, og spør om varsler der. Den
+    // som bare retter navnet sitt, skal rett tilbake dit hun kom fra.
     if (redigerer && router.canGoBack()) router.back();
-    else router.replace("/");
+    else if (redigerer) router.replace("/");
+    else router.replace("/grupper?forste=1");
   }
 
   return (
@@ -74,7 +74,7 @@ export default function Velkommen() {
               <View style={[stil.stripe, { backgroundColor: "#3d6b55" }]} />
             </View>
             <Tekst variant="etikett" farget="myk">
-              Velkommen
+              Velkommen · steg 1 av 2
             </Tekst>
             <Tekst variant="stor" halvfet>
               Skjold menighet
@@ -128,7 +128,7 @@ export default function Velkommen() {
 
         <View style={{ gap: rom.m, alignItems: "stretch" }}>
           <Knapp
-            tittel={redigerer ? "Lagre" : "Kom i gang"}
+            tittel={redigerer ? "Lagre" : "Neste"}
             onPress={lagre}
             travel={lagrer}
             fyllBredde
@@ -136,8 +136,8 @@ export default function Velkommen() {
           {!redigerer && (
             <Tekst variant="liten" farget="svak">
               Alt du skriver her blir liggende på telefonen din. Vi sender ingenting til
-              menigheten før du sier ja til noe. Etterpå spør vi om lov til å varsle deg
-              når det trengs folk — du kan si nei, og likevel bruke appen.
+              menigheten før du sier ja til noe. Etterpå velger du hva du vil hjelpe til
+              med.
             </Tekst>
           )}
 

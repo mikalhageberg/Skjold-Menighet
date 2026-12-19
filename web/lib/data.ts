@@ -6,7 +6,11 @@ import type {
   Arrangement,
   ArrangementMedAntall,
   Frivillig,
+  Gruppe,
+  Oppgave,
+  OppgaveValg,
   Pamelding,
+  PameldingMedOppgaver,
 } from "@skjold/delt";
 
 export { harDatabase };
@@ -23,7 +27,14 @@ type ArrangementRad = Omit<Arrangement, "krev_telefon" | "krev_epost" | "publise
   endret: string;
 };
 
-function fraArrangementRad(rad: ArrangementRad, antallFrivillige: number): ArrangementMedAntall {
+type Tall = {
+  antallFrivillige: number;
+  oppgaverTotalt: number;
+  oppgaverLedige: number;
+  gruppeNavn: string | null;
+};
+
+function fraArrangementRad(rad: ArrangementRad, tall: Tall): ArrangementMedAntall {
   return {
     id: rad.id,
     slug: rad.slug,
@@ -42,18 +53,24 @@ function fraArrangementRad(rad: ArrangementRad, antallFrivillige: number): Arran
     publisert: Boolean(rad.publisert),
     bilde_generert: rad.bilde_generert,
     serie_id: rad.serie_id,
+    gruppe_id: rad.gruppe_id ?? null,
     opprettet: rad.opprettet,
-    antall_frivillige: antallFrivillige,
+    antall_frivillige: tall.antallFrivillige,
+    gruppe_navn: tall.gruppeNavn,
+    oppgaver_totalt: tall.oppgaverTotalt,
+    oppgaver_ledige: tall.oppgaverLedige,
   };
 }
 
-/** Antall frivillige per arrangement, i én spørring. */
-function tellFrivilligePerArrangement(ider: string[]): Map<string, number> {
-  const kart = new Map<string, number>();
-  if (ider.length === 0) return kart;
+/** Antall frivillige og oppgaveplasser per arrangement, i to spørringer. */
+function tellPerArrangement(ider: string[]) {
+  const frivillige = new Map<string, number>();
+  const oppgaver = new Map<string, { totalt: number; ledige: number }>();
+  if (ider.length === 0) return { frivillige, oppgaver };
 
   const plassholdere = ider.map(() => "?").join(",");
-  const rader = hentDb()
+  const db = hentDb();
+  const rader = db
     .prepare(
       `select arrangement_id, count(*) as antall
          from pameldinger
@@ -62,14 +79,51 @@ function tellFrivilligePerArrangement(ider: string[]): Map<string, number> {
         group by arrangement_id`,
     )
     .all(...ider) as { arrangement_id: string; antall: number }[];
+  for (const r of rader) frivillige.set(r.arrangement_id, r.antall);
 
-  for (const r of rader) kart.set(r.arrangement_id, r.antall);
-  return kart;
+  const oppgaverader = db
+    .prepare(
+      `select arrangement_id, count(*) as totalt,
+              sum(case when pamelding_id is null then 1 else 0 end) as ledige
+         from oppgaver
+        where arrangement_id in (${plassholdere})
+        group by arrangement_id`,
+    )
+    .all(...ider) as { arrangement_id: string; totalt: number; ledige: number }[];
+  for (const r of oppgaverader)
+    oppgaver.set(r.arrangement_id, { totalt: r.totalt, ledige: r.ledige ?? 0 });
+
+  return { frivillige, oppgaver };
 }
 
 function medAntall(rader: ArrangementRad[]): ArrangementMedAntall[] {
-  const antallKart = tellFrivilligePerArrangement(rader.map((r) => r.id));
-  return rader.map((r) => fraArrangementRad(r, antallKart.get(r.id) ?? 0));
+  const { frivillige, oppgaver } = tellPerArrangement(rader.map((r) => r.id));
+  const gruppenavn = gruppenavnKart();
+  return rader.map((r) =>
+    fraArrangementRad(r, {
+      antallFrivillige: frivillige.get(r.id) ?? 0,
+      oppgaverTotalt: oppgaver.get(r.id)?.totalt ?? 0,
+      oppgaverLedige: oppgaver.get(r.id)?.ledige ?? 0,
+      gruppeNavn: r.gruppe_id ? (gruppenavn.get(r.gruppe_id) ?? null) : null,
+    }),
+  );
+}
+
+function gruppenavnKart(): Map<string, string> {
+  return new Map((hentGrupperSync() ?? []).map((g) => [g.id, g.navn]));
+}
+
+/** Demoutgaven av medAntall: samme tall, regnet ut fra lageret i minnet. */
+function demoMedAntall(a: Arrangement): ArrangementMedAntall {
+  const lager = demolager();
+  const oppgaver = lager.oppgaver.filter((o) => o.arrangement_id === a.id);
+  return {
+    ...a,
+    antall_frivillige: tellDemo(lager.pameldinger, a.id),
+    gruppe_navn: lager.grupper.find((g) => g.id === a.gruppe_id)?.navn ?? null,
+    oppgaver_totalt: oppgaver.length,
+    oppgaver_ledige: oppgaver.filter((o) => !o.pamelding_id).length,
+  };
 }
 
 /* ── Lesing ──────────────────────────────────────────────────────────── */
@@ -78,11 +132,10 @@ export async function hentKommende(): Promise<ArrangementMedAntall[]> {
   const grense = new Date(Date.now() - 3 * 3600_000).toISOString();
 
   if (!harDatabase()) {
-    const { arrangementer, pameldinger } = demolager();
-    return arrangementer
-      .filter((a) => a.publisert && a.starter >= grense)
+    return demolager()
+      .arrangementer.filter((a) => a.publisert && a.starter >= grense)
       .sort((a, b) => a.starter.localeCompare(b.starter))
-      .map((a) => ({ ...a, antall_frivillige: tellDemo(pameldinger, a.id) }));
+      .map(demoMedAntall);
   }
 
   const rader = hentDb()
@@ -93,10 +146,9 @@ export async function hentKommende(): Promise<ArrangementMedAntall[]> {
 
 export async function hentAlle(): Promise<ArrangementMedAntall[]> {
   if (!harDatabase()) {
-    const { arrangementer, pameldinger } = demolager();
-    return [...arrangementer]
+    return [...demolager().arrangementer]
       .sort((a, b) => b.starter.localeCompare(a.starter))
-      .map((a) => ({ ...a, antall_frivillige: tellDemo(pameldinger, a.id) }));
+      .map(demoMedAntall);
   }
 
   const rader = hentDb()
@@ -107,38 +159,44 @@ export async function hentAlle(): Promise<ArrangementMedAntall[]> {
 
 export async function hentArrangement(slug: string): Promise<ArrangementMedAntall | null> {
   if (!harDatabase()) {
-    const { arrangementer, pameldinger } = demolager();
-    const a = arrangementer.find((x) => x.slug === slug);
-    return a ? { ...a, antall_frivillige: tellDemo(pameldinger, a.id) } : null;
+    const a = demolager().arrangementer.find((x) => x.slug === slug);
+    return a ? demoMedAntall(a) : null;
   }
 
   const rad = hentDb().prepare(`select * from arrangementer where slug = ?`).get(slug) as
     | ArrangementRad
     | undefined;
   if (!rad) return null;
-  return fraArrangementRad(rad, tellFrivilligePerArrangement([rad.id]).get(rad.id) ?? 0);
+  return medAntall([rad])[0];
 }
 
 export async function hentArrangementMedId(id: string): Promise<ArrangementMedAntall | null> {
   if (!harDatabase()) {
-    const { arrangementer, pameldinger } = demolager();
-    const a = arrangementer.find((x) => x.id === id);
-    return a ? { ...a, antall_frivillige: tellDemo(pameldinger, a.id) } : null;
+    const a = demolager().arrangementer.find((x) => x.id === id);
+    return a ? demoMedAntall(a) : null;
   }
 
   const rad = hentDb().prepare(`select * from arrangementer where id = ?`).get(id) as
     | ArrangementRad
     | undefined;
   if (!rad) return null;
-  return fraArrangementRad(rad, tellFrivilligePerArrangement([rad.id]).get(rad.id) ?? 0);
+  return medAntall([rad])[0];
 }
 
 /** Alt om dem som har meldt seg — til admin. Kontaktopplysninger og alt. */
-export async function hentPameldinger(arrangementId: string): Promise<Pamelding[]> {
+export async function hentPameldinger(arrangementId: string): Promise<PameldingMedOppgaver[]> {
+  const oppgaver = await hentOppgaver(arrangementId);
+  const perPamelding = new Map<string, string[]>();
+  for (const o of oppgaver) {
+    if (!o.pamelding_id) continue;
+    perPamelding.set(o.pamelding_id, [...(perPamelding.get(o.pamelding_id) ?? []), o.tittel]);
+  }
+
   if (!harDatabase()) {
     return demolager()
       .pameldinger.filter((p) => p.arrangement_id === arrangementId && !p.avmeldt)
-      .sort((a, b) => a.opprettet.localeCompare(b.opprettet));
+      .sort((a, b) => a.opprettet.localeCompare(b.opprettet))
+      .map((p) => ({ ...p, oppgaver: perPamelding.get(p.id) ?? [] }));
   }
 
   const rader = hentDb()
@@ -148,7 +206,11 @@ export async function hentPameldinger(arrangementId: string): Promise<Pamelding[
         order by opprettet asc`,
     )
     .all(arrangementId) as (Omit<Pamelding, "del_nummer"> & { del_nummer: number })[];
-  return rader.map((r) => ({ ...r, del_nummer: Boolean(r.del_nummer) }));
+  return rader.map((r) => ({
+    ...r,
+    del_nummer: Boolean(r.del_nummer),
+    oppgaver: perPamelding.get(r.id) ?? [],
+  }));
 }
 
 /**
@@ -170,6 +232,7 @@ export async function hentFrivillige(
   return pameldinger.map((p) => ({
     navn: p.navn,
     bidrag: p.bidrag,
+    oppgaver: p.oppgaver,
     telefon: medNumre && p.del_nummer ? p.telefon : null,
   }));
 }
@@ -239,13 +302,45 @@ export type NyPamelding = {
   epost: string | null;
   bidrag: string | null;
   delNummer: boolean;
+  /** Oppgaveplassene hun vil ta, som id-er fra OppgaveValg. */
+  oppgaver: string[];
 };
 
-export async function opprettPamelding(input: NyPamelding): Promise<string> {
+/** Kastes når en oppgave ble tatt av noen andre før påmeldingen kom fram. */
+export class OppgaveTattFeil extends Error {
+  constructor(public tittel: string) {
+    super(`Oppgaven «${tittel}» er allerede tatt.`);
+    this.name = "OppgaveTattFeil";
+  }
+}
+
+/** Nøkkelen som gjør at like oppgaveplasser regnes som én oppgave. */
+function oppgavenokkel(o: { tittel: string; beskrivelse: string | null }) {
+  return `${o.tittel}\u0000${o.beskrivelse ?? ""}`;
+}
+
+/**
+ * Lagrer påmeldingen og tar oppgaveplassene i samme slengen. Er en av
+ * oppgavene blitt tatt av noen andre i mellomtiden, lagres ingenting, og
+ * det kastes en OppgaveTattFeil — så ingen står på lista med en oppgave
+ * de trodde de hadde.
+ *
+ * Plassen som ble sendt inn er bare et forslag: er akkurat den tatt, men
+ * det finnes en annen ledig plass med samme oppgave, tar vi den. To som
+ * velger «Bake kake» samtidig får dermed hver sin kake, så lenge det er
+ * to plasser.
+ *
+ * SQLite kjører én skrivetransaksjon om gangen, og better-sqlite3 er
+ * synkron, så det finnes ikke noe vindu der to kan få den samme plassen.
+ */
+export async function opprettPamelding(
+  input: NyPamelding,
+): Promise<{ id: string; oppgaver: string[] }> {
   const na = new Date().toISOString();
 
   if (!harDatabase()) {
     const lager = demolager();
+    const valgt = velgPlasserDemo(input.arrangementId, input.oppgaver);
     const id = `p${lager.pameldinger.length}-${Date.now()}`;
     lager.pameldinger.push({
       id,
@@ -258,17 +353,33 @@ export async function opprettPamelding(input: NyPamelding): Promise<string> {
       avmeldt: null,
       opprettet: na,
     });
-    return id;
+    for (const o of valgt) o.pamelding_id = id;
+    return { id, oppgaver: valgt.map((o) => o.tittel) };
   }
 
+  const db = hentDb();
   const id = randomUUID();
-  hentDb()
-    .prepare(
+
+  const finnRad = db.prepare(
+    `select id, tittel, beskrivelse from oppgaver where id = ? and arrangement_id = ?`,
+  );
+  const finnLedig = db.prepare(
+    `select id from oppgaver
+      where arrangement_id = ? and tittel = ? and coalesce(beskrivelse, '') = ?
+        and pamelding_id is null
+      order by (id = ?) desc, rekkefolge asc
+      limit 1`,
+  );
+  const ta = db.prepare(
+    `update oppgaver set pamelding_id = ? where id = ? and pamelding_id is null`,
+  );
+
+  const lagre = db.transaction(() => {
+    db.prepare(
       `insert into pameldinger
          (id, arrangement_id, enhet_id, navn, telefon, epost, bidrag, del_nummer, opprettet)
        values (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
+    ).run(
       id,
       input.arrangementId,
       input.enhetId ?? null,
@@ -280,7 +391,50 @@ export async function opprettPamelding(input: NyPamelding): Promise<string> {
       na,
     );
 
-  return id;
+    const titler: string[] = [];
+    const sett = new Set<string>();
+    for (const oppgaveId of input.oppgaver) {
+      const rad = finnRad.get(oppgaveId, input.arrangementId) as
+        | { id: string; tittel: string; beskrivelse: string | null }
+        | undefined;
+      if (!rad) throw new OppgaveTattFeil("en oppgave som ikke finnes lenger");
+      // Én plass per oppgave per person, selv om appen skulle sende to.
+      const nokkel = oppgavenokkel(rad);
+      if (sett.has(nokkel)) continue;
+      sett.add(nokkel);
+
+      const ledig = finnLedig.get(
+        input.arrangementId,
+        rad.tittel,
+        rad.beskrivelse ?? "",
+        rad.id,
+      ) as { id: string } | undefined;
+      if (!ledig || ta.run(id, ledig.id).changes !== 1) throw new OppgaveTattFeil(rad.tittel);
+      titler.push(rad.tittel);
+    }
+    return titler;
+  });
+
+  return { id, oppgaver: lagre() };
+}
+
+function velgPlasserDemo(arrangementId: string, ider: string[]) {
+  const alle = demolager().oppgaver.filter((o) => o.arrangement_id === arrangementId);
+  const valgt: typeof alle = [];
+  const sett = new Set<string>();
+  for (const oppgaveId of ider) {
+    const rad = alle.find((o) => o.id === oppgaveId);
+    if (!rad) throw new OppgaveTattFeil("en oppgave som ikke finnes lenger");
+    const nokkel = oppgavenokkel(rad);
+    if (sett.has(nokkel)) continue;
+    sett.add(nokkel);
+    const ledig =
+      (!rad.pamelding_id && rad) ||
+      alle.find((o) => !o.pamelding_id && oppgavenokkel(o) === nokkel && !valgt.includes(o));
+    if (!ledig) throw new OppgaveTattFeil(rad.tittel);
+    valgt.push(ledig);
+  }
+  return valgt;
 }
 
 export async function slettPamelding(id: string) {
@@ -303,15 +457,24 @@ export async function slettPamelding(id: string) {
 export async function avmeldPamelding(id: string): Promise<boolean> {
   const na = new Date().toISOString();
   if (!harDatabase()) {
-    const pamelding = demolager().pameldinger.find((p) => p.id === id);
+    const lager = demolager();
+    const pamelding = lager.pameldinger.find((p) => p.id === id);
     if (!pamelding || pamelding.avmeldt) return false;
     pamelding.avmeldt = na;
+    for (const o of lager.oppgaver) if (o.pamelding_id === id) o.pamelding_id = null;
     return true;
   }
-  const svar = hentDb()
-    .prepare(`update pameldinger set avmeldt = ? where id = ? and avmeldt is null`)
-    .run(na, id);
-  return svar.changes === 1;
+  // Oppgavene hennes blir ledige igjen i samme transaksjon, så en avløser
+  // kan ta dem med én gang varselet om avbudet kommer.
+  const db = hentDb();
+  return db.transaction(() => {
+    const svar = db
+      .prepare(`update pameldinger set avmeldt = ? where id = ? and avmeldt is null`)
+      .run(na, id);
+    if (svar.changes !== 1) return false;
+    db.prepare(`update oppgaver set pamelding_id = null where pamelding_id = ?`).run(id);
+    return true;
+  })();
 }
 
 /** Høyst ett avbudsvarsel per arrangement innenfor dette tidsrommet. */
@@ -397,6 +560,7 @@ export async function lagreArrangement(
     ansvarlig_navn: input.ansvarlig_navn,
     ansvarlig_epost: input.ansvarlig_epost,
     publisert: input.publisert ? 1 : 0,
+    gruppe_id: input.gruppe_id,
   };
 
   // Bildet er tungt, og de aller fleste lagringer rører det ikke i det
@@ -416,7 +580,7 @@ export async function lagreArrangement(
          pamelding_stenger = @pamelding_stenger,
          krev_telefon = @krev_telefon, krev_epost = @krev_epost,
          ansvarlig_navn = @ansvarlig_navn, ansvarlig_epost = @ansvarlig_epost,
-         publisert = @publisert, endret = @endret
+         publisert = @publisert, gruppe_id = @gruppe_id, endret = @endret
        where id = @id`,
     ).run({ ...verdier, endret: na, id });
 
@@ -434,12 +598,12 @@ export async function lagreArrangement(
     `insert into arrangementer
        (id, slug, tittel, ingress, beskrivelse, starter, slutter, sted, trengs,
         pamelding_stenger, krev_telefon, krev_epost,
-        ansvarlig_navn, ansvarlig_epost, publisert,
+        ansvarlig_navn, ansvarlig_epost, publisert, gruppe_id,
         bilde, bilde_type, bilde_generert, serie_id, opprettet, endret)
      values
        (@id, @slug, @tittel, @ingress, @beskrivelse, @starter, @slutter, @sted, @trengs,
         @pamelding_stenger, @krev_telefon, @krev_epost,
-        @ansvarlig_navn, @ansvarlig_epost, @publisert,
+        @ansvarlig_navn, @ansvarlig_epost, @publisert, @gruppe_id,
         @bilde, @bilde_type, @bilde_generert, @serie_id, @opprettet, @endret)`,
   ).run({
     ...verdier,
@@ -501,6 +665,7 @@ export async function slettSerie(serieId: string) {
     );
     lager.arrangementer = lager.arrangementer.filter((a) => a.serie_id !== serieId);
     lager.pameldinger = lager.pameldinger.filter((p) => !ider.has(p.arrangement_id));
+    lager.oppgaver = lager.oppgaver.filter((o) => !ider.has(o.arrangement_id));
     return;
   }
   hentDb().prepare(`delete from arrangementer where serie_id = ?`).run(serieId);
@@ -523,6 +688,7 @@ export async function slettArrangement(id: string) {
     const lager = demolager();
     lager.arrangementer = lager.arrangementer.filter((a) => a.id !== id);
     lager.pameldinger = lager.pameldinger.filter((p) => p.arrangement_id !== id);
+    lager.oppgaver = lager.oppgaver.filter((o) => o.arrangement_id !== id);
     return;
   }
   hentDb().prepare(`delete from arrangementer where id = ?`).run(id);
@@ -553,12 +719,24 @@ export async function finnLedigSlug(basis: string): Promise<string> {
 
 /* ── Enheter (telefoner som skal ha varsler) ─────────────────────────── */
 
-/** Lagrer eller oppdaterer en Expo-push-token, og gir tilbake enhetens id. */
-export async function lagreEnhet(token: string, plattform: string | null) {
+/**
+ * Lagrer eller oppdaterer en Expo-push-token, og gir tilbake enhetens id.
+ *
+ * `grupper` er gruppene telefonen vil høre fra. Utelatt betyr «ikke rør
+ * det som ligger der» — det er det påmeldingen sender, og det en eldre
+ * app uten gruppevalg sender. En tom liste er noe annet: da har man valgt
+ * å ikke følge noen grupper, og får bare varsler om det man selv står på.
+ */
+export async function lagreEnhet(
+  token: string,
+  plattform: string | null,
+  grupper?: string[],
+) {
   if (!harDatabase()) return `demo-enhet-${token.slice(-8)}`;
 
   const na = new Date().toISOString();
-  const rad = hentDb()
+  const db = hentDb();
+  const rad = db
     .prepare(
       `insert into enheter (id, expo_token, plattform, opprettet, sist_sett)
        values (?, ?, ?, ?, ?)
@@ -568,6 +746,20 @@ export async function lagreEnhet(token: string, plattform: string | null) {
        returning id`,
     )
     .get(randomUUID(), token, plattform, na, na) as { id: string };
+
+  if (grupper) {
+    const kjente = new Set((hentGrupperSync() ?? []).map((g) => g.id));
+    const gyldige = [...new Set(grupper)].filter((g) => kjente.has(g));
+    db.transaction(() => {
+      db.prepare(`delete from enhet_grupper where enhet_id = ?`).run(rad.id);
+      const leggTil = db.prepare(
+        `insert into enhet_grupper (enhet_id, gruppe_id) values (?, ?)`,
+      );
+      for (const g of gyldige) leggTil.run(rad.id, g);
+      db.prepare(`update enheter set grupper_valgt = ? where id = ?`).run(na, rad.id);
+    })();
+  }
+
   return rad.id;
 }
 
@@ -638,12 +830,35 @@ export async function hentAlleTokens(
   {
     unntattEnhetId,
     unntattArrangementId,
-  }: { unntattEnhetId?: string | null; unntattArrangementId?: string | null } = {},
+    grupper,
+  }: {
+    unntattEnhetId?: string | null;
+    unntattArrangementId?: string | null;
+    /**
+     * Bare telefoner som følger minst én av disse gruppene. Utelatt eller
+     * null = alle telefoner. Telefoner som aldri har valgt grupper — en
+     * eldre versjon av appen — er alltid med, så de ikke blir stille.
+     */
+    grupper?: string[] | null;
+  } = {},
 ): Promise<string[]> {
   if (!harDatabase()) return [];
 
   const betingelser: string[] = [];
   const verdier: string[] = [];
+  if (grupper) {
+    if (grupper.length === 0) {
+      betingelser.push(`e.grupper_valgt is null`);
+    } else {
+      betingelser.push(
+        `(e.grupper_valgt is null or exists (
+           select 1 from enhet_grupper eg
+            where eg.enhet_id = e.id and eg.gruppe_id in (${grupper.map(() => "?").join(",")})
+         ))`,
+      );
+      verdier.push(...grupper);
+    }
+  }
   if (unntattEnhetId) {
     betingelser.push(`e.id != ?`);
     verdier.push(unntattEnhetId);
@@ -680,10 +895,9 @@ export async function hentUvarsledeArrangementer(): Promise<ArrangementMedAntall
   const grense = new Date().toISOString();
 
   if (!harDatabase()) {
-    const { arrangementer, pameldinger } = demolager();
-    return arrangementer
-      .filter((a) => a.publisert && a.starter >= grense && !demoVarslet.has(a.id))
-      .map((a) => ({ ...a, antall_frivillige: tellDemo(pameldinger, a.id) }));
+    return demolager()
+      .arrangementer.filter((a) => a.publisert && a.starter >= grense && !demoVarslet.has(a.id))
+      .map(demoMedAntall);
   }
 
   const rader = hentDb()
@@ -742,4 +956,269 @@ export async function hentSistKjort(navn: string): Promise<string | null> {
     .prepare(`select sist_kjort from jobbkjoringer where navn = ?`)
     .get(navn) as { sist_kjort: string } | undefined;
   return rad?.sist_kjort ?? null;
+}
+
+/* ── Grupper ─────────────────────────────────────────────────────────── */
+
+/** Synkron, fordi den brukes inni andre spørringer. null i demomodus. */
+function hentGrupperSync(): Gruppe[] | null {
+  if (!harDatabase()) return null;
+  return hentDb()
+    .prepare(`select id, navn from grupper order by rekkefolge asc, navn asc`)
+    .all() as Gruppe[];
+}
+
+export async function hentGrupper(): Promise<Gruppe[]> {
+  return hentGrupperSync() ?? demolager().grupper;
+}
+
+/** Hvor mange telefoner som følger hver gruppe — til varslingssenteret. */
+export async function tellEnheterPerGruppe(): Promise<{
+  alle: number;
+  ikkeValgt: number;
+  perGruppe: Record<string, number>;
+}> {
+  if (!harDatabase()) return { alle: 0, ikkeValgt: 0, perGruppe: {} };
+  const db = hentDb();
+  const { alle, ikkeValgt } = db
+    .prepare(
+      `select count(*) as alle,
+              sum(case when grupper_valgt is null then 1 else 0 end) as ikkeValgt
+         from enheter`,
+    )
+    .get() as { alle: number; ikkeValgt: number | null };
+  const rader = db
+    .prepare(`select gruppe_id, count(*) as antall from enhet_grupper group by gruppe_id`)
+    .all() as { gruppe_id: string; antall: number }[];
+  return {
+    alle,
+    ikkeValgt: ikkeValgt ?? 0,
+    perGruppe: Object.fromEntries(rader.map((r) => [r.gruppe_id, r.antall])),
+  };
+}
+
+/* ── Oppgaver ────────────────────────────────────────────────────────── */
+
+type OppgaveRad = Omit<Oppgave, "tatt_av">;
+
+/** Alle oppgaveplassene på et arrangement, med hvem som har tatt dem. */
+export async function hentOppgaver(arrangementId: string): Promise<Oppgave[]> {
+  if (!harDatabase()) {
+    const lager = demolager();
+    return lager.oppgaver
+      .filter((o) => o.arrangement_id === arrangementId)
+      .sort((a, b) => a.rekkefolge - b.rekkefolge)
+      .map((o) => ({
+        ...o,
+        tatt_av: lager.pameldinger.find((p) => p.id === o.pamelding_id)?.navn ?? null,
+      }));
+  }
+  return hentDb()
+    .prepare(
+      `select o.*, p.navn as tatt_av
+         from oppgaver o
+         left join pameldinger p on p.id = o.pamelding_id
+        where o.arrangement_id = ?
+        order by o.rekkefolge asc, o.opprettet asc`,
+    )
+    .all(arrangementId) as Oppgave[];
+}
+
+/**
+ * Oppgavene slik de frivillige får velge dem: like plasser slått sammen,
+ * i den rekkefølgen den ansvarlige la dem inn.
+ */
+export async function hentOppgaveValg(arrangementId: string): Promise<OppgaveValg[]> {
+  return grupperOppgaver(await hentOppgaver(arrangementId)).map((plasser) => {
+    const ledige = plasser.filter((o) => !o.pamelding_id);
+    return {
+      id: (ledige[0] ?? plasser[0]).id,
+      tittel: plasser[0].tittel,
+      beskrivelse: plasser[0].beskrivelse,
+      plasser: plasser.length,
+      ledige: ledige.length,
+    };
+  });
+}
+
+/** Slår like oppgaveplasser sammen, i rekkefølgen den første av dem står. */
+export function grupperOppgaver<T extends { tittel: string; beskrivelse: string | null }>(
+  oppgaver: T[],
+): T[][] {
+  const kart = new Map<string, T[]>();
+  for (const o of oppgaver) {
+    const nokkel = oppgavenokkel(o);
+    kart.set(nokkel, [...(kart.get(nokkel) ?? []), o]);
+  }
+  return [...kart.values()];
+}
+
+async function nesteRekkefolge(arrangementId: string): Promise<number> {
+  if (!harDatabase()) {
+    const alle = demolager().oppgaver.filter((o) => o.arrangement_id === arrangementId);
+    return alle.reduce((m, o) => Math.max(m, o.rekkefolge), -1) + 1;
+  }
+  const rad = hentDb()
+    .prepare(`select coalesce(max(rekkefolge), -1) + 1 as neste from oppgaver where arrangement_id = ?`)
+    .get(arrangementId) as { neste: number };
+  return rad.neste;
+}
+
+/**
+ * Legger inn en oppgave med så mange plasser som trengs. Brukes både når
+ * den ansvarlige legger til én, og når et nytt arrangement (eller en hel
+ * serie) opprettes med oppgaver fra skjemaet.
+ */
+export async function leggTilOppgave(
+  arrangementId: string,
+  { tittel, beskrivelse, plasser }: { tittel: string; beskrivelse: string | null; plasser: number },
+  rekkefolge?: number,
+) {
+  const na = new Date().toISOString();
+  const plass = rekkefolge ?? (await nesteRekkefolge(arrangementId));
+
+  if (!harDatabase()) {
+    const lager = demolager();
+    for (let i = 0; i < plasser; i++) {
+      lager.oppgaver.push({
+        id: `o${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        arrangement_id: arrangementId,
+        tittel,
+        beskrivelse,
+        rekkefolge: plass,
+        pamelding_id: null,
+      });
+    }
+    return;
+  }
+
+  const db = hentDb();
+  const leggInn = db.prepare(
+    `insert into oppgaver (id, arrangement_id, tittel, beskrivelse, rekkefolge, opprettet)
+     values (?, ?, ?, ?, ?, ?)`,
+  );
+  db.transaction(() => {
+    for (let i = 0; i < plasser; i++)
+      leggInn.run(randomUUID(), arrangementId, tittel, beskrivelse, plass, na);
+  })();
+}
+
+async function hentOppgaveRad(id: string): Promise<OppgaveRad | null> {
+  if (!harDatabase()) return demolager().oppgaver.find((o) => o.id === id) ?? null;
+  return (
+    (hentDb().prepare(`select * from oppgaver where id = ?`).get(id) as OppgaveRad | undefined) ??
+    null
+  );
+}
+
+/** Alle plassene som hører til samme oppgave som denne. */
+async function plasserISammeOppgave(id: string): Promise<OppgaveRad[]> {
+  const rad = await hentOppgaveRad(id);
+  if (!rad) return [];
+  const nokkel = oppgavenokkel(rad);
+  const alle = await hentOppgaver(rad.arrangement_id);
+  return alle.filter((o) => oppgavenokkel(o) === nokkel);
+}
+
+/** «Én plass til» — en kopi av oppgaven, ledig. Gir arrangement-id-en. */
+export async function kopierOppgave(id: string): Promise<string | null> {
+  const rad = await hentOppgaveRad(id);
+  if (!rad) return null;
+  await leggTilOppgave(
+    rad.arrangement_id,
+    { tittel: rad.tittel, beskrivelse: rad.beskrivelse, plasser: 1 },
+    rad.rekkefolge,
+  );
+  return rad.arrangement_id;
+}
+
+/**
+ * Fjerner én ledig plass, eller alle de ledige plassene når `alle` er satt.
+ * Plasser noen har tatt røres aldri — den som har sagt ja til å bake kake,
+ * skal ikke miste oppgaven sin uten å få vite det. Gir antallet som ble
+ * fjernet, og hvor mange som er tatt og ble stående.
+ */
+export async function fjernLedigePlasser(
+  id: string,
+  { alle = false }: { alle?: boolean } = {},
+): Promise<{ arrangementId: string | null; fjernet: number; tatt: number }> {
+  const plasser = await plasserISammeOppgave(id);
+  if (plasser.length === 0) return { arrangementId: null, fjernet: 0, tatt: 0 };
+
+  const ledige = plasser.filter((o) => !o.pamelding_id);
+  const tatt = plasser.length - ledige.length;
+  // Den sist lagt til forsvinner først, så rekkefølgen ellers står fast.
+  const fjern = (alle ? ledige : ledige.slice(-1)).map((o) => o.id);
+
+  if (!harDatabase()) {
+    const lager = demolager();
+    lager.oppgaver = lager.oppgaver.filter((o) => !fjern.includes(o.id));
+  } else if (fjern.length > 0) {
+    hentDb()
+      .prepare(
+        `delete from oppgaver where pamelding_id is null and id in (${fjern.map(() => "?").join(",")})`,
+      )
+      .run(...fjern);
+  }
+  return { arrangementId: plasser[0].arrangement_id, fjernet: fjern.length, tatt };
+}
+
+/** Endrer tittel og beskrivelse på alle plassene i en oppgave. */
+export async function endreOppgave(
+  id: string,
+  { tittel, beskrivelse }: { tittel: string; beskrivelse: string | null },
+): Promise<string | null> {
+  const plasser = await plasserISammeOppgave(id);
+  if (plasser.length === 0) return null;
+  const ider = plasser.map((o) => o.id);
+
+  if (!harDatabase()) {
+    for (const o of demolager().oppgaver)
+      if (ider.includes(o.id)) Object.assign(o, { tittel, beskrivelse });
+  } else {
+    hentDb()
+      .prepare(
+        `update oppgaver set tittel = ?, beskrivelse = ? where id in (${ider.map(() => "?").join(",")})`,
+      )
+      .run(tittel, beskrivelse, ...ider);
+  }
+  return plasser[0].arrangement_id;
+}
+
+/* ── Utsendinger fra varslingssenteret ───────────────────────────────── */
+
+export type Utsending = {
+  id: string;
+  tittel: string;
+  tekst: string;
+  mottakere: "alle" | "grupper" | "arrangement";
+  mal: string | null;
+  beskrivelse: string;
+  antall: number;
+  sendt_av: string | null;
+  opprettet: string;
+};
+
+const demoUtsendinger: Utsending[] = [];
+
+export async function lagreUtsending(u: Omit<Utsending, "id" | "opprettet">) {
+  const rad: Utsending = { ...u, id: randomUUID(), opprettet: new Date().toISOString() };
+  if (!harDatabase()) {
+    demoUtsendinger.unshift(rad);
+    return;
+  }
+  hentDb()
+    .prepare(
+      `insert into utsendinger
+         (id, tittel, tekst, mottakere, mal, beskrivelse, antall, sendt_av, opprettet)
+       values (@id, @tittel, @tekst, @mottakere, @mal, @beskrivelse, @antall, @sendt_av, @opprettet)`,
+    )
+    .run(rad);
+}
+
+export async function hentUtsendinger(grense = 30): Promise<Utsending[]> {
+  if (!harDatabase()) return demoUtsendinger.slice(0, grense);
+  return hentDb()
+    .prepare(`select * from utsendinger order by opprettet desc limit ?`)
+    .all(grense) as Utsending[];
 }

@@ -1,8 +1,10 @@
 import { useCallback, useState } from "react";
+import type { Gruppe } from "@skjold/delt";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { dag, klokka, maned, nartid, sesongFor, ukedag } from "@skjold/delt";
-import { meldAv } from "@/lib/api";
+import { hentGrupper, meldAv } from "@/lib/api";
+import { hentMineGrupper } from "@/lib/grupper";
 import { glem, hentMine, type MinPamelding } from "@/lib/lager";
 import { hentProfil, type Profil } from "@/lib/profil";
 import { Tekst } from "@/design/Grunnelementer";
@@ -21,11 +23,16 @@ export default function Mine() {
   const [mine, settMine] = useState<MinPamelding[] | null>(null);
   const [profil, settProfil] = useState<Profil | null>(null);
   const [avmelder, settAvmelder] = useState<string | null>(null);
+  const [mineGrupper, settMineGrupper] = useState<string[] | null>(null);
+  const [alleGrupper, settAlleGrupper] = useState<Gruppe[]>([]);
 
   useFocusEffect(
     useCallback(() => {
       hentMine().then(settMine);
       hentProfil().then(settProfil);
+      hentMineGrupper().then(settMineGrupper);
+      // Navnene på gruppene. Uten nett står bare antallet.
+      hentGrupper().then(settAlleGrupper, () => {});
     }, []),
   );
 
@@ -74,15 +81,46 @@ export default function Mine() {
     </Pressable>
   );
 
+  const gruppenavn = (mineGrupper ?? [])
+    .map((id) => alleGrupper.find((g) => g.id === id)?.navn)
+    .filter(Boolean)
+    .join(", ");
+
+  // Raden som viser hvilke grupper man får varsler fra.
+  const grupperad = (
+    <Pressable
+      onPress={() => router.push("/grupper")}
+      accessibilityRole="button"
+      accessibilityLabel="Endre hvilke grupper du får varsler fra"
+      style={({ pressed }) => [stil.meg, pressed && { backgroundColor: farge.kalkDyp }]}
+    >
+      <View style={{ flex: 1, gap: 2 }}>
+        <Tekst variant="etikett" farget="myk">
+          Du får varsler fra
+        </Tekst>
+        <Tekst halvfet>
+          {mineGrupper === null
+            ? "Alle grupper — du har ikke valgt ennå"
+            : mineGrupper.length === 0
+              ? "Ingen grupper"
+              : gruppenavn || `${mineGrupper.length} grupper`}
+        </Tekst>
+      </View>
+      <Tekst farget="messing" halvfet>
+        Endre
+      </Tekst>
+    </Pressable>
+  );
+
   if (mine && mine.length === 0) {
     return (
       <ScrollView contentContainerStyle={stil.innhold}>
         {megrad}
+        {grupperad}
         <View style={stil.tomt}>
           <Tekst variant="mellom">Ingen vakter ennå</Tekst>
           <Tekst farget="myk">
-            Når du sier ja til noe, samles det her — med tid, sted og hva du sa du skulle
-            bidra med.
+            Når du sier ja til noe, samles det her — med tid, sted og oppgavene du tok.
           </Tekst>
           <Pressable
             onPress={() => router.push("/")}
@@ -101,6 +139,7 @@ export default function Mine() {
   return (
     <ScrollView contentContainerStyle={stil.innhold}>
       {megrad}
+      {grupperad}
       {mine?.map((p) => {
         const start = new Date(p.starter);
         const sesong = sesongFor(start);
@@ -128,6 +167,19 @@ export default function Mine() {
                   {ukedag(start)} {dag(start)}. {maned(start).split(" ")[0]} kl.{" "}
                   {klokka(start).replace(":", ".")} · {p.sted}
                 </Tekst>
+
+                {p.oppgaver?.length ? (
+                  <View style={stil.navn}>
+                    <Tekst variant="etikett" farget="myk">
+                      {p.oppgaver.length === 1 ? "Din oppgave" : "Dine oppgaver"}
+                    </Tekst>
+                    {p.oppgaver.map((o) => (
+                      <Tekst key={o} variant="liten">
+                        {o}
+                      </Tekst>
+                    ))}
+                  </View>
+                ) : null}
 
                 {p.bidrag ? (
                   <View style={stil.navn}>

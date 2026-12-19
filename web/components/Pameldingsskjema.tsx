@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { meldPa, type Skjemastatus } from "@/app/arrangement/[slug]/actions";
-import type { ArrangementMedAntall } from "@skjold/delt";
+import type { ArrangementMedAntall, OppgaveValg } from "@skjold/delt";
 
 const START: Skjemastatus = { steg: "skjema" };
 
@@ -12,7 +12,13 @@ const START: Skjemastatus = { steg: "skjema" };
  * sette naboen opp til å bake kaker — så skjemaet er ett navn, eventuelt
  * et nummer, og hva man tar med seg.
  */
-export function Pameldingsskjema({ arrangement }: { arrangement: ArrangementMedAntall }) {
+export function Pameldingsskjema({
+  arrangement,
+  oppgaver,
+}: {
+  arrangement: ArrangementMedAntall;
+  oppgaver: OppgaveValg[];
+}) {
   const [status, send] = useActionState(meldPa, START);
 
   if (status.steg === "kvittert") {
@@ -27,7 +33,10 @@ export function Pameldingsskjema({ arrangement }: { arrangement: ArrangementMedA
 
       {status.feil && (
         <p className="notis notis--fare" role="alert">
-          {status.feil}
+          {status.feil}{" "}
+          {status.oppgaverEndret && (
+            <a href={`/arrangement/${arrangement.slug}#meld-pa`}>Se hva som er ledig nå</a>
+          )}
         </p>
       )}
 
@@ -116,15 +125,41 @@ export function Pameldingsskjema({ arrangement }: { arrangement: ArrangementMedA
         )}
       </section>
 
-      <div className="felt">
-        <label className="felt__etikett" htmlFor="bidrag">
-          Jeg bidrar med
-        </label>
-        <p className="felt__hjelp">
-          Skriv gjerne hva du bidrar med i form av hva du tar med av mat og lignende
-        </p>
-        <textarea id="bidrag" name="bidrag" className="felt__inn felt__inn--omrade" rows={3} />
-      </div>
+      {oppgaver.length > 0 && (
+        <fieldset className={`felt oppgavevalg${feltfeil.oppgaver ? " felt--feil" : ""}`}>
+          <legend className="felt__etikett">Hva vil du ta?</legend>
+          <p className="felt__hjelp">Velg så mange du vil. Det som er tatt, er grået ut.</p>
+          {oppgaver.map((o) => {
+            const tatt = o.ledige === 0;
+            return (
+              <label
+                key={o.id}
+                className={`oppgavevalg__post${tatt ? " oppgavevalg__post--tatt" : ""}`}
+              >
+                <input
+                  type="checkbox"
+                  className="avkryss__boks"
+                  name="oppgaver"
+                  value={o.id}
+                  disabled={tatt}
+                />
+                <span className="oppgavevalg__tekst">
+                  <strong>{o.tittel}</strong>
+                  {o.beskrivelse && <span className="stille">{o.beskrivelse}</span>}
+                  <span className="stille">
+                    {tatt
+                      ? "Tatt"
+                      : o.plasser > 1
+                        ? `${o.ledige} av ${o.plasser} plasser ledig`
+                        : "Ledig"}
+                  </span>
+                </span>
+              </label>
+            );
+          })}
+          {feltfeil.oppgaver && <p className="felt__feil">{feltfeil.oppgaver}</p>}
+        </fieldset>
+      )}
 
       <Send />
     </form>

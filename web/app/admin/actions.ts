@@ -4,11 +4,18 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
 import {
+  endreOppgave,
   finnLedigSlug,
+  fjernLedigePlasser,
+  hentAlleTokens,
   hentArrangementMedId,
+  hentGrupper,
   hentPameldinger,
   hentTokensFor,
+  kopierOppgave,
   lagreArrangement,
+  lagreUtsending,
+  leggTilOppgave,
   slettArrangement,
   slettSerie,
   type ArrangementInput,
@@ -17,7 +24,7 @@ import {
 import { meldAv } from "@/lib/pamelding";
 import { varsleOmAvlystSerie, varsleOmNyeOppgaver } from "@/lib/varsling";
 import { sendTilFrivillige } from "@/lib/brevo";
-import { varsleAvlysning } from "@/lib/push";
+import { varsleAvlysning, varsleFraAdmin } from "@/lib/push";
 import { genererBilder } from "@/lib/gemini";
 import { krevAdmin, demomodus } from "@/lib/auth";
 import { signIn, signOut } from "@/auth";
@@ -94,7 +101,47 @@ function lesArrangement(data: FormData): ArrangementUtenSlug | string {
     ansvarlig_navn: tekst("ansvarlig_navn"),
     ansvarlig_epost: tekst("ansvarlig_epost"),
     publisert: data.get("publisert") === "på",
+    gruppe_id: tekst("gruppe_id"),
   };
+}
+
+type NyOppgave = { tittel: string; beskrivelse: string | null; plasser: number };
+
+const MAKS_PLASSER = 50;
+
+/**
+ * Oppgavene fra skjemaet for et nytt arrangement. De kommer som JSON i ett
+ * skjult felt, siden lista er dynamisk. Tomme rader hoppes over.
+ */
+function lesNyeOppgaver(data: FormData): NyOppgave[] | string {
+  const raa = String(data.get("oppgaver_json") ?? "").trim();
+  if (!raa) return [];
+  let liste: unknown;
+  try {
+    liste = JSON.parse(raa);
+  } catch {
+    return "Klarte ikke å lese oppgavene. Prøv igjen.";
+  }
+  if (!Array.isArray(liste)) return [];
+
+  const oppgaver: NyOppgave[] = [];
+  for (const rad of liste as Record<string, unknown>[]) {
+    const tittel = String(rad?.tittel ?? "").trim().slice(0, 120);
+    const beskrivelse = String(rad?.beskrivelse ?? "").trim().slice(0, 500) || null;
+    if (!tittel) {
+      if (beskrivelse) return "En av oppgavene har beskrivelse, men mangler tittel.";
+      continue;
+    }
+    const plasser = Number(rad?.plasser ?? 1);
+    if (!Number.isInteger(plasser) || plasser < 1 || plasser > MAKS_PLASSER)
+      return `«${tittel}»: antall plasser må være et helt tall mellom 1 og ${MAKS_PLASSER}.`;
+    oppgaver.push({ tittel, beskrivelse, plasser });
+  }
+  return oppgaver;
+}
+
+async function leggInnOppgaver(arrangementId: string, oppgaver: NyOppgave[]) {
+  for (const [i, o] of oppgaver.entries()) await leggTilOppgave(arrangementId, o, i);
 }
 
 /** Tolker de skjulte feltene fra BildeVelger. */
@@ -184,6 +231,11 @@ export async function lagreArrangementAction(_forrige: Svar, data: FormData): Pr
   const id = String(data.get("id") ?? "") || null;
   const bildeEndring = lesBildeEndring(data);
 
+  // Oppgavene i skjemaet gjelder bare nye arrangementer. På et som alt
+  // finnes, styres de for seg på arrangementssiden — der noen kan ha tatt dem.
+  const nyeOppgaver = id ? [] : lesNyeOppgaver(data);
+  if (typeof nyeOppgaver === "string") return { ok: false, melding: nyeOppgaver };
+
   // Gjentakelse er bare et alternativ når man oppretter et helt nytt
   // arrangement — å gjøre et allerede lagret om til en serie i etterkant
   // er en annen, mer forvirrende operasjon vi ikke tilbyr.
@@ -205,6 +257,8 @@ export async function lagreArrangementAction(_forrige: Svar, data: FormData): Pr
     let lagretId: string;
     try {
       lagretId = await lagreArrangement(id, { ...resultat, slug }, bildeEndring);
+      // Før varselet går ut, så tallet på ledige oppgaver stemmer fra start.
+      await leggInnOppgaver(lagretId, nyeOppgaver);
     } catch (feil) {
       console.error("Kunne ikke lagre arrangement", feil);
       return { ok: false, melding: "Arrangementet ble ikke lagret. Prøv igjen." };
@@ -243,6 +297,9 @@ export async function lagreArrangementAction(_forrige: Svar, data: FormData): Pr
         bildeEndring,
         serieId,
       );
+      // Hver gang i serien får sine egne plasser — å bake kake den første
+      // søndagen er ikke det samme som å ha sagt ja til alle.
+      await leggInnOppgaver(nyId, nyeOppgaver);
       forsteId ??= nyId;
     }
   } catch (feil) {
@@ -376,5 +433,161 @@ export async function sendMeldingAction(_forrige: Svar, data: FormData): Promise
   return {
     ok: true,
     melding: `Sendt til ${svar.sendt} ${svar.sendt === 1 ? "mottaker" : "mottakere"}.`,
+  };
+}
+
+/* ── Oppgaver på et arrangement ──────────────────────────────────────── */
+
+function oppdaterArrangementssider(arrangementId: string) {
+  revalidatePath("/");
+  revalidatePath("/admin");
+  revalidatePath(`/admin/arrangement/${arrangementId}`);
+}
+
+export async function leggTilOppgaveAction(_forrige: Svar, data: FormData): Promise<Svar> {
+  await krevAdmin();
+  const arrangementId = String(data.get("arrangement_id") ?? "");
+  const tittel = String(data.get("tittel") ?? "").trim().slice(0, 120);
+  const beskrivelse = String(data.get("beskrivelse") ?? "").trim().slice(0, 500) || null;
+  const plasser = Number(data.get("plasser") ?? 1);
+
+  if (!tittel) return { ok: false, melding: "Oppgaven trenger en tittel." };
+  if (!Number.isInteger(plasser) || plasser < 1 || plasser > MAKS_PLASSER)
+    return { ok: false, melding: `Antall plasser må være mellom 1 og ${MAKS_PLASSER}.` };
+
+  const arrangement = await hentArrangementMedId(arrangementId);
+  if (!arrangement) return { ok: false, melding: "Fant ikke arrangementet." };
+
+  await leggTilOppgave(arrangementId, { tittel, beskrivelse, plasser });
+  oppdaterArrangementssider(arrangementId);
+  return {
+    ok: true,
+    melding:
+      plasser === 1 ? `«${tittel}» er lagt til.` : `«${tittel}» er lagt til med ${plasser} plasser.`,
+  };
+}
+
+/** «Én plass til» — trengs det to kakebakere i stedet for én. */
+export async function kopierOppgaveAction(data: FormData) {
+  await krevAdmin();
+  const arrangementId = await kopierOppgave(String(data.get("oppgave_id") ?? ""));
+  if (arrangementId) oppdaterArrangementssider(arrangementId);
+}
+
+/** «Én plass færre», eller hele oppgaven når `alle` er satt. Tatte plasser står. */
+export async function fjernPlassAction(data: FormData) {
+  await krevAdmin();
+  const { arrangementId } = await fjernLedigePlasser(String(data.get("oppgave_id") ?? ""), {
+    alle: data.get("alle") === "på",
+  });
+  if (arrangementId) oppdaterArrangementssider(arrangementId);
+}
+
+export async function endreOppgaveAction(data: FormData) {
+  await krevAdmin();
+  const tittel = String(data.get("tittel") ?? "").trim().slice(0, 120);
+  const beskrivelse = String(data.get("beskrivelse") ?? "").trim().slice(0, 500) || null;
+  if (!tittel) return;
+  const arrangementId = await endreOppgave(String(data.get("oppgave_id") ?? ""), {
+    tittel,
+    beskrivelse,
+  });
+  if (arrangementId) oppdaterArrangementssider(arrangementId);
+}
+
+/* ── Varslingssenteret ───────────────────────────────────────────────── */
+
+export type VarselSvar = Svar & { nullstill?: boolean };
+
+/**
+ * Et pushvarsel den ansvarlige skriver selv, til alle, til en eller flere
+ * grupper, eller til dem som står på lista til ett arrangement.
+ *
+ * Telefoner som aldri har valgt grupper (en eldre app) regnes med i hver
+ * gruppe — samme regel som for varslene som går av seg selv.
+ */
+export async function sendVarselAction(_forrige: VarselSvar, data: FormData): Promise<VarselSvar> {
+  const admin = await krevAdmin();
+
+  const tittel = String(data.get("tittel") ?? "").trim();
+  const tekst = String(data.get("tekst") ?? "").trim();
+  const mottakere = String(data.get("mottakere") ?? "");
+
+  if (!tittel || !tekst) return { ok: false, melding: "Både overskrift og tekst må fylles ut." };
+  if (tittel.length > 65)
+    return { ok: false, melding: "Overskriften er for lang — telefonen kutter den etter rundt 65 tegn." };
+  if (tekst.length > 240)
+    return { ok: false, melding: "Teksten er for lang for et varsel. Hold den under 240 tegn." };
+
+  let tokens: string[];
+  let beskrivelse: string;
+  let mal: string | null = null;
+  let slug: string | null = null;
+
+  if (mottakere === "alle") {
+    tokens = await hentAlleTokens();
+    beskrivelse = "Alle med appen";
+  } else if (mottakere === "grupper") {
+    const alleGrupper = await hentGrupper();
+    const valgt = data
+      .getAll("grupper")
+      .map(String)
+      .filter((g) => alleGrupper.some((x) => x.id === g));
+    if (valgt.length === 0) return { ok: false, melding: "Velg minst én gruppe." };
+    tokens = await hentAlleTokens({ grupper: valgt });
+    beskrivelse = alleGrupper
+      .filter((g) => valgt.includes(g.id))
+      .map((g) => g.navn)
+      .join(", ");
+    mal = valgt.join(",");
+  } else if (mottakere === "arrangement") {
+    const arrangementId = String(data.get("arrangement_id") ?? "");
+    const arrangement = arrangementId ? await hentArrangementMedId(arrangementId) : null;
+    if (!arrangement) return { ok: false, melding: "Velg hvilket arrangement det gjelder." };
+    tokens = await hentTokensFor(arrangement.id);
+    beskrivelse = `Påmeldt: ${arrangement.tittel}`;
+    mal = arrangement.id;
+    slug = arrangement.publisert ? arrangement.slug : null;
+  } else {
+    return { ok: false, melding: "Velg hvem varselet skal gå til." };
+  }
+
+  if (demomodus()) {
+    return {
+      ok: true,
+      melding: "Demovisning: det finnes ingen telefoner her, så ingenting ble sendt.",
+    };
+  }
+  if (tokens.length === 0) {
+    return {
+      ok: false,
+      melding:
+        mottakere === "arrangement"
+          ? "Ingen av dem som står på lista meldte seg i appen med varsler på, så det er ingen å sende til."
+          : "Ingen telefoner følger det du valgte ennå, så det er ingen å sende til.",
+    };
+  }
+
+  const resultat = await varsleFraAdmin({ tittel, tekst, slug }, tokens);
+  await lagreUtsending({
+    tittel,
+    tekst,
+    mottakere: mottakere as "alle" | "grupper" | "arrangement",
+    mal,
+    beskrivelse,
+    antall: resultat.sendt,
+    sendt_av: admin.navn ?? null,
+  });
+  revalidatePath("/admin/varsler");
+
+  if (resultat.sendt === 0)
+    return { ok: false, melding: "Varselet kom ikke fram til noen. Prøv igjen om litt." };
+  return {
+    ok: true,
+    nullstill: true,
+    melding:
+      resultat.feilet > 0
+        ? `Sendt til ${resultat.sendt} telefoner. ${resultat.feilet} tok ikke imot — som regel telefoner der appen er slettet.`
+        : `Sendt til ${resultat.sendt} ${resultat.sendt === 1 ? "telefon" : "telefoner"}.`,
   };
 }

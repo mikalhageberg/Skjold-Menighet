@@ -41,7 +41,8 @@ export default function Personvern() {
           Første gang du åpner appen, skriver du navnet ditt. Telefonnummer og e-postadresse
           er frivillig. Dette blir liggende <em>på telefonen din</em> — vi får det ikke, og
           det sendes ingen steder før du selv sier ja til en oppgave. Det samme gjelder lista
-          over vaktene dine.
+          over vaktene dine. Når du melder deg, velger du selv om telefonnummer og
+          e-postadresse skal være med.
         </p>
         <p>
           Sletter du appen, er alt dette borte. Lista over vakter rydder seg dessuten selv en
@@ -58,17 +59,24 @@ export default function Personvern() {
             <tr>
               <th scope="row">Telefonnummer</th>
               <td>
-                Bare når oppgaven krever det, og da fordi den ansvarlige må kunne nå deg —
-                for eksempel hvis noe flyttes på kort varsel.
+                Når oppgaven krever det, eller når du selv velger å dele det i påmeldingen.
+                Det er for at den ansvarlige skal kunne nå deg — for eksempel hvis noe
+                flyttes på kort varsel.
               </td>
             </tr>
             <tr>
               <th scope="row">E-postadresse</th>
-              <td>Bare når oppgaven krever det, og da for beskjeder i forkant.</td>
+              <td>
+                Når oppgaven krever det, eller når du selv velger å dele den. Den brukes til
+                beskjeder i forkant.
+              </td>
             </tr>
             <tr>
-              <th scope="row">«Jeg bidrar med»</th>
-              <td>Det du selv skriver der. Feltet er frivillig.</td>
+              <th scope="row">Oppgaver</th>
+              <td>
+                Hvilke oppgaver du har tatt, for eksempel «Bake kake». Påmeldinger fra før
+                oppgavene fantes, kan i stedet ha det du skrev i feltet «Jeg bidrar med».
+              </td>
             </tr>
             <tr>
               <th scope="row">Tidspunkt</th>
@@ -98,14 +106,23 @@ export default function Personvern() {
         <h2>Varsler</h2>
         <p>
           Sier du ja til varsler, lagrer vi en kode som identifiserer akkurat den
-          app-installasjonen, og hvilken type telefon det er. Koden er ikke knyttet til navnet
-          ditt. Vi bruker den til tre ting, og ikke noe annet:
+          app-installasjonen, hvilken type telefon det er, og hvilke grupper du har valgt å
+          følge (for eksempel kirkekaffe eller seniortreff). Koden er ikke knyttet til navnet
+          ditt. Vi bruker den til dette, og ikke noe annet:
         </p>
         <ul>
-          <li>når det legges ut en ny oppgave som trenger folk</li>
-          <li>når noen melder avbud, så det trengs en avløser</li>
+          <li>når det legges ut en ny oppgave som trenger folk, i en gruppe du følger</li>
+          <li>når noen melder avbud i en gruppe du følger, så det trengs en avløser</li>
           <li>dagen før en vakt du selv har sagt ja til</li>
+          <li>
+            beskjeder de ansvarlige i menigheten sender selv — til alle, til gruppene du
+            følger, eller til dem som står på lista til noe du har sagt ja til
+          </li>
         </ul>
+        <p>
+          Hvilke grupper du følger, endrer du under Mine vakter. Velger du ingen, får du bare
+          varsler om det du selv har sagt ja til.
+        </p>
         <p>
           Du kan når som helst skru av varsler i innstillingene på telefonen, og fortsatt
           bruke appen som før.
@@ -113,7 +130,7 @@ export default function Personvern() {
 
         <h2>Hvem ser hva</h2>
         <p>
-          <strong>Navnet ditt og hva du bidrar med</strong> står på oppgaven, synlig for alle
+          <strong>Navnet ditt og oppgavene du har tatt</strong> står på arrangementet, synlig for alle
           som har adressen til den — også utenfor appen. Det er gjort med vilje: det er
           lettere å melde seg når man ser hvem andre som stiller, og lettere å se at det
           fortsatt trengs noen. Sidene er merket slik at søkemotorer ikke skal indeksere dem.
@@ -122,7 +139,7 @@ export default function Personvern() {
           <strong>Telefonnummeret ditt</strong> vises bare når alle tre stemmer samtidig:
         </p>
         <ol>
-          <li>oppgaven krever telefonnummer,</li>
+          <li>du har delt nummeret ditt i påmeldingen,</li>
           <li>du har krysset av for å dele det — det er avslått med mindre du gjør det,</li>
           <li>og den som ser lista står selv oppført på den samme oppgaven.</li>
         </ol>

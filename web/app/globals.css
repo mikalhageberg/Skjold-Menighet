@@ -1270,6 +1270,195 @@ img {
   justify-items: start;
 }
 
+/* ── Oppgaver ────────────────────────────────────────────────────────── */
+
+.oppgaveeditor {
+  display: grid;
+  gap: 1rem;
+}
+
+.oppgaveeditor__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.oppgaveeditor__rad {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--strek);
+  border-inline-start: 3px solid var(--messing);
+  border-radius: var(--radius);
+  background: var(--kalk);
+}
+
+.oppgaveeditor__felt {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr) 6.5rem;
+  align-items: end;
+}
+
+.oppgaveeditor__handlinger,
+.oppgaver__handlinger {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+.oppgaver {
+  display: grid;
+  gap: 2rem;
+}
+
+.oppgaver__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+
+.oppgaver__post {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--strek-svak);
+}
+
+.oppgaver__post:first-child {
+  padding-top: 0;
+}
+
+.oppgaver__hode {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.oppgaver__tittel {
+  font-weight: 600;
+  font-size: 1.0625rem;
+}
+
+.oppgaver__plasser {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 0.85rem;
+  border-inline-start: 2px solid var(--strek);
+  display: grid;
+  gap: 0.15rem;
+  font-size: var(--t-liten);
+}
+
+.oppgaver__handlinger form {
+  display: inline;
+}
+
+.oppgaver__endre summary {
+  display: inline-block;
+  list-style: none;
+}
+
+.oppgaver__endre summary::-webkit-details-marker {
+  display: none;
+}
+
+.oppgaver__endreskjema {
+  margin-top: 0.75rem;
+  padding: 1rem 1.1rem;
+  background: var(--kalk);
+  border-radius: var(--radius);
+}
+
+.oppgaver__ny {
+  border-top: 1px solid var(--strek);
+  padding-top: 1.5rem;
+}
+
+/* ── Varslingssenteret ───────────────────────────────────────────────── */
+
+.avkryss__boks--rund {
+  border-radius: 50%;
+}
+
+.avkryss__boks--rund:checked::after {
+  left: 50%;
+  top: 50%;
+  width: 0.55rem;
+  height: 0.55rem;
+  border: none;
+  border-radius: 50%;
+  background: var(--papir);
+  transform: translate(-50%, -50%);
+}
+
+.varsel__grupper {
+  margin: -0.4rem 0 0.4rem 2.25rem;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.varsel__forhand {
+  max-width: 24rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  background: var(--kalk-dyp);
+  box-shadow: 0 1px 2px rgb(22 48 42 / 0.12);
+  font-size: var(--t-liten);
+  display: grid;
+  gap: 0.2rem;
+}
+
+.varsel__forhand-tittel {
+  font-weight: 600;
+}
+
+/* ── Påmelding med oppgaver (nett) ───────────────────────────────────── */
+
+.oppgavevalg {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.oppgavevalg__post {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--strek);
+  border-radius: var(--radius);
+  background: var(--papir);
+  cursor: pointer;
+}
+
+.oppgavevalg__post:has(:checked) {
+  border-color: var(--gran);
+  box-shadow: inset 0 0 0 1px var(--gran);
+}
+
+.oppgavevalg__post--tatt {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.oppgavevalg__tekst {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.frivillige__oppgaver {
+  font-size: var(--t-liten);
+  color: var(--gran-myk);
+}
+
 /* ── Responsivt ──────────────────────────────────────────────────────── */
 
 @media (max-width: 60rem) {

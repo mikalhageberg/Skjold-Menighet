@@ -36,10 +36,11 @@ export default function Hjelp() {
 
         <h2>Hvordan melder jeg meg på noe?</h2>
         <p>
-          Åpne oppgaven under <strong>Vi trenger deg</strong> og trykk «Jeg kan hjelpe». Navnet
-          ditt er allerede utfylt, så som regel er det ett trykk. Feltet «Jeg bidrar med» er
-          frivillig, men til god hjelp — skriver du «tar med to kaker», slipper dere å bli tre
-          om det samme.
+          Åpne arrangementet under <strong>Vi trenger deg</strong>. Påmeldingen går i noen
+          korte steg: først velger du om telefonnummer og e-post skal være med, så hvilke
+          oppgaver du vil ta — for eksempel «Bake kake» eller «Rydde» — og til slutt ser du
+          over og trykker «Jeg kan hjelpe». Du kan ta så mange oppgaver du vil. Det andre
+          har tatt, kan ikke velges, så dere blir aldri tre om den samme kaken.
         </p>
 
         <h2>Jeg kan likevel ikke — hva gjør jeg?</h2>
@@ -51,16 +52,19 @@ export default function Hjelp() {
 
         <h2>Hvorfor spør appen om telefonnummeret mitt?</h2>
         <p>
-          Bare når en oppgave krever det, og da fordi den ansvarlige må kunne nå deg hvis noe
-          endrer seg på kort varsel. Nummeret vises ikke til andre med mindre du selv krysser
-          av for det — og da bare til dem som står på den samme lista.
+          Den ansvarlige kan kreve nummer når det er viktig å kunne nå deg hvis noe endrer seg på kort
+          varsel. Ellers velger du selv om du vil dele det. Nummeret vises ikke til andre
+          frivillige med mindre du krysser av for det — og da bare til dem som står på den
+          samme lista.
         </p>
 
         <h2>Jeg får for mange varsler</h2>
         <p>
-          Appen sender tre slag: når det legges ut noe nytt som trenger folk, når noen melder
-          avbud, og dagen før en vakt du har sagt ja til. Vil du ha dem bort, skrur du av
-          varsler for Skjold menighet under Innstillinger på telefonen. Appen virker som før.
+          Du får bare beskjed om nye oppgaver og avbud i gruppene du følger. Gå til{" "}
+          <strong>Mine vakter</strong> og trykk «Endre» ved «Du får varsler fra», og ta bort
+          det du ikke er interessert i. Påminnelsen dagen før en vakt du har sagt ja til, får
+          du uansett. Vil du ikke ha varsler i det hele tatt, skrur du dem av for Skjold
+          menighet under Innstillinger på telefonen. Appen virker som før.
         </p>
 
         <h2>Jeg vil at dere sletter opplysningene mine</h2>

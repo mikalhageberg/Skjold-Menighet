@@ -149,7 +149,7 @@ export function varsleNyOppgave(
 export function varsleAvbud(
   oppgave: Oppgave,
   tokens: string[],
-  { mangler }: { mangler: number | null },
+  { mangler, oppgaver = false }: { mangler: number | null; oppgaver?: boolean },
 ) {
   return sendVarsel({
     til: tokens,
@@ -157,10 +157,30 @@ export function varsleAvbud(
     tekst:
       mangler === null
         ? `${oppgave.tittel}, ${narMedDato(oppgave.starter)}. Kan du steppe inn?`
-        : `${oppgave.tittel}, ${narMedDato(oppgave.starter)}. Det mangler nå ${mangler} ${
-            mangler === 1 ? "frivillig" : "frivillige"
-          }.`,
+        : oppgaver
+          ? `${oppgave.tittel}, ${narMedDato(oppgave.starter)}. ${
+              mangler === 1 ? "Én plass er ledig" : `${mangler} plasser er ledige`
+            } nå.`
+          : `${oppgave.tittel}, ${narMedDato(oppgave.starter)}. Det mangler nå ${mangler} ${
+              mangler === 1 ? "frivillig" : "frivillige"
+            }.`,
     data: { type: "avbud", slug: oppgave.slug },
+  });
+}
+
+/**
+ * En beskjed den ansvarlige har skrevet selv i varslingssenteret. Gjelder
+ * den et arrangement, følger slug-en med, så et trykk åpner det.
+ */
+export function varsleFraAdmin(
+  { tittel, tekst, slug }: { tittel: string; tekst: string; slug?: string | null },
+  tokens: string[],
+) {
+  return sendVarsel({
+    til: tokens,
+    tittel,
+    tekst,
+    data: slug ? { type: "melding", slug } : { type: "melding" },
   });
 }
 

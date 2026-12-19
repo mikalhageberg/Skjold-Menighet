@@ -4,6 +4,8 @@ import type {
   ArrangementMedAntall,
   AvmeldingSvar,
   Frivillig,
+  Gruppe,
+  OppgaveValg,
   PameldingInn,
   PameldingSvar,
 } from "@skjold/delt";
@@ -21,9 +23,12 @@ export const API_BASE =
   "http://localhost:3000";
 
 export class ApiFeil extends Error {
-  constructor(melding: string) {
+  /** Svaret fra serveren, når det fantes et. */
+  kropp?: unknown;
+  constructor(melding: string, kropp?: unknown) {
     super(melding);
     this.name = "ApiFeil";
+    this.kropp = kropp;
   }
 }
 
@@ -47,7 +52,7 @@ async function hent<T>(sti: string, init?: RequestInit): Promise<T> {
 
   if (!svar.ok) {
     const feil = (kropp as { feil?: string })?.feil;
-    throw new ApiFeil(feil ?? "Noe gikk galt. Prøv igjen om litt.");
+    throw new ApiFeil(feil ?? "Noe gikk galt. Prøv igjen om litt.", kropp);
   }
   return kropp as T;
 }
@@ -70,12 +75,36 @@ export async function hentArrangementer(): Promise<ArrangementMedAntall[]> {
 export async function hentArrangement(
   slug: string,
   pameldingId?: string | null,
-): Promise<{ arrangement: ArrangementMedAntall; frivillige: Frivillig[] }> {
-  const svar = await hent<{ arrangement: ArrangementMedAntall; frivillige?: Frivillig[] }>(
+): Promise<{
+  arrangement: ArrangementMedAntall;
+  frivillige: Frivillig[];
+  oppgaver: OppgaveValg[];
+}> {
+  const svar = await hent<{
+    arrangement: ArrangementMedAntall;
+    frivillige?: Frivillig[];
+    oppgaver?: OppgaveValg[];
+  }>(
     `/api/offentlig/arrangementer/${encodeURIComponent(slug)}`,
     pameldingId ? { headers: { "x-pamelding-id": pameldingId } } : undefined,
   );
-  return { arrangement: svar.arrangement, frivillige: svar.frivillige ?? [] };
+  // En server som ennå ikke har oppgaver eller grupper sender ikke feltene.
+  return {
+    arrangement: {
+      ...svar.arrangement,
+      gruppe_navn: svar.arrangement.gruppe_navn ?? null,
+      oppgaver_totalt: svar.arrangement.oppgaver_totalt ?? 0,
+      oppgaver_ledige: svar.arrangement.oppgaver_ledige ?? 0,
+    },
+    frivillige: (svar.frivillige ?? []).map((f) => ({ ...f, oppgaver: f.oppgaver ?? [] })),
+    oppgaver: svar.oppgaver ?? [],
+  };
+}
+
+/** Gruppene man kan velge å følge. */
+export async function hentGrupper(): Promise<Gruppe[]> {
+  const { grupper } = await hent<{ grupper: Gruppe[] }>("/api/offentlig/grupper");
+  return grupper;
 }
 
 /**
@@ -83,14 +112,21 @@ export async function hentArrangement(
  * har sagt ja til. Uten dette ville «det trengs en frivillig» bare nådd dem
  * som alt står på en liste, og det er motsatt av hvem vi vil nå.
  *
+ * `grupper` sendes bare når man har valgt; uten den får telefonen varsler
+ * fra alle grupper.
+ *
  * Feiler stille: appen skal virke like godt uten varsler.
  */
-export async function registrerEnhet(token: string): Promise<void> {
+export async function registrerEnhet(token: string, grupper?: string[] | null): Promise<void> {
   try {
     await hent<{ ok: boolean }>("/api/offentlig/enheter", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token, plattform: Platform.OS }),
+      body: JSON.stringify({
+        token,
+        plattform: Platform.OS,
+        ...(grupper ? { grupper } : {}),
+      }),
     });
   } catch {
     // Neste gang appen åpnes prøver vi igjen.
@@ -105,7 +141,17 @@ export async function meldPa(input: PameldingInn): Promise<PameldingSvar> {
       body: JSON.stringify(input),
     });
   } catch (feil) {
-    if (feil instanceof ApiFeil) return { ok: false, feil: feil.message };
+    if (feil instanceof ApiFeil) {
+      // Et avslag fra serveren har mer i seg enn meldingen: hvilke felt som
+      // mangler, og om en oppgave ble tatt mens man valgte.
+      const kropp = feil.kropp as Partial<Extract<PameldingSvar, { ok: false }>> | undefined;
+      return {
+        ok: false,
+        feil: feil.message,
+        feltfeil: kropp?.feltfeil,
+        oppgaverEndret: kropp?.oppgaverEndret,
+      };
+    }
     throw feil;
   }
 }

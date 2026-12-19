@@ -11,12 +11,15 @@ export const dynamic = "force-dynamic";
  * av hvem vi trenger å nå.
  *
  * Vi lagrer ingenting om personen her, bare tokenet Expo bruker for å nå
- * telefonen, og hvilken plattform den er.
+ * telefonen, hvilken plattform den er, og hvilke grupper den vil høre fra.
+ *
+ * `grupper` er valgfri. Sendes den ikke — en eldre app — blir det som
+ * ligger der stående, og en telefon som aldri har valgt får alle varsler.
  */
 export async function POST(forespørsel: Request) {
-  let kropp: { token?: string; plattform?: string };
+  let kropp: { token?: string; plattform?: string; grupper?: unknown };
   try {
-    kropp = (await forespørsel.json()) as { token?: string; plattform?: string };
+    kropp = (await forespørsel.json()) as typeof kropp;
   } catch {
     return apiSvar({ ok: false, feil: "Ugyldig forespørsel." }, 400);
   }
@@ -27,9 +30,12 @@ export async function POST(forespørsel: Request) {
   }
 
   const plattform = (kropp.plattform ?? "").trim().slice(0, 20) || null;
+  const grupper = Array.isArray(kropp.grupper)
+    ? kropp.grupper.filter((g): g is string => typeof g === "string").slice(0, 50)
+    : undefined;
 
   try {
-    await lagreEnhet(token, plattform);
+    await lagreEnhet(token, plattform, grupper);
   } catch (feil) {
     console.error("[api] Kunne ikke lagre enhet", feil);
     return apiSvar({ ok: false, feil: "Kunne ikke lagre enheten." }, 503);

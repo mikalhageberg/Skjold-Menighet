@@ -28,11 +28,62 @@ export type Arrangement = {
    * forekomst er ellers en helt vanlig, selvstendig rad.
    */
   serie_id: string | null;
+  /**
+   * Gruppa arrangementet hører til. Varselet om at det trengs folk, og om
+   * avbud, går bare til telefonene som følger den. null = alle får det.
+   */
+  gruppe_id: string | null;
   opprettet: string;
 };
 
 export type ArrangementMedAntall = Arrangement & {
   antall_frivillige: number;
+  /** Navnet på gruppa, til visning. null når arrangementet ikke har noen. */
+  gruppe_navn: string | null;
+  /**
+   * Hvor mange oppgaveplasser arrangementet har, og hvor mange som ennå
+   * ikke er tatt. Har det oppgaver, er det de som avgjør om det trengs
+   * flere — ikke `trengs`.
+   */
+  oppgaver_totalt: number;
+  oppgaver_ledige: number;
+};
+
+/** En av gruppene i menigheten, som telefonen kan velge å følge. */
+export type Gruppe = {
+  id: string;
+  navn: string;
+};
+
+/**
+ * Én oppgaveplass slik admin ser den. Trengs det to kakebakere, er det to
+ * slike med samme tittel.
+ */
+export type Oppgave = {
+  id: string;
+  arrangement_id: string;
+  tittel: string;
+  beskrivelse: string | null;
+  rekkefolge: number;
+  pamelding_id: string | null;
+  /** Navnet på den som har tatt plassen, eller null om den er ledig. */
+  tatt_av: string | null;
+};
+
+/**
+ * En oppgave slik den frivillige får velge den: like plasser er slått
+ * sammen til én, med tall for hvor mange som er ledige.
+ *
+ * `id` er en av de ledige plassene (eller den første, om ingen er ledige).
+ * Det er den appen sender tilbake ved påmelding; serveren tar en annen
+ * ledig plass med samme oppgave om akkurat den ble tatt i mellomtiden.
+ */
+export type OppgaveValg = {
+  id: string;
+  tittel: string;
+  beskrivelse: string | null;
+  plasser: number;
+  ledige: number;
 };
 
 /**
@@ -44,7 +95,10 @@ export type ArrangementMedAntall = Arrangement & {
  */
 export type Frivillig = {
   navn: string;
+  /** Fritekst fra før oppgavene fantes. Nye påmeldinger har den ikke. */
   bidrag: string | null;
+  /** Titlene på oppgavene hun har tatt. */
+  oppgaver: string[];
   telefon: string | null;
 };
 
@@ -62,6 +116,9 @@ export type Pamelding = {
   opprettet: string;
 };
 
+/** Påmeldingen med oppgavene den har tatt — det admin ser. */
+export type PameldingMedOppgaver = Pamelding & { oppgaver: string[] };
+
 /* ── Det appen sender og får tilbake ─────────────────────────────────── */
 
 export type PameldingInn = {
@@ -69,7 +126,12 @@ export type PameldingInn = {
   navn: string;
   telefon: string | null;
   epost: string | null;
-  bidrag: string | null;
+  bidrag?: string | null;
+  /**
+   * Oppgavene hun vil ta, som id-ene fra `OppgaveValg`. Har arrangementet
+   * oppgaver, må minst én være med.
+   */
+  oppgaver?: string[];
   /** Om nummeret skal vises til de andre frivillige. Avslått som standard. */
   delNummer?: boolean;
   /** Expo-push-token, så telefonen kan få påminnelsen dagen før. */
@@ -77,7 +139,16 @@ export type PameldingInn = {
 };
 
 export type PameldingSvar =
-  | { ok: true; pameldingId: string }
-  | { ok: false; feil: string; feltfeil?: Record<string, string> };
+  | { ok: true; pameldingId: string; oppgaver: string[] }
+  | {
+      ok: false;
+      feil: string;
+      feltfeil?: Record<string, string>;
+      /**
+       * Satt når en av oppgavene ble tatt av noen andre mens man valgte.
+       * Appen henter da lista på nytt og lar en velge igjen.
+       */
+      oppgaverEndret?: boolean;
+    };
 
 export type AvmeldingSvar = { ok: true } | { ok: false; feil: string };

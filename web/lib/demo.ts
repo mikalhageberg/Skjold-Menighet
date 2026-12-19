@@ -1,5 +1,5 @@
 import "server-only";
-import type { Arrangement, Pamelding } from "@skjold/delt";
+import type { Arrangement, Gruppe, Oppgave, Pamelding } from "@skjold/delt";
 
 /**
  * Demodata som brukes når databasen ikke er satt opp ennå, slik at
@@ -18,6 +18,7 @@ function lagArrangementer(): Arrangement[] {
   return [
     {
       id: "d1",
+      gruppe_id: "seniortreff",
       slug: "formiddagstreff-august",
       tittel: "Formiddagstreff",
       ingress: "Vi trenger folk til vaffelsteking, kaffe og opprydding.",
@@ -39,6 +40,7 @@ function lagArrangementer(): Arrangement[] {
     },
     {
       id: "d2",
+      gruppe_id: "kirkekaffe",
       slug: "kirkekaffe-sondag",
       tittel: "Kirkekaffe",
       ingress: "To til å dekke bord og rydde etter gudstjenesten.",
@@ -60,6 +62,7 @@ function lagArrangementer(): Arrangement[] {
     },
     {
       id: "d3",
+      gruppe_id: "familiedag",
       slug: "familiemiddag-torsdag",
       tittel: "Familiemiddag",
       ingress: "Kjøkkenvakt: seks som lager, serverer og vasker opp.",
@@ -81,6 +84,7 @@ function lagArrangementer(): Arrangement[] {
     },
     {
       id: "d4",
+      gruppe_id: "babysang",
       slug: "babysang-host",
       tittel: "Babysang",
       ingress: "Én medhjelper til lunsjen, ti torsdager framover.",
@@ -102,6 +106,7 @@ function lagArrangementer(): Arrangement[] {
     },
     {
       id: "d5",
+      gruppe_id: "kirkeverter",
       slug: "konsert-host",
       tittel: "Høstkonsert med Skjold kantori",
       ingress: "Dørvakter, billettbord og rigging av stoler.",
@@ -123,6 +128,7 @@ function lagArrangementer(): Arrangement[] {
     },
     {
       id: "d6",
+      gruppe_id: "apent-hus",
       slug: "julemesse",
       tittel: "Julemesse",
       ingress: "Boder, loddsalg, kaker og kjøkken — vi trenger mange.",
@@ -143,6 +149,7 @@ function lagArrangementer(): Arrangement[] {
     },
     {
       id: "d7",
+      gruppe_id: "kirkeverter",
       slug: "lysmesse",
       tittel: "Lysmesse",
       ingress: "Grøtkokere og noen som tar imot i døra.",
@@ -164,6 +171,7 @@ function lagArrangementer(): Arrangement[] {
     },
     {
       id: "d8",
+      gruppe_id: "seniortreff",
       slug: "tur-til-haugesund",
       tittel: "Tur til Haugesund domkirke",
       ingress: "To turledere. Begge plassene er tatt.",
@@ -186,9 +194,24 @@ function lagArrangementer(): Arrangement[] {
   ];
 }
 
+/** Samme grupper som migrer.mjs legger inn i databasen. */
+const GRUPPER: Gruppe[] = [
+  { id: "familiedag", navn: "Familiedag" },
+  { id: "kirkekaffe", navn: "Kirkekaffe" },
+  { id: "apent-hus", navn: "Åpent hus" },
+  { id: "babysang", navn: "Hjelpe til på babysang" },
+  { id: "kirkeverter", navn: "Kirkeverter" },
+  { id: "seniortreff", navn: "Seniortreff" },
+  { id: "forsangere", navn: "Forsangere" },
+];
+
+export type DemoOppgave = Omit<Oppgave, "tatt_av">;
+
 type Lager = {
   arrangementer: Arrangement[];
   pameldinger: Pamelding[];
+  oppgaver: DemoOppgave[];
+  grupper: Gruppe[];
 };
 
 const globalt = globalThis as unknown as { __skjoldDemo?: Lager };
@@ -199,6 +222,8 @@ export function demolager(): Lager {
     globalt.__skjoldDemo = {
       arrangementer,
       pameldinger: lagPameldinger(),
+      oppgaver: lagOppgaver(),
+      grupper: GRUPPER,
     };
   }
   return globalt.__skjoldDemo;
@@ -226,5 +251,32 @@ function lagPameldinger(): Pamelding[] {
     del_nummer: delNummer,
     avmeldt: null,
     opprettet: om(-i - 1, 14),
+  }));
+}
+
+/**
+ * Oppgavene på kirkekaffen og familiemiddagen. Kirkekaffen viser «to
+ * plasser til samme oppgave»; på familiemiddagen er noen alt tatt av dem
+ * som står på lista.
+ */
+function lagOppgaver(): DemoOppgave[] {
+  const oppgaver: [string, string, string | null, string | null][] = [
+    ["d2", "Bake kake", "Én langpanne eller to runde kaker holder.", null],
+    ["d2", "Bake kake", "Én langpanne eller to runde kaker holder.", null],
+    ["d2", "Koke kaffe og dekke bord", "Møt et kvarter før gudstjenesten slutter.", null],
+    ["d2", "Rydde og vaske opp", null, null],
+    ["d3", "Lage mat", "Kjøttkaker og ertestuing sammen med Hanne.", "p3"],
+    ["d3", "Lage mat", "Kjøttkaker og ertestuing sammen med Hanne.", null],
+    ["d3", "Servere", null, null],
+    ["d3", "Ta oppvasken", null, "p4"],
+    ["d3", "Leke med barna i kjelleren", "Mens de voksne får kaffe.", null],
+  ];
+  return oppgaver.map(([arrangement, tittel, beskrivelse, pamelding], i) => ({
+    id: `o${i}`,
+    arrangement_id: arrangement,
+    tittel,
+    beskrivelse,
+    rekkefolge: i,
+    pamelding_id: pamelding,
   }));
 }

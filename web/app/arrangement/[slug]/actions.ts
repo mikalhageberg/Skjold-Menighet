@@ -3,7 +3,13 @@
 import { registrerPamelding } from "@/lib/pamelding";
 
 export type Skjemastatus =
-  | { steg: "skjema"; feil?: string; feltfeil?: Record<string, string> }
+  | {
+      steg: "skjema";
+      feil?: string;
+      feltfeil?: Record<string, string>;
+      /** En oppgave ble tatt mens man valgte; siden må lastes på nytt. */
+      oppgaverEndret?: boolean;
+    }
   | { steg: "kvittert" };
 
 export async function meldPa(
@@ -15,14 +21,14 @@ export async function meldPa(
     navn: String(data.get("navn") ?? ""),
     telefon: String(data.get("telefon") ?? ""),
     epost: String(data.get("epost") ?? ""),
-    bidrag: String(data.get("bidrag") ?? ""),
+    oppgaver: data.getAll("oppgaver").map(String),
     delNummer: data.get("del_nummer") === "på",
   });
 
   if (!svar.ok) {
     return svar.feltfeil
       ? { steg: "skjema", feltfeil: svar.feltfeil }
-      : { steg: "skjema", feil: svar.feil };
+      : { steg: "skjema", feil: svar.feil, oppgaverEndret: svar.oppgaverEndret };
   }
 
   return { steg: "kvittert" };

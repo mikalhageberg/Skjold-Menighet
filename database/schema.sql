@@ -13,6 +13,18 @@
 -- alltid generert i koden — aldri av databasen selv.
 -- ═══════════════════════════════════════════════════════════════════════
 
+-- ── Grupper ───────────────────────────────────────────────────────────
+-- Arbeidsområdene i menigheten: kirkekaffe, seniortreff, forsangere osv.
+-- Hvert arrangement hører til én gruppe, og hver telefon velger selv
+-- hvilke grupper den vil høre fra. Selve gruppene legges inn av
+-- migreringen (migrer.mjs), så lista er den samme overalt.
+
+create table if not exists grupper (
+  id         text primary key,
+  navn       text not null,
+  rekkefolge integer not null default 0
+);
+
 -- ── Arrangementer ─────────────────────────────────────────────────────
 -- Et arrangement er en oppgave det trengs frivillige til.
 
@@ -50,6 +62,10 @@ create table if not exists arrangementer (
   -- Selve gjentakelsesregelen lagres ikke — hver forekomst er en helt vanlig,
   -- selvstendig rad etter at serien er opprettet, og kan endres for seg.
   serie_id          text,
+  -- Hvilken gruppe arrangementet hører til (se grupper under). Varselet om
+  -- en ny oppgave og om avbud går bare til telefonene som følger gruppa.
+  -- Null = ingen gruppe, og da går varslene til alle med appen.
+  gruppe_id         text references grupper(id) on delete set null,
   opprettet         text not null,
   endret            text not null
 );
@@ -74,8 +90,19 @@ create table if not exists enheter (
   id         text primary key,
   expo_token text not null unique,
   plattform  text,
+  -- Når telefonen sist sendte inn hvilke grupper den følger. Null betyr at
+  -- den aldri har valgt — typisk en telefon med en eldre versjon av appen —
+  -- og den får da varsler fra alle grupper, så ingen blir stille over natta.
+  grupper_valgt text,
   opprettet  text not null,
   sist_sett  text not null
+);
+
+-- Hvilke grupper hver telefon følger. Så mange man vil.
+create table if not exists enhet_grupper (
+  enhet_id  text not null references enheter(id) on delete cascade,
+  gruppe_id text not null references grupper(id) on delete cascade,
+  primary key (enhet_id, gruppe_id)
 );
 
 -- ── Påmeldinger ───────────────────────────────────────────────────────
@@ -107,6 +134,54 @@ create index if not exists pameldinger_arrangement_idx
 create index if not exists pameldinger_paaminnelse_idx
   on pameldinger (arrangement_id)
   where avmeldt is null and paaminnelse_sendt is null;
+
+-- ── Oppgaver ──────────────────────────────────────────────────────────
+-- Det den ansvarlige trenger folk til på et arrangement: «Bake kake»,
+-- «Koke kaffe», «Rydde». Hver rad er én plass, og kan tas av én frivillig.
+-- Trengs det to kakebakere, er det to rader med samme tittel — appen
+-- viser dem som én oppgave med to plasser.
+--
+-- pamelding_id er satt når plassen er tatt. Den settes med en betinget
+-- oppdatering («… where pamelding_id is null»), så to som trykker
+-- samtidig ikke kan få den samme plassen. Melder noen avbud, nulles den,
+-- og plassen er ledig igjen.
+
+create table if not exists oppgaver (
+  id             text primary key,
+  arrangement_id text not null references arrangementer(id) on delete cascade,
+  tittel         text not null,
+  beskrivelse    text,
+  rekkefolge     integer not null default 0,
+  pamelding_id   text references pameldinger(id) on delete set null,
+  opprettet      text not null
+);
+
+create index if not exists oppgaver_arrangement_idx
+  on oppgaver (arrangement_id, rekkefolge);
+
+create index if not exists oppgaver_pamelding_idx
+  on oppgaver (pamelding_id)
+  where pamelding_id is not null;
+
+-- ── Utsendinger ───────────────────────────────────────────────────────
+-- Varsler admin har sendt selv fra varslingssenteret. Lagres så det går an
+-- å se hva som er sendt, til hvem og av hvem — og ikke sende det samme to
+-- ganger fordi man ikke husket om det gikk.
+
+create table if not exists utsendinger (
+  id          text primary key,
+  tittel      text not null,
+  tekst       text not null,
+  -- «alle», «grupper» eller «arrangement».
+  mottakere   text not null,
+  -- Gruppe-idene (kommaseparert) eller arrangement-iden, alt etter mottakere.
+  mal         text,
+  -- Lesbar beskrivelse av mottakerne slik de var da det ble sendt.
+  beskrivelse text not null,
+  antall      integer not null,
+  sendt_av    text,
+  opprettet   text not null
+);
 
 -- ── Administratorer ───────────────────────────────────────────────────
 -- De som skal inn på /admin. Brukernavn og passord — ingen e-post, for

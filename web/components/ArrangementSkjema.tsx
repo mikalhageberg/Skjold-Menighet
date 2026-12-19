@@ -4,7 +4,8 @@ import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { lagreArrangementAction, type Svar } from "@/app/admin/actions";
 import { BildeVelger } from "@/components/BildeVelger";
-import type { Arrangement } from "@skjold/delt";
+import { OppgaveEditor } from "@/components/OppgaveEditor";
+import type { Arrangement, Gruppe } from "@skjold/delt";
 import { tilInputVerdi } from "@skjold/delt";
 
 const START: Svar = { ok: true };
@@ -31,7 +32,13 @@ function antallForekomster(starterDato: string, hverUker: number, til: string): 
   return antall;
 }
 
-export function ArrangementSkjema({ arrangement }: { arrangement?: Arrangement }) {
+export function ArrangementSkjema({
+  arrangement,
+  grupper,
+}: {
+  arrangement?: Arrangement;
+  grupper: Gruppe[];
+}) {
   const [svar, send] = useActionState(lagreArrangementAction, START);
   const [tittel, settTittel] = useState(arrangement?.tittel ?? "");
 
@@ -129,6 +136,32 @@ export function ArrangementSkjema({ arrangement }: { arrangement?: Arrangement }
             defaultValue={arrangement?.beskrivelse ?? ""}
             rows={8}
           />
+        </div>
+      </section>
+
+      <section className="bolk">
+        <h3 className="bolk__tittel">Gruppe</h3>
+        <div className="felt">
+          <label className="felt__etikett" htmlFor="gruppe_id">
+            Hvilken gruppe hører dette til?
+          </label>
+          <p className="felt__hjelp">
+            Varselet om at det trengs folk, og om avbud, går bare til dem som har valgt denne
+            gruppa i appen. Velger du ingen, går det til alle med appen.
+          </p>
+          <select
+            id="gruppe_id"
+            name="gruppe_id"
+            className="felt__inn"
+            defaultValue={arrangement?.gruppe_id ?? ""}
+          >
+            <option value="">Ingen gruppe — varsle alle</option>
+            {grupper.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.navn}
+              </option>
+            ))}
+          </select>
         </div>
       </section>
 
@@ -257,7 +290,7 @@ export function ArrangementSkjema({ arrangement }: { arrangement?: Arrangement }
             </label>
             <p className="felt__hjelp">
               Lista stenger av seg selv når så mange har meldt seg. La stå tomt hvis dere kan
-              ta imot alle som vil.
+              ta imot alle som vil. Har arrangementet oppgaver, er det de som teller i stedet.
             </p>
             <input
               id="trengs"
@@ -279,6 +312,19 @@ export function ArrangementSkjema({ arrangement }: { arrangement?: Arrangement }
             onEndreKlokke={settPameldingStengerKlokke}
           />
         </div>
+
+        {!arrangement && (
+          <div className="felt">
+            <p className="felt__etikett">Oppgaver</p>
+            <p className="felt__hjelp">
+              Det de frivillige kan velge mellom, f.eks. «Bake kake» eller «Rydde». Hver plass
+              kan tas av én person, og det som er tatt, forsvinner for de andre. Trengs det to
+              kakebakere, sett plasser til 2. Lager du en serie, får hver gang sine egne
+              plasser.
+            </p>
+            <OppgaveEditor />
+          </div>
+        )}
 
         <div className="valg">
           <p className="felt__etikett">Kontaktopplysninger</p>

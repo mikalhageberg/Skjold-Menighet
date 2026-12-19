@@ -15,6 +15,7 @@ import {
   hentArrangement,
   hentPameldingMedId,
   lagreEnhet,
+  OppgaveTattFeil,
   opprettPamelding,
 } from "./data";
 import { gyldigToken, varsleAvbud } from "./push";
@@ -32,13 +33,17 @@ export async function registrerPamelding(input: PameldingInn): Promise<Pamelding
   }
 
   const navn = input.navn.trim();
-  // Trenger ikke oppgaven telefon eller e-post, skal det heller ikke være
-  // mulig å levere det — uansett hva klienten måtte sende med.
-  const telefon = arrangement.krev_telefon ? (input.telefon ?? "").trim() : "";
-  const epost = arrangement.krev_epost ? (input.epost ?? "").trim() : "";
-  const bidrag = (input.bidrag ?? "").trim();
+  // Telefon og e-post er med når arrangementet krever det, eller når den
+  // frivillige selv har valgt å dele det i første steg av påmeldingen.
+  // Appen sender bare det hun har krysset av for.
+  const telefon = (input.telefon ?? "").trim().slice(0, 40);
+  const epost = (input.epost ?? "").trim().slice(0, 200);
+  const bidrag = (input.bidrag ?? "").trim().slice(0, 500);
   // Uten nummer er det ingenting å dele, uansett hva klienten sender.
-  const delNummer = Boolean(input.delNummer) && arrangement.krev_telefon;
+  const delNummer = Boolean(input.delNummer) && Boolean(telefon);
+  const oppgaver = Array.isArray(input.oppgaver)
+    ? input.oppgaver.filter((o): o is string => typeof o === "string").slice(0, 50)
+    : [];
 
   // Navn er alltid nok. Trenger oppgaven telefon eller e-post, har den
   // ansvarlige krysset av for det, og da spør vi om akkurat det.
@@ -49,6 +54,11 @@ export async function registrerPamelding(input: PameldingInn): Promise<Pamelding
   if (arrangement.krev_epost && !epost)
     feltfeil.epost = "Til denne oppgaven trenger vi en e-postadresse.";
   if (epost && !EPOST.test(epost)) feltfeil.epost = "Sjekk e-postadressen — den mangler noe.";
+  // Har den ansvarlige delt arrangementet opp i oppgaver, er det de man
+  // sier ja til. Å stå på lista uten noen oppgave ville ikke sagt noe om
+  // hva man skal gjøre.
+  if (arrangement.oppgaver_totalt > 0 && oppgaver.length === 0)
+    feltfeil.oppgaver = "Velg minst én oppgave du vil ta.";
 
   if (Object.keys(feltfeil).length > 0)
     return { ok: false, feil: "Noe mangler i skjemaet.", feltfeil };
@@ -79,9 +89,9 @@ export async function registrerPamelding(input: PameldingInn): Promise<Pamelding
     return { ok: false, feil: "Du står allerede på lista til dette." };
   }
 
-  let pameldingId: string;
+  let lagret: { id: string; oppgaver: string[] };
   try {
-    pameldingId = await opprettPamelding({
+    lagret = await opprettPamelding({
       arrangementId: arrangement.id,
       enhetId,
       navn,
@@ -89,8 +99,16 @@ export async function registrerPamelding(input: PameldingInn): Promise<Pamelding
       epost: epost || null,
       bidrag: bidrag || null,
       delNummer,
+      oppgaver,
     });
   } catch (feil) {
+    if (feil instanceof OppgaveTattFeil) {
+      return {
+        ok: false,
+        oppgaverEndret: true,
+        feil: `Noen kom deg i forkjøpet — «${feil.tittel}» ble tatt mens du valgte. Velg på nytt blant det som er ledig.`,
+      };
+    }
     console.error("Kunne ikke lagre påmelding", feil);
     return { ok: false, feil: "Påmeldingen ble ikke lagret. Prøv igjen." };
   }
@@ -104,7 +122,7 @@ export async function registrerPamelding(input: PameldingInn): Promise<Pamelding
   revalidatePath("/admin");
   revalidatePath("/admin/arrangementer");
 
-  return { ok: true, pameldingId };
+  return { ok: true, pameldingId: lagret.id, oppgaver: lagret.oppgaver };
 }
 
 /**
@@ -134,14 +152,17 @@ export async function meldAv(pameldingId: string): Promise<AvmeldingSvar> {
     (await reserverAvbudsvarsel(arrangement.id))
   ) {
     try {
+      // Bare de som følger gruppa arrangementet hører til.
       const tokens = await hentAlleTokens({
         unntattEnhetId: pamelding.enhet_id,
         unntattArrangementId: arrangement.id,
+        grupper: arrangement.gruppe_id ? [arrangement.gruppe_id] : null,
       });
       if (tokens.length > 0) {
         const status = pameldingsstatus(arrangement);
         await varsleAvbud(arrangement, tokens, {
           mangler: status.apen ? status.mangler : null,
+          oppgaver: arrangement.oppgaver_totalt > 0,
         });
       }
     } catch (feil) {

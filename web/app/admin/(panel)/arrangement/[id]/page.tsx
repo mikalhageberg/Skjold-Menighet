@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { hentArrangementMedId, hentArrangementerISerie, hentPameldinger } from "@/lib/data";
+import {
+  grupperOppgaver,
+  hentArrangementMedId,
+  hentArrangementerISerie,
+  hentGrupper,
+  hentOppgaver,
+  hentPameldinger,
+} from "@/lib/data";
 import { krevAdmin } from "@/lib/auth";
 import { harBrevo } from "@/lib/brevo";
 import { pameldingsstatus, sesongFor } from "@skjold/delt";
@@ -10,6 +17,7 @@ import { MeldingSkjema } from "@/components/MeldingSkjema";
 import { SlettArrangement } from "@/components/SlettArrangement";
 import { SlettSerie } from "@/components/SlettSerie";
 import { MeldAv } from "@/components/MeldAv";
+import { Oppgaveliste } from "@/components/Oppgaveliste";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +36,13 @@ export default async function AdminArrangement({ params, searchParams }: Props) 
   if (!a) notFound();
 
   const soskenISerien = a.serie_id ? await hentArrangementerISerie(a.serie_id, a.id) : [];
-  const frivillige = await hentPameldinger(id);
+  const [frivillige, oppgaver, grupper] = await Promise.all([
+    hentPameldinger(id),
+    hentOppgaver(id),
+    hentGrupper(),
+  ]);
+  const harOppgaver = oppgaver.length > 0;
+  const ledigeOppgaver = oppgaver.filter((o) => !o.pamelding_id).length;
   const medBidrag = frivillige.filter((p) => p.bidrag).length;
   const medEpost = frivillige.filter((p) => p.epost).length;
   const start = new Date(a.starter);
@@ -43,6 +57,7 @@ export default async function AdminArrangement({ params, searchParams }: Props) 
           <p className="merke">
             <span className="prikk" style={{ ["--f" as string]: s.farge }} aria-hidden="true" />
             {langDato(start)} · {s.navn}
+            {a.gruppe_navn ? ` · ${a.gruppe_navn}` : ""}
           </p>
           <h1 className="adm__tittel">{a.tittel}</h1>
         </div>
@@ -128,20 +143,46 @@ export default async function AdminArrangement({ params, searchParams }: Props) 
       <div className="adm__tall">
         <p className="adm__tall-post">
           <span className="adm__verdi">{frivillige.length}</span>
-          <span className="merke">Frivillige{a.trengs ? ` av ${a.trengs}` : ""}</span>
+          <span className="merke">
+            Frivillige{!harOppgaver && a.trengs ? ` av ${a.trengs}` : ""}
+          </span>
         </p>
-        {a.trengs && (
+        {harOppgaver ? (
+          <p className="adm__tall-post">
+            <span
+              className="adm__verdi"
+              style={{ color: ledigeOppgaver > 0 && kommer ? "var(--rod)" : undefined }}
+            >
+              {ledigeOppgaver}
+            </span>
+            <span className="merke">Ledige oppgaveplasser av {oppgaver.length}</span>
+          </p>
+        ) : a.trengs ? (
           <p className="adm__tall-post">
             <span className="adm__verdi" style={{ color: status.apen ? "var(--rod)" : undefined }}>
               {Math.max(0, a.trengs - frivillige.length)}
             </span>
             <span className="merke">Mangler ennå</span>
           </p>
+        ) : null}
+        {!harOppgaver && medBidrag > 0 && (
+          <p className="adm__tall-post">
+            <span className="adm__verdi">{medBidrag}</span>
+            <span className="merke">Har skrevet hva de bidrar med</span>
+          </p>
         )}
-        <p className="adm__tall-post">
-          <span className="adm__verdi">{medBidrag}</span>
-          <span className="merke">Har skrevet hva de bidrar med</span>
-        </p>
+      </div>
+
+      <h2 className="adm__bolk">Oppgaver</h2>
+      <div className="kort">
+        <Oppgaveliste
+          arrangementId={a.id}
+          grupper={grupperOppgaver(oppgaver).map((plasser) => ({
+            tittel: plasser[0].tittel,
+            beskrivelse: plasser[0].beskrivelse,
+            plasser,
+          }))}
+        />
       </div>
 
       <h2 className="adm__bolk">Frivillige</h2>
@@ -161,7 +202,7 @@ export default async function AdminArrangement({ params, searchParams }: Props) 
             <thead>
               <tr>
                 <th scope="col">Navn</th>
-                <th scope="col">Bidrar med</th>
+                <th scope="col">Oppgaver</th>
                 <th scope="col">Kontakt</th>
                 <th scope="col">Meldte seg</th>
                 <th scope="col">
@@ -173,7 +214,15 @@ export default async function AdminArrangement({ params, searchParams }: Props) 
               {frivillige.map((p) => (
                 <tr key={p.id}>
                   <td className="tabell__navn">{p.navn}</td>
-                  <td className="tabell__merknad">{p.bidrag ?? "—"}</td>
+                  <td className="tabell__merknad">
+                    {p.oppgaver.length > 0 ? p.oppgaver.join(", ") : (p.bidrag ?? "—")}
+                    {p.oppgaver.length > 0 && p.bidrag && (
+                      <>
+                        <br />
+                        <span className="stille">{p.bidrag}</span>
+                      </>
+                    )}
+                  </td>
                   <td>
                     {p.telefon && (
                       <a href={`tel:${p.telefon.replace(/\s/g, "")}`}>{p.telefon}</a>
@@ -215,7 +264,7 @@ export default async function AdminArrangement({ params, searchParams }: Props) 
 
       <h2 className="adm__bolk">Rediger arrangementet</h2>
       <div className="kort">
-        <ArrangementSkjema arrangement={a} />
+        <ArrangementSkjema arrangement={a} grupper={grupper} />
       </div>
 
       <div className="fareombraade">

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { hentArrangement, hentFrivillige } from "@/lib/data";
+import { hentArrangement, hentFrivillige, hentOppgaveValg } from "@/lib/data";
 import { frivilligtekst, pameldingsstatus, sesongFor, type Frivillig } from "@skjold/delt";
 import { dato, klokka, nartid, tidsrom, ukedag } from "@skjold/delt";
 import { Pameldingsskjema } from "@/components/Pameldingsskjema";
@@ -42,7 +42,10 @@ export default async function Arrangementsside({ params }: Props) {
 
   // Uten `medNumre` følger ingen telefonnumre med. Nettsiden er åpen for
   // alle, og har ikke noe å vise dem til.
-  const frivillige = await hentFrivillige(a.id);
+  const [frivillige, oppgaver] = await Promise.all([
+    hentFrivillige(a.id),
+    hentOppgaveValg(a.id),
+  ]);
   const start = new Date(a.starter);
   const slutt = a.slutter ? new Date(a.slutter) : null;
   const s = sesongFor(start);
@@ -95,6 +98,12 @@ export default async function Arrangementsside({ params }: Props) {
                 </span>
               </li>
             )}
+            {a.gruppe_navn && (
+              <li>
+                <span className="detalj__navn">Gruppe</span>
+                <span>{a.gruppe_navn}</span>
+              </li>
+            )}
             <li>
               <span className="detalj__navn">Frivillige</span>
               <span>{frivilligtekst(a)}</span>
@@ -132,7 +141,7 @@ export default async function Arrangementsside({ params }: Props) {
           {status.apen ? (
             <>
               <h2 className="kort__tittel">Jeg kan hjelpe</h2>
-              <Pameldingsskjema arrangement={a} />
+              <Pameldingsskjema arrangement={a} oppgaver={oppgaver} />
             </>
           ) : (
             <Stengt grunn={status.grunn} />
@@ -156,7 +165,7 @@ export default async function Arrangementsside({ params }: Props) {
  * når man ser at naboen har gjort det, og lettere å se at det trengs én
  * til når lista er kort.
  *
- * Bare navn og bidrag. Telefonnumrene deles i appen, mellom dem som selv
+ * Bare navn, oppgaver og bidrag. Telefonnumrene deles i appen, mellom dem som selv
  * står på lista — de har ingenting å gjøre på en side hvem som helst kan
  * åpne, og som ellers ville havnet i søkemotorer.
  */
@@ -177,6 +186,9 @@ function Frivilligliste({ frivillige }: { frivillige: Frivillig[] }) {
         {frivillige.map((f, i) => (
           <li key={i} className="frivillige__post">
             <span className="frivillige__navn">{f.navn}</span>
+            {f.oppgaver.length > 0 && (
+              <span className="frivillige__oppgaver">{f.oppgaver.join(", ")}</span>
+            )}
             {f.bidrag && <span className="frivillige__bidrag">{f.bidrag}</span>}
           </li>
         ))}

@@ -4,17 +4,19 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { farge } from "@/design/tema";
 import { registrerEnhet } from "@/lib/api";
+import { hentMineGrupper } from "@/lib/grupper";
 
 /**
- * Push-varsler. Appen sender tre slag, og ikke flere enn det:
+ * Push-varsler. Appen får disse:
  *
  *  · det trengs frivillige til noe nytt
  *  · noen har meldt avbud, og det er blitt en plass ledig
  *  · påminnelse dagen før en vakt du har sagt ja til
+ *  · beskjeder den ansvarlige sender fra varslingssenteret
  *
- * De to første går til alle som har appen — det er hele poenget: den som
- * kan steppe inn er som regel ikke den som alt står på lista. Derfor spør
- * vi om lov allerede i velkomsten, og ikke først ved påmelding.
+ * De to første går til alle som følger gruppa arrangementet hører til —
+ * den som kan steppe inn er som regel ikke den som alt står på lista.
+ * Derfor spør vi om lov allerede i velkomsten, og ikke først ved påmelding.
  */
 
 Notifications.setNotificationHandler({
@@ -76,12 +78,13 @@ export async function hentPushToken({ spor = true }: { spor?: boolean } = {}): P
 }
 
 /**
- * Melder telefonen inn hos menigheten. Kalles ved oppstart uten å mase
- * (`spor: false`), og med spørsmålet når man sier ja i velkomsten.
+ * Melder telefonen inn hos menigheten, med gruppene den følger. Kalles ved
+ * oppstart uten å mase (`spor: false`), med spørsmålet når man er ferdig
+ * med velkomsten, og når man endrer gruppene sine.
  */
 export async function meldInnEnhet({ spor = false }: { spor?: boolean } = {}) {
   const token = await hentPushToken({ spor });
   if (!token) return null;
-  await registrerEnhet(token);
+  await registrerEnhet(token, await hentMineGrupper());
   return token;
 }

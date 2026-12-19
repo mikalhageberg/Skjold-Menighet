@@ -31,6 +31,8 @@ export async function leggIKalender(arrangement: {
   ingress: string | null;
   /** «Jeg bidrar med», slik man skrev det da man sa ja. */
   bidrag?: string | null;
+  /** Oppgavene man tok. */
+  oppgaver?: string[];
 }): Promise<Kalenderresultat> {
   try {
     const { status } = await Calendar.requestCalendarPermissionsAsync();
@@ -48,6 +50,7 @@ export async function leggIKalender(arrangement: {
     // uten å måtte åpne appen.
     const notater = [
       arrangement.ingress,
+      arrangement.oppgaver?.length ? `Dine oppgaver: ${arrangement.oppgaver.join(", ")}` : null,
       arrangement.bidrag ? `Du bidrar med: ${arrangement.bidrag}` : null,
     ]
       .filter(Boolean)

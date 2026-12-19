@@ -16,8 +16,10 @@ export type MinPamelding = {
   tittel: string;
   starter: string;
   sted: string;
-  /** «Jeg bidrar med», slik man skrev det. Vises i lista på telefonen. */
+  /** «Jeg bidrar med», slik man skrev det før oppgavene fantes. */
   bidrag: string | null;
+  /** Oppgavene man tok. Mangler på påmeldinger fra før oppgavene fantes. */
+  oppgaver?: string[];
   meldtPa: string;
 };
 

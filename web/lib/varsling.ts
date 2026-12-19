@@ -83,7 +83,10 @@ export async function varsleOmNyeOppgaver(
     const forste = sortert[0];
 
     try {
-      const tokens = await hentAlleTokens();
+      // Bare telefonene som følger gruppa. En serie har samme gruppe hele veien.
+      const tokens = await hentAlleTokens({
+        grupper: forste.gruppe_id ? [forste.gruppe_id] : null,
+      });
       if (tokens.length > 0) {
         const resultat = await varsleNyOppgave(forste, tokens, {
           antallISerie: sortert.length,

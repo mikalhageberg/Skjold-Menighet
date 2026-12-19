@@ -1,4 +1,4 @@
-import { hentArrangement, hentFrivillige, staarPaaLista } from "@/lib/data";
+import { hentArrangement, hentFrivillige, hentOppgaveValg, staarPaaLista } from "@/lib/data";
 import { apiSvar, forhandsvarsel } from "../../felles";
 
 export const dynamic = "force-dynamic";
@@ -6,6 +6,9 @@ export const dynamic = "force-dynamic";
 /**
  * Ett arrangement, med lista over hvem som har meldt seg. Appen henter
  * dette på nytt før påmelding, så både tallet og navnene er ferske.
+ *
+ * Oppgavene følger med, slått sammen slik at «Bake kake» med to plasser er
+ * én oppgave med tall for hvor mange som er ledige.
  *
  * Navn og bidrag er åpent — det er hele poenget med å kunne se hvem som
  * har sagt ja. Telefonnumrene er det ikke: de følger bare med når den som
@@ -33,6 +36,7 @@ export async function GET(
     return apiSvar({
       arrangement,
       frivillige: await hentFrivillige(arrangement.id, { medNumre }),
+      oppgaver: await hentOppgaveValg(arrangement.id),
     });
   } catch (feil) {
     console.error("[api] Kunne ikke hente arrangement", feil);

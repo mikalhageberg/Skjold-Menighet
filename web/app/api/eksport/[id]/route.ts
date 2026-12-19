@@ -29,6 +29,7 @@ export async function GET(
   // Telefonnummeret lagres som tekst, så Excel ikke kutter ledende null eller +47.
   ark.columns = [
     { header: "Navn", key: "navn", width: 28 },
+    { header: "Oppgaver", key: "oppgaver", width: 32 },
     { header: "Bidrar med", key: "bidrag", width: 30 },
     { header: "Telefon", key: "telefon", width: 16, style: { numFmt: "@" } },
     { header: "E-post", key: "epost", width: 32 },
@@ -40,6 +41,7 @@ export async function GET(
     const opprettet = new Date(p.opprettet);
     ark.addRow({
       navn: p.navn,
+      oppgaver: p.oppgaver.join(", "),
       bidrag: p.bidrag ?? "",
       telefon: p.telefon ?? "",
       epost: p.epost ?? "",

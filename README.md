@@ -15,8 +15,11 @@ Tre deler i ett arbeidsområde:
 Appen snakker med `web/` over et lite offentlig API. Det er bare ett sted som
 kjenner databasen, og ingen nøkler ligger i appen.
 
-Ordbruk: et **arrangement** er en oppgave det trengs folk til, og en **påmelding**
-er én frivillig som har sagt ja til én oppgave. Man melder bare på seg selv.
+Ordbruk: et **arrangement** er noe det trengs folk til, og en **påmelding** er én
+frivillig som har sagt ja til det. Et arrangement kan ha **oppgaver** — «Bake kake»,
+«Rydde» — som de frivillige velger mellom, og hører til én **gruppe** — kirkekaffe,
+seniortreff, forsangere — som bestemmer hvem som får varsel om det. Man melder bare
+på seg selv.
 
 ## Kom i gang
 
@@ -64,14 +67,24 @@ EXPO_PUBLIC_API_BASE=http://192.168.1.42:3000 npm run mobil
 - **Vi trenger deg** — én oppgave per kort, gruppert etter måned. Kanten til
   venstre har den liturgiske fargen for tiden i kirkeåret. Under står hvor mange
   som mangler, i rødt når oppgaven er nær i tid og fortsatt ikke er dekket.
-- **Å si ja uten innlogging.** Man melder bare seg selv, og til vanlig er det ett
-  trykk — navnet er allerede der. Feltet **Jeg bidrar med** er valgfritt, og er
-  der for at ikke tre skal komme med hver sin bløtkake.
-- **Hvem har meldt seg** står åpent på hver oppgave, hele tiden: navn og hva hver
-  enkelt bidrar med.
+- **Grupper.** Etter navnet i velkomsten velger man hvilke grupper man vil høre
+  fra, så mange man vil. Det kan endres under Mine vakter. Valget ligger på
+  telefonen og sendes inn sammen med push-tokenet.
+- **Å si ja uten innlogging** går i steg, som en karusell: først hva man vil dele
+  (telefon og e-post er av med mindre arrangementet krever dem), så hvilke
+  oppgaver man tar, og til slutt en oversikt. Uten oppgaver hoppes det steget
+  over. Man blar med knapper, ikke sveip — et sveip er usynlig til man vet om det.
+- **Oppgaver som er tatt, kan ikke tas av andre.** Hver oppgaveplass er én rad i
+  `oppgaver`, og den tas med en betinget oppdatering i samme transaksjon som
+  påmeldingen. Var en oppgave tatt mens man valgte, lagres ingenting, og appen
+  henter lista på nytt og lar en velge igjen. Trengs det to kakebakere, har
+  oppgaven to plasser; appen viser den som én oppgave med «1 av 2 plasser ledig».
+  Avbud gjør oppgavene ledige igjen.
+- **Hvem har meldt seg** står åpent på hvert arrangement, hele tiden: navn og
+  hvilke oppgaver hver enkelt har tatt.
 - **Telefonnumre deles bare mellom dem som deler vakta.** Tre ting må stemme
-  samtidig før et nummer vises: oppgaven krever nummer, hun har krysset av for å
-  dele det, og den som spør står selv på lista. Da er nummeret ett trykk fra en
+  samtidig før et nummer vises: hun har oppgitt nummeret, krysset av for å vise
+  det til de andre, og den som spør står selv på lista. Da er nummeret ett trykk fra en
   samtale, så to som skal samarbeide kan avtale seg imellom uten å gå veien om
   den ansvarlige. E-postadresser deles aldri.
 - **Mine vakter** — lista ligger på telefonen, ingen konto trengs. Herfra melder
@@ -85,9 +98,17 @@ korte varsler, og ingen av dem er e-post:
 
 | Når | Hvem får det |
 | --- | --- |
-| Det er lagt ut en ny oppgave som trenger folk | Alle med appen. Én gang per oppgave — en hel serie deler ett varsel |
-| Noen har meldt avbud | Alle med appen, unntatt hun som meldte avbud og de som alt står på lista |
+| Det er lagt ut noe nytt som trenger folk | Telefonene som følger gruppa arrangementet hører til. Én gang per arrangement — en hel serie deler ett varsel |
+| Noen har meldt avbud | De som følger gruppa, unntatt hun som meldte avbud og de som alt står på lista |
 | Dagen før en vakt du har sagt ja til | Bare du |
+
+Har arrangementet ingen gruppe, går de to første til alle med appen. En telefon
+som **aldri har valgt grupper** — typisk en med en eldre versjon av appen — får
+varsler fra alle grupper, så ingen blir stille over natta når dette rulles ut.
+Har man valgt, og valgt bort alt, får man bare påminnelsen om sine egne vakter.
+
+I tillegg kan de ansvarlige sende egne varsler fra **varslingssenteret** i admin —
+se under.
 
 Avbudsvarselet er grunnen til at avbud er en knapp og ikke en telefonsamtale: den
 som blir forhindret slipper å ringe rundt etter en avløser selv.
@@ -99,10 +120,11 @@ Sier man nei til varsler, virker resten av appen som før.
 
 ### Hva det krever å melde seg
 
-Navn er alt som kreves. Trenger en oppgave mer, krysser den ansvarlige av for
-**Krev telefonnummer** eller **Krev e-postadresse**, og da — og bare da — spør
-appen om det. Har man fylt inn nummeret sitt én gang, ligger det klart neste gang
-noe krever det.
+Navn er alt som kreves, pluss minst én oppgave når arrangementet har oppgaver.
+Trenger en oppgave mer, krysser den ansvarlige av for **Krev telefonnummer** eller
+**Krev e-postadresse**, og da må det være med. Ellers velger den frivillige selv i
+første steg om nummer og e-post skal deles — begge er av til man slår dem på. Har
+man fylt inn nummeret sitt én gang, ligger det klart neste gang.
 
 Dette er et bevisst valg: hvert felt til er en terskel for dem som synes mobil er
 vanskelig, og det er den gruppa appen er til for.
@@ -132,6 +154,12 @@ betalt Apple-medlemskap), `test` (intern distribusjon) og `produksjon` (til
 butikkene).
 
 ### Oppdatere appen over lufta
+
+**Serveren først, så appen.** Trenger appen noe nytt fra API-et — som gruppene
+(`/api/offentlig/grupper`) og oppgavene — må `web/` være rullet ut på Railway før
+oppdateringen sendes. Appen tåler en eldre server (gruppevalget sier fra og lar
+en gjøre det senere, og et arrangement uten oppgaver melder man seg på som før),
+men da får ingen glede av det nye før serveren er oppe.
 
 Endringer som bare er JavaScript og bilder — tekst, oppsett, feilrettinger —
 kan sendes rett til telefonene med EAS Update, uten nytt bygg og uten å vente på
@@ -212,6 +240,21 @@ Admin ligger på `/admin`: hvor mange som mangler, frivilliglista med kontakt-
 opplysninger, nedlasting som Excel-fil, meldingsutsending og skjema for å
 opprette og redigere arrangementer. Arrangementer slettes fra lista
 under **Alle arrangementer** — man trenger ikke åpne dem først.
+
+**Grupper og oppgaver.** Hvert arrangement kan høre til én gruppe; den velges
+øverst i skjemaet. Gruppene ligger fast i databasen og legges inn av migreringen
+(`web/scripts/migrer.mjs`) — vil dere ha flere, legg dem til i lista der. Oppgaver
+legges inn i skjemaet når arrangementet opprettes (en serie får egne plasser hver
+gang), og styres etterpå på arrangementssiden i admin: **Én plass til** lager en
+kopi, **Én plass færre** fjerner en ledig, og teksten kan endres for alle plassene
+samtidig. Plasser noen har tatt, kan ikke fjernes — meld av den frivillige først,
+så får hun vite det.
+
+**Varslingssenteret** (`/admin/varsler`) sender pushvarsler den ansvarlige skriver
+selv: til alle med appen, til en eller flere grupper, eller til dem som står på
+lista til ett arrangement. Det står hvor mange telefoner det gjelder, og det spørres
+én gang til før det sendes. Alt som er sendt, lagres i `utsendinger` og vises under
+skjemaet, med hvem som sendte det.
 
 Nettadressen til et arrangement lages av tittelen og settes én gang. Den står
 fast når tittelen endres senere, slik at lenker folk har delt fortsetter å virke.
@@ -333,8 +376,9 @@ adressen. Det er prisen for en app helt uten kontoer, og den er tatt med vilje.
 
 **Telefonnumrene er ikke en del av det.** De krever tre ting samtidig:
 
-1. oppgaven krever nummer (`krev_telefon` på arrangementet),
-2. den frivillige har krysset av for å dele det (`del_nummer` på påmeldingen,
+1. den frivillige har oppgitt nummeret (fordi arrangementet krever det, eller
+   fordi hun valgte å dele det),
+2. hun har krysset av for å vise det til de andre (`del_nummer` på påmeldingen,
    avslått som standard),
 3. og den som spør står selv på lista.
 

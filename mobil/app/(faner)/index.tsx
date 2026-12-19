@@ -1,9 +1,10 @@
 import { useCallback, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { maned, type ArrangementMedAntall } from "@skjold/delt";
 import { hentArrangementer } from "@/lib/api";
 import { hentMine } from "@/lib/lager";
+import { hentMineGrupper } from "@/lib/grupper";
 import { Arrangementskort } from "@/komponenter/Arrangementskort";
 import { Knapp, Notis, Tekst } from "@/design/Grunnelementer";
 import { farge, rom } from "@/design/tema";
@@ -13,8 +14,12 @@ export default function HvaSkjer() {
   const [mineSlugger, settMineSlugger] = useState<Set<string>>(new Set());
   const [feil, settFeil] = useState<string | null>(null);
   const [oppdaterer, settOppdaterer] = useState(false);
+  // Har man brukt appen fra før gruppene fantes, har man aldri valgt noen.
+  const [harValgtGrupper, settHarValgtGrupper] = useState(true);
+  const router = useRouter();
 
   const last = useCallback(async () => {
+    hentMineGrupper().then((g) => settHarValgtGrupper(g !== null));
     try {
       const [liste, mine] = await Promise.all([hentArrangementer(), hentMine()]);
       settArrangementer(liste);
@@ -60,6 +65,19 @@ export default function HvaSkjer() {
           </Tekst>
           <View style={{ marginTop: rom.s }}>
             <Knapp tittel="Prøv igjen" variant="stille" onPress={oppdater} />
+          </View>
+        </Notis>
+      ) : null}
+
+      {!harValgtGrupper ? (
+        <Notis>
+          <Tekst halvfet>Hva vil du hjelpe til med?</Tekst>
+          <Tekst variant="liten" farget="myk">
+            Velg gruppene du vil høre fra — kirkekaffe, seniortreff, forsangere og de
+            andre. Da får du bare varsel om det som er noe for deg.
+          </Tekst>
+          <View style={{ marginTop: rom.s }}>
+            <Knapp tittel="Velg grupper" variant="stille" onPress={() => router.push("/grupper")} />
           </View>
         </Notis>
       ) : null}
