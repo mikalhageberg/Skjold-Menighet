@@ -16,6 +16,8 @@ import {
   lagreArrangement,
   lagreUtsending,
   leggTilOppgave,
+  lagreBeskjed,
+  slettBeskjed,
   slettArrangement,
   slettSerie,
   type ArrangementInput,
@@ -29,7 +31,7 @@ import { genererBilder } from "@/lib/gemini";
 import { krevAdmin, demomodus } from "@/lib/auth";
 import { signIn, signOut } from "@/auth";
 import { AuthError } from "next-auth";
-import { fraInputVerdi, lagSlug } from "@skjold/delt";
+import { MAKS_BESKJED, fraInputVerdi, lagSlug } from "@skjold/delt";
 
 export type Svar = { ok: boolean; melding?: string };
 
@@ -379,61 +381,111 @@ export async function meldAvAction(data: FormData) {
 
 /* ── Melding til de frivillige ───────────────────────────────────────── */
 
-export async function sendMeldingAction(_forrige: Svar, data: FormData): Promise<Svar> {
-  await krevAdmin();
+export type BeskjedSvar = Svar & { nullstill?: boolean };
+
+/** Hvor mye av beskjeden som får plass i et pushvarsel. */
+function forkort(tekst: string, maks: number) {
+  const en = tekst.replace(/\s+/g, " ").trim();
+  return en.length <= maks ? en : `${en.slice(0, maks - 1).trimEnd()}…`;
+}
+
+/**
+ * En beskjed fra den ansvarlige til alle som har sagt ja.
+ *
+ * Den lagres på arrangementet, så den står i appen hos dem som er påmeldt,
+ * og går ut som pushvarsel til telefonene deres. De som meldte seg på
+ * nettsida har ingen app å se den i — de kan få den på e-post i tillegg,
+ * og svarer de på e-posten, går svaret rett til den ansvarlige.
+ */
+export async function sendBeskjedAction(_forrige: BeskjedSvar, data: FormData): Promise<BeskjedSvar> {
+  const admin = await krevAdmin();
 
   const arrangementId = String(data.get("arrangement_id") ?? "");
-  const emne = String(data.get("emne") ?? "").trim();
   const tekst = String(data.get("tekst") ?? "").trim();
+  const medEpost = data.get("epost") === "ja";
 
-  if (!emne || !tekst) return { ok: false, melding: "Både emne og melding må fylles ut." };
+  if (!tekst) return { ok: false, melding: "Skriv beskjeden først." };
+  if (tekst.length > MAKS_BESKJED)
+    return { ok: false, melding: `Beskjeden er for lang. Hold den under ${MAKS_BESKJED} tegn.` };
 
   const arrangement = await hentArrangementMedId(arrangementId);
   if (!arrangement) return { ok: false, melding: "Fant ikke arrangementet." };
 
   const pameldinger = await hentPameldinger(arrangementId);
-  const mottakere = pameldinger
-    .filter((p) => p.epost)
-    .map((p) => ({ email: p.epost!, name: p.navn }));
+  if (pameldinger.length === 0)
+    return { ok: false, melding: "Ingen har meldt seg ennå, så det er ingen å sende til." };
 
-  if (mottakere.length === 0)
-    return { ok: false, melding: "Ingen av de frivillige har oppgitt e-postadresse." };
+  const fra = arrangement.ansvarlig_navn ?? admin.navn ?? null;
+  await lagreBeskjed({ arrangementId, tittel: null, tekst, fra });
+  oppdaterArrangementssider(arrangementId);
 
   if (demomodus())
     return {
       ok: true,
-      melding: `Demovisning: meldingen ville gått til ${mottakere.length} mottakere.`,
+      nullstill: true,
+      melding: "Demovisning: beskjeden er lagret, men ingen varsler eller e-poster gikk ut.",
     };
 
-  // Én e-post per mottaker, så ingen ser adressen til de andre. Da kan noen
-  // av dem slå feil mens resten går gjennom — det skal den ansvarlige få vite.
-  const svar = await sendTilFrivillige(arrangement, mottakere, emne, tekst);
+  const deler: string[] = [];
+  const problemer: string[] = [];
 
-  if (svar.grunn === "ikke konfigurert")
-    return {
-      ok: false,
-      melding: "Brevo er ikke satt opp. Legg inn BREVO_API_KEY i miljøvariablene.",
-    };
-  if (svar.grunn === "ingen mottakere")
-    return { ok: false, melding: "Meldingen ble ikke sendt: fant ingen mottakere." };
-
-  if (svar.feilet.length > 0) {
-    const liste = svar.feilet.map((f) => `${f.epost} (${f.grunn})`).join(", ");
-    return {
-      ok: false,
-      melding:
-        svar.sendt === 0
-          ? `Meldingen kom ikke fram til noen: ${liste}.`
-          : `Sendt til ${svar.sendt} av ${mottakere.length}. Disse fikk den ikke: ${liste}. ` +
-            "Ta kontakt med dem på vanlig vis — sender du hele meldingen på nytt, " +
-            "får de andre den to ganger.",
-    };
+  const tokens = await hentTokensFor(arrangementId);
+  if (tokens.length > 0) {
+    const tittel = forkort(`Beskjed: ${arrangement.tittel}`, 65);
+    const kort = forkort(tekst, 178);
+    const resultat = await varsleFraAdmin(
+      { tittel, tekst: kort, slug: arrangement.publisert ? arrangement.slug : null },
+      tokens,
+    );
+    await lagreUtsending({
+      tittel,
+      tekst: kort,
+      mottakere: "arrangement",
+      mal: arrangement.id,
+      beskrivelse: `Påmeldt: ${arrangement.tittel}`,
+      antall: resultat.sendt,
+      sendt_av: admin.navn ?? null,
+    });
+    revalidatePath("/admin/varsler");
+    if (resultat.sendt > 0)
+      deler.push(`varsel til ${resultat.sendt} ${resultat.sendt === 1 ? "telefon" : "telefoner"}`);
+    if (resultat.feilet > 0) problemer.push(`${resultat.feilet} telefoner tok ikke imot varselet`);
   }
 
+  if (medEpost) {
+    const mottakere = pameldinger
+      .filter((p) => p.epost)
+      .map((p) => ({ email: p.epost!, name: p.navn }));
+    if (mottakere.length > 0) {
+      // Én e-post per mottaker, så ingen ser adressen til de andre.
+      const svar = await sendTilFrivillige(arrangement, mottakere, `Beskjed om ${arrangement.tittel.toLowerCase()}`, tekst);
+      if (svar.grunn === "ikke konfigurert") {
+        problemer.push("e-posten gikk ikke, for Brevo er ikke satt opp");
+      } else {
+        if (svar.sendt > 0) deler.push(`e-post til ${svar.sendt}`);
+        if (svar.feilet.length > 0)
+          problemer.push(
+            `disse fikk ikke e-posten: ${svar.feilet.map((f) => `${f.epost} (${f.grunn})`).join(", ")}`,
+          );
+      }
+    }
+  }
+
+  const sendt = deler.length > 0 ? `Lagret i appen, og sendt som ${deler.join(" og ")}.` : "Lagret i appen.";
   return {
-    ok: true,
-    melding: `Sendt til ${svar.sendt} ${svar.sendt === 1 ? "mottaker" : "mottakere"}.`,
+    ok: problemer.length === 0,
+    nullstill: true,
+    melding: problemer.length > 0 ? `${sendt} Men ${problemer.join("; ")}.` : sendt,
   };
+}
+
+export async function slettBeskjedAction(data: FormData) {
+  await krevAdmin();
+  const id = String(data.get("id") ?? "");
+  const arrangementId = String(data.get("arrangement_id") ?? "");
+  if (!id || !arrangementId) return;
+  await slettBeskjed(id, arrangementId);
+  oppdaterArrangementssider(arrangementId);
 }
 
 /* ── Oppgaver på et arrangement ──────────────────────────────────────── */
@@ -523,6 +575,9 @@ export async function sendVarselAction(_forrige: VarselSvar, data: FormData): Pr
   let beskrivelse: string;
   let mal: string | null = null;
   let slug: string | null = null;
+  // Går varselet til dem på ett arrangement, blir det også liggende som en
+  // beskjed der, så det står i appen etter at varselet er sveipet bort.
+  let beskjedPaa: { id: string; fra: string | null } | null = null;
 
   if (mottakere === "alle") {
     tokens = await hentAlleTokens();
@@ -548,6 +603,7 @@ export async function sendVarselAction(_forrige: VarselSvar, data: FormData): Pr
     beskrivelse = `Påmeldt: ${arrangement.tittel}`;
     mal = arrangement.id;
     slug = arrangement.publisert ? arrangement.slug : null;
+    beskjedPaa = { id: arrangement.id, fra: arrangement.ansvarlig_navn ?? admin.navn ?? null };
   } else {
     return { ok: false, melding: "Velg hvem varselet skal gå til." };
   }
@@ -569,6 +625,10 @@ export async function sendVarselAction(_forrige: VarselSvar, data: FormData): Pr
   }
 
   const resultat = await varsleFraAdmin({ tittel, tekst, slug }, tokens);
+  if (beskjedPaa && resultat.sendt > 0) {
+    await lagreBeskjed({ arrangementId: beskjedPaa.id, tittel, tekst, fra: beskjedPaa.fra });
+    oppdaterArrangementssider(beskjedPaa.id);
+  }
   await lagreUtsending({
     tittel,
     tekst,

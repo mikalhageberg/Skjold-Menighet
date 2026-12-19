@@ -1418,6 +1418,45 @@ img {
   font-weight: 600;
 }
 
+/* ── Beskjeder og svar (admin) ───────────────────────────────────────── */
+
+.samtale {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.samtale__post {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem;
+  border-left: 3px solid var(--gran);
+  background: var(--papir);
+}
+
+/* Svarene står innrykket og i messing: de er til deg, ikke til alle. */
+.samtale__post--svar {
+  margin-left: 2rem;
+  border-left-color: var(--messing);
+  background: var(--kalk);
+}
+
+.samtale__tittel {
+  font-weight: 600;
+}
+
+.samtale__tekst {
+  margin: 0;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.samtale__post form {
+  justify-self: start;
+}
+
 /* ── Påmelding med oppgaver (nett) ───────────────────────────────────── */
 
 .oppgavevalg {

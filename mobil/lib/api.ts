@@ -3,12 +3,15 @@ import Constants from "expo-constants";
 import type {
   ArrangementMedAntall,
   AvmeldingSvar,
+  Beskjed,
   Frivillig,
   Gruppe,
   MottattVarsel,
   OppgaveValg,
   PameldingInn,
   PameldingSvar,
+  Svarmelding,
+  SvarmeldingSvar,
 } from "@skjold/delt";
 
 /**
@@ -80,11 +83,17 @@ export async function hentArrangement(
   arrangement: ArrangementMedAntall;
   frivillige: Frivillig[];
   oppgaver: OppgaveValg[];
+  /** Beskjedene fra den ansvarlige. Bare med når man står på lista selv. */
+  beskjeder: Beskjed[];
+  /** Det man selv har skrevet til den ansvarlige. */
+  mineSvar: Svarmelding[];
 }> {
   const svar = await hent<{
     arrangement: ArrangementMedAntall;
     frivillige?: Frivillig[];
     oppgaver?: OppgaveValg[];
+    beskjeder?: Beskjed[];
+    mine_svar?: Svarmelding[];
   }>(
     `/api/offentlig/arrangementer/${encodeURIComponent(slug)}`,
     pameldingId ? { headers: { "x-pamelding-id": pameldingId } } : undefined,
@@ -99,7 +108,33 @@ export async function hentArrangement(
     },
     frivillige: (svar.frivillige ?? []).map((f) => ({ ...f, oppgaver: f.oppgaver ?? [] })),
     oppgaver: svar.oppgaver ?? [],
+    beskjeder: svar.beskjeder ?? [],
+    mineSvar: svar.mine_svar ?? [],
   };
+}
+
+/**
+ * Skriver til den ansvarlige for et arrangement man står på lista til.
+ * Går bare til den ansvarlige, ikke til de andre frivillige.
+ */
+export async function sendSvar(
+  slug: string,
+  pameldingId: string,
+  tekst: string,
+): Promise<SvarmeldingSvar> {
+  try {
+    return await hent<SvarmeldingSvar>(
+      `/api/offentlig/arrangementer/${encodeURIComponent(slug)}/svar`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-pamelding-id": pameldingId },
+        body: JSON.stringify({ tekst }),
+      },
+    );
+  } catch (feil) {
+    if (feil instanceof ApiFeil) return { ok: false, feil: feil.message };
+    throw feil;
+  }
 }
 
 /** Gruppene man kan velge å følge. */

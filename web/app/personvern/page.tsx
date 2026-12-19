@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 };
 
 /** Datoen teksten sist ble endret. Oppdater den når innholdet endres. */
-const SIST_ENDRET = "3. september 2026";
+const SIST_ENDRET = "19. desember 2026";
 
 /**
  * Personvernerklæringen. Både App Store og Google Play krever at den ligger
@@ -87,6 +87,24 @@ export default function Personvern() {
         <p>
           Behandlingsgrunnlaget er samtykket ditt: du velger selv å si ja til en oppgave, og
           kan trekke det tilbake ved å melde avbud i appen eller ta kontakt med oss.
+        </p>
+
+        <h2>Beskjeder og svar</h2>
+        <p>
+          Den ansvarlige for et arrangement kan skrive beskjeder til alle som har sagt ja,
+          for eksempel om hvor dere møtes. Beskjedene står på arrangementet i appen, og bare de
+          som har meldt seg, ser dem.
+        </p>
+        <p>
+          Du kan svare den ansvarlige fra appen. Da lagrer vi det du skriver, navnet fra
+          påmeldingen din og når du skrev det. <strong>Svaret ser bare den ansvarlige og
+          administratorene i menigheten</strong>, ikke de andre frivillige. Den ansvarlige
+          får det også på e-post. Det er ingen gruppechat: de frivillige kan ikke skrive til
+          hverandre gjennom appen.
+        </p>
+        <p>
+          Skriv ikke mer om deg selv eller andre enn det som trengs for oppgaven. Det gjelder
+          særlig helse. Trenger den ansvarlige å vite noe slikt, er det bedre å ringe.
         </p>
 
         <h2>Hvis du ber om Android-appen</h2>
@@ -175,9 +193,10 @@ export default function Personvern() {
             <tr>
               <th scope="row">Brevo</th>
               <td>
-                Sender e-post — meldinger en ansvarlig selv skriver, og lenken til
-                Android-appen til dem som har bedt om den. Begge deler sendes ved at en
-                ansvarlig trykker på en knapp; ingen e-post går ut av seg selv.
+                Sender e-post: beskjeder en ansvarlig selv skriver, lenken til
+                Android-appen til dem som har bedt om den, og svarene du skriver til den
+                ansvarlige i appen. Svarene samles opp og sendes til den ansvarlige
+                høyst én gang i timen.
               </td>
             </tr>
             <tr>
@@ -216,6 +235,11 @@ export default function Personvern() {
         <p>
           Varslene som vises under Varsler i appen, slettes automatisk når de er 30 dager
           gamle.
+        </p>
+        <p>
+          Beskjeder fra den ansvarlige, og svarene på dem, slettes automatisk 30 dager etter
+          arrangementet. Det som er sendt på e-post, ligger i innboksen til den ansvarlige til
+          hun eller han sletter det.
         </p>
         <p>
           Har du bedt om Android-appen, blir e-postadressen din stående så lenge appen er

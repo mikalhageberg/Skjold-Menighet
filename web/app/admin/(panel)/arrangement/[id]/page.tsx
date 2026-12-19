@@ -4,16 +4,19 @@ import {
   grupperOppgaver,
   hentArrangementMedId,
   hentArrangementerISerie,
+  hentBeskjeder,
   hentGrupper,
   hentOppgaver,
   hentPameldinger,
+  hentSvar,
+  hentTokensFor,
 } from "@/lib/data";
 import { krevAdmin } from "@/lib/auth";
 import { harBrevo } from "@/lib/brevo";
 import { pameldingsstatus, sesongFor } from "@skjold/delt";
 import { dato, klokka, langDato, ukedag } from "@skjold/delt";
 import { ArrangementSkjema } from "@/components/ArrangementSkjema";
-import { MeldingSkjema } from "@/components/MeldingSkjema";
+import { Beskjeder, type Hendelse } from "@/components/Beskjeder";
 import { SlettArrangement } from "@/components/SlettArrangement";
 import { SlettSerie } from "@/components/SlettSerie";
 import { MeldAv } from "@/components/MeldAv";
@@ -36,11 +39,18 @@ export default async function AdminArrangement({ params, searchParams }: Props) 
   if (!a) notFound();
 
   const soskenISerien = a.serie_id ? await hentArrangementerISerie(a.serie_id, a.id) : [];
-  const [frivillige, oppgaver, grupper] = await Promise.all([
+  const [frivillige, oppgaver, grupper, beskjeder, svar, tokens] = await Promise.all([
     hentPameldinger(id),
     hentOppgaver(id),
     hentGrupper(),
+    hentBeskjeder(id),
+    hentSvar(id),
+    hentTokensFor(id),
   ]);
+  const hendelser: Hendelse[] = [
+    ...beskjeder.map((b) => ({ type: "beskjed" as const, ...b })),
+    ...svar.map((s) => ({ type: "svar" as const, ...s })),
+  ].sort((x, y) => x.opprettet.localeCompare(y.opprettet));
   const harOppgaver = oppgaver.length > 0;
   const ledigeOppgaver = oppgaver.filter((o) => !o.pamelding_id).length;
   const medBidrag = frivillige.filter((p) => p.bidrag).length;
@@ -246,19 +256,26 @@ export default async function AdminArrangement({ params, searchParams }: Props) 
         </div>
       )}
 
-      <h2 className="adm__bolk">Send melding til de frivillige</h2>
+      <h2 className="adm__bolk" id="beskjeder">
+        Beskjeder til de påmeldte
+        {svar.length > 0 && (
+          <span className="stille"> · {svar.length} {svar.length === 1 ? "svar" : "svar"}</span>
+        )}
+      </h2>
       <div className="kort">
-        {!harBrevo() && (
+        {!harBrevo() && medEpost > 0 && (
           <p className="notis" style={{ marginBottom: "1.5rem" }}>
-            Brevo er ikke koblet til ennå. Legg inn <code>BREVO_API_KEY</code> i
-            miljøvariablene, så går utsendingen live.
+            Brevo er ikke koblet til ennå, så beskjeder går bare til appen. Legg inn{" "}
+            <code>BREVO_API_KEY</code> i miljøvariablene for å sende på e-post også.
           </p>
         )}
-        <MeldingSkjema
+        <Beskjeder
           arrangementId={a.id}
-          antallMottakere={medEpost}
+          hendelser={hendelser}
           antallFrivillige={frivillige.length}
-          tittel={a.tittel}
+          antallTelefoner={tokens.length}
+          antallEpost={medEpost}
+          ansvarlig={a.ansvarlig_navn}
         />
       </div>
 

@@ -21,13 +21,16 @@ import {
   tidsrom,
   ukedag,
   type ArrangementMedAntall,
+  type Beskjed,
   type Frivillig,
   type OppgaveValg,
+  type Svarmelding,
 } from "@skjold/delt";
 import { API_BASE, hentArrangement } from "@/lib/api";
 import { minPameldingId } from "@/lib/lager";
 import { Tilbakeknapp } from "@/komponenter/Tilbakeknapp";
 import { Kalenderknapp } from "@/komponenter/Kalenderknapp";
+import { Beskjeder } from "@/komponenter/Beskjeder";
 import { TastaturRulle } from "@/design/Tastatur";
 import { Knapp, Notis, Tekst } from "@/design/Grunnelementer";
 import { farge, radius, rom, TREFF } from "@/design/tema";
@@ -40,7 +43,9 @@ export default function Arrangementsside() {
   const [frivillige, settFrivillige] = useState<Frivillig[]>([]);
   const [oppgaver, settOppgaver] = useState<OppgaveValg[]>([]);
   const [lastefeil, settLastefeil] = useState<string | null>(null);
-  const [alleredePameldt, settAlleredePameldt] = useState(false);
+  const [minId, settMinId] = useState<string | null>(null);
+  const [beskjeder, settBeskjeder] = useState<Beskjed[]>([]);
+  const [mineSvar, settMineSvar] = useState<Svarmelding[]>([]);
   const router = useRouter();
 
   const last = useCallback(async () => {
@@ -49,11 +54,12 @@ export default function Arrangementsside() {
       // telefonnumrene til de andre på lista.
       const minId = await minPameldingId(slug);
       const svar = await hentArrangement(slug, minId);
-      const pameldt = Boolean(minId);
       settArrangement(svar.arrangement);
       settFrivillige(svar.frivillige);
       settOppgaver(svar.oppgaver);
-      settAlleredePameldt(pameldt);
+      settMinId(minId);
+      settBeskjeder(svar.beskjeder);
+      settMineSvar(svar.mineSvar);
       settLastefeil(null);
     } catch (f) {
       settLastefeil(f instanceof Error ? f.message : "Noe gikk galt.");
@@ -162,7 +168,7 @@ export default function Arrangementsside() {
 
         {/* Påmeldingen står over beskrivelsen. Den som bare skal si ja,
               skal slippe å bla gjennom hele teksten for å finne knappen. */}
-        {alleredePameldt ? (
+        {minId ? (
           <AlleredeMed arrangement={arrangement} />
         ) : status.apen ? (
           <View style={stil.inngang}>
@@ -185,6 +191,22 @@ export default function Arrangementsside() {
         ) : (
           <Stengt grunn={status.grunn} />
         )}
+
+        {/* Beskjedene står rett under «du har sagt ja»: det er det den
+              påmeldte kommer hit for etter at et varsel er sveipet bort. */}
+        {minId ? (
+          <Beskjeder
+            slug={arrangement.slug}
+            pameldingId={minId}
+            ansvarlig={arrangement.ansvarlig_navn}
+            beskjeder={beskjeder}
+            mineSvar={mineSvar}
+            kanSkrive={
+              new Date(arrangement.slutter ?? arrangement.starter).getTime() > Date.now()
+            }
+            onSendt={(nytt) => settMineSvar((v) => [...v, nytt])}
+          />
+        ) : null}
 
         <Frivilligliste frivillige={frivillige} />
 

@@ -164,6 +164,8 @@ try {
     "oppgaver",
     "utsendinger",
     "varsler",
+    "beskjeder",
+    "svar",
     "varsel_mottakere",
   ];
   const finnes = tabeller.filter((navn) =>

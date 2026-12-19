@@ -405,6 +405,36 @@ tatt, bare i API-svaret til appen.
 
 E-postadresser deles aldri; de brukes bare til utsending fra admin.
 
+### Beskjeder fra den ansvarlige
+
+Hvert arrangement har en beskjedtavle i appen, ikke en gruppechat. Den
+ansvarlige skriver fra arrangementet i admin («Beskjeder til de påmeldte»), og
+beskjeden
+
+- blir liggende på arrangementet i appen hos alle som står på lista,
+- går ut som pushvarsel til telefonene deres,
+- kan i tillegg sendes på e-post til dem som har oppgitt adresse (de som
+  meldte seg på nett har ingen app å se den i).
+
+Et varsel fra varslingssenteret til «alle som er påmeldt et arrangement» blir
+også lagret som en beskjed på arrangementet.
+
+De frivillige kan svare den ansvarlige fra appen, men ikke hverandre. Svaret
+står i admin, og timesjobben sender alt som er kommet inn på ett arrangement i
+én e-post til `ansvarlig_epost` (eller `VARSEL_EPOST` når den mangler). Uten
+Brevo blir svarene bare liggende i admin.
+
+Tilgangen styres på samme måte som telefonnumrene: beskjedene følger med
+API-svaret, og svar kan sendes, bare med en gyldig påmeldings-id i
+`x-pamelding-id`. Navnet på et svar hentes fra påmeldingen, ikke fra appen, og
+hver påmelding kan sende høyst 20 svar i døgnet. Beskjeder og svar slettes 30
+dager etter arrangementet.
+
+Det ble valgt bort å lage en ekte gruppechat. Uten innlogging kan hvem som helst
+skrive i et hvilket som helst navn, de eldre som blir meldt på av andre ville
+ikke vært med, og App Store og Google Play krever rapportering, blokkering og
+moderering av innhold brukerne skriver til hverandre.
+
 Dette er teknikken. Selve personvernvurderingen — og personvernerklæringen
 butikkene krever — hører hjemme hos menigheten som behandlingsansvarlig, og bør
 nevne uttrykkelig at numre kan vises til andre frivillige.

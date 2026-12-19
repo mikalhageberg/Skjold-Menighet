@@ -163,6 +163,48 @@ create index if not exists oppgaver_pamelding_idx
   on oppgaver (pamelding_id)
   where pamelding_id is not null;
 
+-- ── Beskjeder fra den ansvarlige ──────────────────────────────────────
+-- Det den ansvarlige skriver til alle som har sagt ja til et arrangement:
+-- «Vi møtes ved kjøkkeninngangen», «Hvem kan ta med kaffetrakteren?».
+-- Blir liggende på arrangementet i appen, så den som sveipet bort varselet
+-- fortsatt finner det. Bare de som står på lista får se dem.
+--
+-- Det er bevisst ingen gruppechat: bare den ansvarlige skriver til alle,
+-- og de frivillige svarer bare den ansvarlige (svar under). Da blir det
+-- lite fritekst om folk liggende, og ingenting som må modereres.
+--
+-- Beskjeder og svar slettes av timesjobben 30 dager etter arrangementet.
+
+create table if not exists beskjeder (
+  id             text primary key,
+  arrangement_id text not null references arrangementer(id) on delete cascade,
+  tittel         text,
+  tekst          text not null,
+  -- Navnet som står under beskjeden i appen.
+  fra            text,
+  opprettet      text not null
+);
+
+create index if not exists beskjeder_arrangement_idx
+  on beskjeder (arrangement_id, opprettet);
+
+-- Det en frivillig skriver tilbake. Går bare til den ansvarlige (og admin),
+-- aldri til de andre på lista. Den som skrev det ser sitt eget i appen.
+create table if not exists svar (
+  id             text primary key,
+  arrangement_id text not null references arrangementer(id) on delete cascade,
+  pamelding_id   text references pameldinger(id) on delete set null,
+  navn           text not null,
+  tekst          text not null,
+  opprettet      text not null,
+  -- Når den ansvarlige fikk det på e-post. Timesjobben samler opp de
+  -- umerkede og sender én e-post per arrangement.
+  varslet        text
+);
+
+create index if not exists svar_arrangement_idx on svar (arrangement_id, opprettet);
+create index if not exists svar_ventende_idx on svar (arrangement_id) where varslet is null;
+
 -- ── Utsendinger ───────────────────────────────────────────────────────
 -- Varsler admin har sendt selv fra varslingssenteret. Lagres så det går an
 -- å se hva som er sendt, til hvem og av hvem — og ikke sende det samme to

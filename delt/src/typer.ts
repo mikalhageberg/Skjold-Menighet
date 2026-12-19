@@ -55,6 +55,32 @@ export type Gruppe = {
   navn: string;
 };
 
+/* ── Beskjeder fra den ansvarlige ────────────────────────────────────── */
+
+/** Hvor lange beskjeder og svar kan være. */
+export const MAKS_BESKJED = 1000;
+export const MAKS_SVAR = 500;
+
+/** Det den ansvarlige har skrevet til alle som har sagt ja. */
+export type Beskjed = {
+  id: string;
+  tittel: string | null;
+  tekst: string;
+  fra: string | null;
+  opprettet: string;
+};
+
+/** Det en frivillig har skrevet tilbake. Bare hun selv og den ansvarlige ser det. */
+export type Svarmelding = {
+  id: string;
+  navn: string;
+  tekst: string;
+  opprettet: string;
+};
+
+export type SvarmeldingInn = { tekst: string };
+export type SvarmeldingSvar = { ok: true; svar: Svarmelding } | { ok: false; feil: string };
+
 /** Hvor lenge et varsel blir liggende i appens varslingssenter. */
 export const VARSEL_DAGER = 30;
 

@@ -6,6 +6,8 @@ import { VARSEL_DAGER } from "@skjold/delt";
 import type {
   Arrangement,
   ArrangementMedAntall,
+  Beskjed,
+  Svarmelding,
   Frivillig,
   Gruppe,
   MottattVarsel,
@@ -1300,3 +1302,213 @@ export async function slettGamleVarsler(): Promise<number> {
   return hentDb().prepare(`delete from varsler where sendt < ?`).run(varselgrense()).changes;
 }
 
+
+/* ── Beskjeder fra den ansvarlige, og svarene på dem ─────────────────── */
+
+/**
+ * Hvor lenge etter arrangementet beskjeder og svar blir liggende. Lenge nok
+ * til at den ansvarlige kan slå opp hva som ble avtalt, ikke lenger.
+ */
+const BESKJED_DAGER = 30;
+
+/** Beskjedene på ett arrangement, eldste først — slik en samtale leses. */
+export async function hentBeskjeder(arrangementId: string): Promise<Beskjed[]> {
+  if (!harDatabase()) {
+    return demolager()
+      .beskjeder.filter((b) => b.arrangement_id === arrangementId)
+      .map(({ arrangement_id: _, ...b }) => b);
+  }
+  return hentDb()
+    .prepare(
+      `select id, tittel, tekst, fra, opprettet
+         from beskjeder
+        where arrangement_id = ?
+        order by opprettet`,
+    )
+    .all(arrangementId) as Beskjed[];
+}
+
+export async function lagreBeskjed(b: {
+  arrangementId: string;
+  tittel: string | null;
+  tekst: string;
+  fra: string | null;
+}): Promise<Beskjed> {
+  const beskjed: Beskjed = {
+    id: randomUUID(),
+    tittel: b.tittel,
+    // Skjemaer i nettleseren sender \r\n; avsnittene deles på \n.
+    tekst: b.tekst.replace(/\r\n?/g, "\n"),
+    fra: b.fra,
+    opprettet: new Date().toISOString(),
+  };
+  if (!harDatabase()) {
+    demolager().beskjeder.push({ ...beskjed, arrangement_id: b.arrangementId });
+    return beskjed;
+  }
+  hentDb()
+    .prepare(
+      `insert into beskjeder (id, arrangement_id, tittel, tekst, fra, opprettet)
+       values (?, ?, ?, ?, ?, ?)`,
+    )
+    .run(beskjed.id, b.arrangementId, beskjed.tittel, beskjed.tekst, beskjed.fra, beskjed.opprettet);
+  return beskjed;
+}
+
+export async function slettBeskjed(id: string, arrangementId: string) {
+  if (!harDatabase()) {
+    const lager = demolager();
+    lager.beskjeder = lager.beskjeder.filter((b) => !(b.id === id && b.arrangement_id === arrangementId));
+    return;
+  }
+  hentDb().prepare(`delete from beskjeder where id = ? and arrangement_id = ?`).run(id, arrangementId);
+}
+
+/** Alt de frivillige har skrevet tilbake på ett arrangement — det admin ser. */
+export async function hentSvar(
+  arrangementId: string,
+): Promise<(Svarmelding & { telefon: string | null })[]> {
+  if (!harDatabase()) {
+    const lager = demolager();
+    return lager.svar
+      .filter((s) => s.arrangement_id === arrangementId)
+      .map((s) => ({
+        id: s.id,
+        navn: s.navn,
+        tekst: s.tekst,
+        opprettet: s.opprettet,
+        telefon: lager.pameldinger.find((p) => p.id === s.pamelding_id)?.telefon ?? null,
+      }));
+  }
+  return hentDb()
+    .prepare(
+      `select s.id, s.navn, s.tekst, s.opprettet, p.telefon
+         from svar s
+         left join pameldinger p on p.id = s.pamelding_id
+        where s.arrangement_id = ?
+        order by s.opprettet`,
+    )
+    .all(arrangementId) as (Svarmelding & { telefon: string | null })[];
+}
+
+/** Det én frivillig selv har skrevet. Ingen andres svar følger med. */
+export async function hentMineSvar(pameldingId: string): Promise<Svarmelding[]> {
+  if (!harDatabase()) {
+    return demolager()
+      .svar.filter((s) => s.pamelding_id === pameldingId)
+      .map(({ id, navn, tekst, opprettet }) => ({ id, navn, tekst, opprettet }));
+  }
+  return hentDb()
+    .prepare(
+      `select id, navn, tekst, opprettet from svar
+        where pamelding_id = ?
+        order by opprettet`,
+    )
+    .all(pameldingId) as Svarmelding[];
+}
+
+/**
+ * Hvor mange svar én påmelding har sendt det siste døgnet. Brukes som en
+ * enkel bremse, så en telefon som henger seg opp ikke fyller innboksen til
+ * den ansvarlige.
+ */
+export async function tellSvarSisteDogn(pameldingId: string): Promise<number> {
+  const grense = new Date(Date.now() - 86400_000).toISOString();
+  if (!harDatabase()) {
+    return demolager().svar.filter((s) => s.pamelding_id === pameldingId && s.opprettet >= grense)
+      .length;
+  }
+  const rad = hentDb()
+    .prepare(`select count(*) as n from svar where pamelding_id = ? and opprettet >= ?`)
+    .get(pameldingId, grense) as { n: number };
+  return rad.n;
+}
+
+/**
+ * Lagrer et svar fra en frivillig. Navnet hentes fra påmeldingen, ikke fra
+ * det appen sender — det er den eneste måten å vite hvem det er fra i en
+ * app uten innlogging.
+ */
+export async function lagreSvar(pameldingId: string, tekst: string): Promise<Svarmelding | null> {
+  tekst = tekst.replace(/\r\n?/g, "\n");
+  const opprettet = new Date().toISOString();
+  const id = randomUUID();
+
+  if (!harDatabase()) {
+    const lager = demolager();
+    const p = lager.pameldinger.find((x) => x.id === pameldingId && !x.avmeldt);
+    if (!p) return null;
+    const svar = { id, navn: p.navn, tekst, opprettet };
+    lager.svar.push({ ...svar, arrangement_id: p.arrangement_id, pamelding_id: p.id });
+    return svar;
+  }
+
+  const db = hentDb();
+  const p = db
+    .prepare(`select arrangement_id, navn from pameldinger where id = ? and avmeldt is null`)
+    .get(pameldingId) as { arrangement_id: string; navn: string } | undefined;
+  if (!p) return null;
+
+  db.prepare(
+    `insert into svar (id, arrangement_id, pamelding_id, navn, tekst, opprettet)
+     values (?, ?, ?, ?, ?, ?)`,
+  ).run(id, p.arrangement_id, pameldingId, p.navn, tekst, opprettet);
+  return { id, navn: p.navn, tekst, opprettet };
+}
+
+export type UvarsledeSvar = {
+  arrangement: ArrangementMedAntall;
+  svar: (Svarmelding & { telefon: string | null })[];
+};
+
+/** Svar den ansvarlige ennå ikke har fått på e-post, samlet per arrangement. */
+export async function hentUvarsledeSvar(): Promise<UvarsledeSvar[]> {
+  if (!harDatabase()) return [];
+  const rader = hentDb()
+    .prepare(
+      `select s.id, s.arrangement_id, s.navn, s.tekst, s.opprettet, p.telefon
+         from svar s
+         left join pameldinger p on p.id = s.pamelding_id
+        where s.varslet is null
+        order by s.opprettet`,
+    )
+    .all() as (Svarmelding & { arrangement_id: string; telefon: string | null })[];
+
+  const perArrangement = new Map<string, UvarsledeSvar["svar"]>();
+  for (const { arrangement_id, ...s } of rader) {
+    perArrangement.set(arrangement_id, [...(perArrangement.get(arrangement_id) ?? []), s]);
+  }
+
+  const ut: UvarsledeSvar[] = [];
+  for (const [arrangementId, svar] of perArrangement) {
+    const arrangement = await hentArrangementMedId(arrangementId);
+    if (arrangement) ut.push({ arrangement, svar });
+  }
+  return ut;
+}
+
+export async function merkSvarVarslet(ider: string[]) {
+  if (!harDatabase() || ider.length === 0) return;
+  const db = hentDb();
+  const na = new Date().toISOString();
+  const merk = db.prepare(`update svar set varslet = ? where id = ?`);
+  db.transaction(() => {
+    for (const id of ider) merk.run(na, id);
+  })();
+}
+
+/**
+ * Sletter beskjeder og svar på arrangementer som var for mer enn 30 dager
+ * siden. Kjøres av timesjobben.
+ */
+export async function slettGamleBeskjeder(): Promise<number> {
+  if (!harDatabase()) return 0;
+  const grense = new Date(Date.now() - BESKJED_DAGER * 86400_000).toISOString();
+  const db = hentDb();
+  return db.transaction(() => {
+    const utlopte = `select id from arrangementer where coalesce(slutter, starter) < ?`;
+    const a = db.prepare(`delete from beskjeder where arrangement_id in (${utlopte})`).run(grense);
+    const b = db.prepare(`delete from svar where arrangement_id in (${utlopte})`).run(grense);
+    return a.changes + b.changes;
+  })();
+}

@@ -1,4 +1,11 @@
-import { hentArrangement, hentFrivillige, hentOppgaveValg, staarPaaLista } from "@/lib/data";
+import {
+  hentArrangement,
+  hentBeskjeder,
+  hentFrivillige,
+  hentMineSvar,
+  hentOppgaveValg,
+  staarPaaLista,
+} from "@/lib/data";
 import { apiSvar, forhandsvarsel } from "../../felles";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +25,10 @@ export const dynamic = "force-dynamic";
  * Den ligger bare på telefonen til den som har sagt ja, og er det nærmeste
  * en innlogging vi har i en app som med vilje ikke har kontoer. Den sendes
  * som header, ikke i adressen, så den ikke blir stående i tjenerlogger.
+ *
+ * Det samme gjelder beskjedene fra den ansvarlige: de følger bare med til
+ * dem som står på lista, sammen med det den som spør selv har svart.
+ * Andres svar sendes aldri ut — de er til den ansvarlige.
  */
 export async function GET(
   forespørsel: Request,
@@ -31,12 +42,18 @@ export async function GET(
     }
 
     const pameldingId = forespørsel.headers.get("x-pamelding-id") ?? "";
-    const medNumre = await staarPaaLista(arrangement.id, pameldingId);
+    const paaLista = await staarPaaLista(arrangement.id, pameldingId);
 
     return apiSvar({
       arrangement,
-      frivillige: await hentFrivillige(arrangement.id, { medNumre }),
+      frivillige: await hentFrivillige(arrangement.id, { medNumre: paaLista }),
       oppgaver: await hentOppgaveValg(arrangement.id),
+      ...(paaLista
+        ? {
+            beskjeder: await hentBeskjeder(arrangement.id),
+            mine_svar: await hentMineSvar(pameldingId),
+          }
+        : {}),
     });
   } catch (feil) {
     console.error("[api] Kunne ikke hente arrangement", feil);

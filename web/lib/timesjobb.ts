@@ -4,10 +4,11 @@ import {
   hentForfaltePaaminnelser,
   merkJobbKjort,
   merkPaaminnelseSendt,
+  slettGamleBeskjeder,
   slettGamleVarsler,
 } from "./data";
 import { varslePaaminnelse } from "./push";
-import { TIMESJOBB, varsleOmNyeOppgaver, varsleOmNyeTestere } from "./varsling";
+import { TIMESJOBB, varsleOmNyeOppgaver, varsleOmNyeSvar, varsleOmNyeTestere } from "./varsling";
 
 /**
  * Timesjobben: det som skal ut av seg selv.
@@ -17,8 +18,10 @@ import { TIMESJOBB, varsleOmNyeOppgaver, varsleOmNyeTestere } from "./varsling";
  *    da arrangementet ble publisert,
  *  - beskjed på e-post til den ansvarlige om hvem som har bedt om
  *    Android-appen siden sist,
- *  - opprydding i appens varslingssenter: varsler eldre enn 30 dager
- *    slettes.
+ *  - svar fra de frivillige til den ansvarlige, samlet i én e-post per
+ *    arrangement,
+ *  - opprydding: varsler eldre enn 30 dager slettes, og beskjeder og svar
+ *    30 dager etter arrangementet.
  *
  * Serveren kjører den selv hver time (se planleggTimesjobb under), og
  * GitHub Actions kaller /api/varsler/paaminnelser som sikkerhetsnett.
@@ -32,6 +35,7 @@ export type Timesjobbsvar = {
   paaminnelser: number;
   nyeOppgaver: number;
   nyeTestere: number;
+  nyeSvar: number;
 };
 
 // Kommer serveren og GitHub samtidig, får det andre kallet svaret fra det
@@ -52,6 +56,12 @@ export function kjorTimesjobb(): Promise<Timesjobbsvar> {
 async function gjennomfor(): Promise<Timesjobbsvar> {
   const nyeOppgaver = await varsleOmNyeOppgaver();
   const nyeTestere = await varsleOmNyeTestere();
+  let nyeSvar = 0;
+  try {
+    nyeSvar = await varsleOmNyeSvar();
+  } catch (feil) {
+    console.error("[timesjobb] Kunne ikke sende svar til de ansvarlige", feil);
+  }
 
   const forfalte = await hentForfaltePaaminnelser();
 
@@ -81,12 +91,17 @@ async function gjennomfor(): Promise<Timesjobbsvar> {
   } catch (feil) {
     console.error("[timesjobb] Kunne ikke slette gamle varsler", feil);
   }
+  try {
+    await slettGamleBeskjeder();
+  } catch (feil) {
+    console.error("[timesjobb] Kunne ikke slette gamle beskjeder", feil);
+  }
 
   // Kvitteringen settes også når det ikke var noe å sende. Poenget er å
   // vite at jobben går, ikke at den hadde noe å gjøre.
   await merkJobbKjort(TIMESJOBB);
 
-  return { sendt, paaminnelser: forfalte.length, nyeOppgaver, nyeTestere };
+  return { sendt, paaminnelser: forfalte.length, nyeOppgaver, nyeTestere, nyeSvar };
 }
 
 /* ── Planleggingen i serveren ────────────────────────────────────────── */

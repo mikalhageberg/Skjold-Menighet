@@ -4,9 +4,13 @@ import type { ArrangementMedAntall } from "@skjold/delt";
 /**
  * E-post via Brevo (transactional API v3).
  *
- * E-post går bare én vei nå: meldinger den ansvarlige skriver og sender
- * selv fra admin. Alt som går ut av seg selv — påminnelsen dagen før, nye
- * oppgaver, avbud — er push til appen, som er det de frivillige leser.
+ * E-post til de frivillige går bare når den ansvarlige selv sender en
+ * beskjed fra admin. Alt som går ut av seg selv til dem — påminnelsen dagen
+ * før, nye oppgaver, avbud — er push til appen, som er det de leser.
+ *
+ * Det eneste som går av seg selv på e-post, går til de ansvarlige: svar fra
+ * de frivillige, og hvem som har bedt om Android-appen. Begge samles opp av
+ * timesjobben, så det blir høyst én e-post i timen.
  *
  * Uten BREVO_API_KEY logges meldingene til konsollen i stedet for å sendes,
  * slik at resten av appen fungerer før nøkkelen er på plass.
@@ -248,6 +252,65 @@ export async function sendNyeTestere(
       <p style="margin:0;line-height:1.6;font-size:14px;color:#3E5B53">Last ned CSV-fila, last den opp i Play Console, og trykk «Lagt til alle foreløpige e-poster». Da får de lenken til appen.</p>
     `,
       "Du får denne fordi du står som ansvarlig for appen.",
+    ),
+  });
+}
+
+/**
+ * Svar de frivillige har skrevet til den ansvarlige i appen, samlet i én
+ * e-post per arrangement. Timesjobben sender den, så det blir høyst én
+ * e-post i timen uansett hvor mange som svarer.
+ *
+ * Svarene står i e-posten, ikke bare en lenke: den ansvarlige er ofte en
+ * frivillig uten innlogging i admin.
+ */
+export async function sendNyeSvar(
+  mottaker: Mottaker,
+  arrangement: ArrangementMedAntall,
+  svar: { navn: string; tekst: string; telefon: string | null }[],
+  adminLenke: string | null,
+) {
+  const emne =
+    svar.length === 1
+      ? `${svar[0].navn} har svart om ${arrangement.tittel.toLowerCase()}`
+      : `${svar.length} svar om ${arrangement.tittel.toLowerCase()}`;
+
+  const poster = svar
+    .map(
+      (s) => `
+      <div style="border-left:3px solid #8F6716;padding:4px 0 4px 14px;margin:0 0 18px">
+        <p style="margin:0 0 6px;font-family:Helvetica,Arial,sans-serif;font-size:14px;font-weight:600">${esc(
+          s.navn,
+        )}${
+          s.telefon
+            ? ` · <a href="tel:${esc(s.telefon.replace(/\s/g, ""))}" style="color:#8F6716">${esc(s.telefon)}</a>`
+            : ""
+        }</p>
+        <p style="margin:0;line-height:1.6">${esc(s.tekst).replace(/\n/g, "<br>")}</p>
+      </div>`,
+    )
+    .join("");
+
+  const knapp = adminLenke
+    ? `<p style="margin:0 0 14px">
+         <a href="${esc(adminLenke)}" style="display:inline-block;background:#16302A;color:#FAFBF8;text-decoration:none;padding:14px 24px;font-family:Helvetica,Arial,sans-serif;font-size:16px">Åpne arrangementet</a>
+       </p>`
+    : "";
+
+  return sendEpost({
+    til: mottaker,
+    emne,
+    html: ramme(
+      `
+      <p style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#3E5B53;margin:0 0 8px;font-family:Helvetica,Arial,sans-serif">${esc(
+        arrangement.tittel,
+      )}</p>
+      <h1 style="font-size:24px;margin:0 0 20px;font-weight:600">${esc(emne)}</h1>
+      ${poster}
+      ${knapp}
+      <p style="margin:0;line-height:1.6;font-size:14px;color:#3E5B53">Bare du ser disse svarene — de andre på lista gjør ikke det. Vil du svare alle, skriv en ny beskjed fra arrangementet i admin. Vil du svare én, ring eller ta det når dere møtes.</p>
+    `,
+      "Du får denne fordi du står som ansvarlig for arrangementet.",
     ),
   });
 }

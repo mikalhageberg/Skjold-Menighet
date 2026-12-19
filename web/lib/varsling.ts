@@ -5,10 +5,12 @@ import {
   hentPameldteISerie,
   hentSistKjort,
   hentUvarsledeArrangementer,
+  hentUvarsledeSvar,
   merkNyhetsvarselSendt,
+  merkSvarVarslet,
 } from "./data";
 import { hentUvarsledeTestere, merkAdminVarslet } from "./testere";
-import { sendNyeTestere } from "./brevo";
+import { harBrevo, sendNyeSvar, sendNyeTestere } from "./brevo";
 import { nettstedUrl } from "./lenker";
 import { varsleAvlysning, varsleNyOppgave } from "./push";
 
@@ -180,4 +182,40 @@ export async function varsleOmNyeTestere(): Promise<number> {
 
   await merkAdminVarslet(nye.map((t) => t.id));
   return nye.length;
+}
+
+/**
+ * Svar fra de frivillige til den ansvarlige, på e-post.
+ *
+ * Kjøres av timesjobben. Alt som har kommet inn på ett arrangement siden
+ * sist, går i én e-post til den ansvarlige — eller til VARSEL_EPOST når
+ * arrangementet ikke har noen ansvarlig med e-post. Uten noen adresse blir
+ * svarene liggende i admin, og sendes ikke.
+ *
+ * Som med testerne merkes de bare når e-posten faktisk gikk.
+ */
+export async function varsleOmNyeSvar(): Promise<number> {
+  if (!harBrevo()) return 0;
+  const ventende = await hentUvarsledeSvar();
+  let sendt = 0;
+
+  for (const { arrangement, svar } of ventende) {
+    const adresse = arrangement.ansvarlig_epost?.trim() || varselEpost();
+    if (!adresse) continue;
+
+    const base = nettstedUrl();
+    const resultat = await sendNyeSvar(
+      { email: adresse, name: arrangement.ansvarlig_epost ? (arrangement.ansvarlig_navn ?? undefined) : undefined },
+      arrangement,
+      svar,
+      base ? `${base}/admin/arrangement/${arrangement.id}#beskjeder` : null,
+    );
+    if (!resultat.sendt) {
+      console.error(`[varsel] Svar på «${arrangement.slug}» gikk ikke: ${resultat.grunn}`);
+      continue;
+    }
+    await merkSvarVarslet(svar.map((s) => s.id));
+    sendt += svar.length;
+  }
+  return sendt;
 }

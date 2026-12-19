@@ -1,5 +1,5 @@
 import "server-only";
-import type { Arrangement, Gruppe, Oppgave, Pamelding } from "@skjold/delt";
+import type { Arrangement, Beskjed, Gruppe, Oppgave, Pamelding, Svarmelding } from "@skjold/delt";
 
 /**
  * Demodata som brukes når databasen ikke er satt opp ennå, slik at
@@ -212,6 +212,8 @@ type Lager = {
   pameldinger: Pamelding[];
   oppgaver: DemoOppgave[];
   grupper: Gruppe[];
+  beskjeder: (Beskjed & { arrangement_id: string })[];
+  svar: (Svarmelding & { arrangement_id: string; pamelding_id: string })[];
 };
 
 const globalt = globalThis as unknown as { __skjoldDemo?: Lager };
@@ -224,6 +226,8 @@ export function demolager(): Lager {
       pameldinger: lagPameldinger(),
       oppgaver: lagOppgaver(),
       grupper: GRUPPER,
+      beskjeder: [],
+      svar: [],
     };
   }
   return globalt.__skjoldDemo;
