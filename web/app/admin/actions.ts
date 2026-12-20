@@ -553,7 +553,7 @@ export type VarselSvar = Svar & { nullstill?: boolean };
 
 /**
  * Et pushvarsel den ansvarlige skriver selv, til alle, til en eller flere
- * grupper, eller til dem som står på lista til ett arrangement.
+ * grupper, eller til alle påmeldte til ett arrangement.
  *
  * Telefoner som aldri har valgt grupper (en eldre app) regnes med i hver
  * gruppe — samme regel som for varslene som går av seg selv.
@@ -619,7 +619,7 @@ export async function sendVarselAction(_forrige: VarselSvar, data: FormData): Pr
       ok: false,
       melding:
         mottakere === "arrangement"
-          ? "Ingen av dem som står på lista meldte seg i appen med varsler på, så det er ingen å sende til."
+          ? "Ingen av de påmeldte har appen med varsler på, så det er ingen å sende til."
           : "Ingen telefoner følger det du valgte ennå, så det er ingen å sende til.",
     };
   }

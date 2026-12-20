@@ -76,8 +76,8 @@ export function VarselSkjema({
       ? "alle med appen"
       : mottakere === "arrangement"
         ? valgtArrangement
-          ? `dem som står på lista til «${valgtArrangement.tittel}»`
-          : "dem som står på lista til et arrangement"
+          ? `alle påmeldte til «${valgtArrangement.tittel}»`
+          : "alle påmeldte til et arrangement"
         : valgteGrupper.length === 0
           ? "gruppene du velger"
           : grupper
