@@ -5,8 +5,8 @@ import { apiSvar, forhandsvarsel } from "../felles";
 export const dynamic = "force-dynamic";
 
 /**
- * Varslingssenteret i appen: varslene denne telefonen har fått de siste
- * 30 dagene.
+ * Varslingssenteret i appen: varslene denne telefonen har fått og som ikke
+ * har gått ut ennå — se hentMottatteVarsler.
  *
  * POST og ikke GET, så push-koden står i kroppen og ikke i adressen — den
  * havner da ikke i loggene underveis. Den som har koden, kan bare se

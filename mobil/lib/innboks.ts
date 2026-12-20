@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { VARSEL_DAGER, type MottattVarsel } from "@skjold/delt";
+import { varseletUtloper, type MottattVarsel } from "@skjold/delt";
 import { hentMottatteVarsler } from "@/lib/api";
 import { hentPushToken } from "@/lib/varsler";
 
@@ -12,7 +12,9 @@ import { hentPushToken } from "@/lib/varsler";
  * Serveren husker hva den har sendt til hvilken push-kode, og det er derfra
  * lista kommer — telefonen får ikke kjørt noe når et varsel kommer mens
  * appen er lukket. Det siste vi hentet, ligger også her, så lista vises
- * uten nett. Alt eldre enn 30 dager tas bort, både her og på serveren.
+ * uten nett. Et varsel om et arrangement tas bort 30 dager etter at
+ * arrangementet var, andre 30 dager etter at de kom — både her og på
+ * serveren.
  *
  * Hva som er lest, vet bare telefonen: tidspunktet man sist åpnet
  * varslingssenteret. Alt som kom etter det, er nytt.
@@ -40,10 +42,15 @@ function sett(endring: Partial<Innboks>) {
   for (const l of lyttere) l(tilstand);
 }
 
-/** Bare det som er yngre enn 30 dager. */
+/**
+ * Bare det som ikke har gått ut. Serveren sier når hvert varsel går ut;
+ * mangler det (en eldre server), regnes 30 dager fra det ble sendt.
+ */
 function ferske(varsler: MottattVarsel[]) {
-  const grense = Date.now() - VARSEL_DAGER * 24 * 60 * 60 * 1000;
-  return varsler.filter((v) => new Date(v.sendt).getTime() >= grense);
+  const na = Date.now();
+  return varsler.filter(
+    (v) => new Date(v.utloper ?? varseletUtloper(v.sendt, null)).getTime() >= na,
+  );
 }
 
 async function lesLagret() {

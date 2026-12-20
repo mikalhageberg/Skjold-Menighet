@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { harDatabase, hentDb } from "./db";
 import { demolager } from "./demo";
-import { VARSEL_DAGER } from "@skjold/delt";
+import { VARSEL_DAGER, varseletUtloper } from "@skjold/delt";
 import type {
   Arrangement,
   ArrangementMedAntall,
@@ -1277,29 +1277,58 @@ export async function lagreSendtVarsel(
   })();
 }
 
-/** Varslene én telefon har fått de siste 30 dagene, nyeste først. */
+/**
+ * Varslene én telefon har, nyeste først.
+ *
+ * Et varsel om et arrangement blir med til 30 dager etter at arrangementet
+ * er ferdig; et varsel uten arrangement til 30 dager etter at det ble
+ * sendt. Er arrangementet slettet, vet vi ikke lenger når det var, og da
+ * gjelder regelen for varsler uten arrangement.
+ */
 export async function hentMottatteVarsler(token: string): Promise<MottattVarsel[]> {
   if (!harDatabase()) return [];
-  return hentDb()
+  const grense = varselgrense();
+  const rader = hentDb()
     .prepare(
-      `select v.id, v.tittel, v.tekst, v.type, v.slug, v.sendt
+      `select v.id, v.tittel, v.tekst, v.type, v.slug, v.sendt,
+              coalesce(a.slutter, a.starter) as arrangement_slutt
          from varsler v
          join varsel_mottakere m on m.varsel_id = v.id
-        where m.expo_token = ? and v.sendt >= ?
+         left join arrangementer a on a.slug = v.slug
+        where m.expo_token = ?
+          and case when a.id is null then v.sendt >= ?
+                   else coalesce(a.slutter, a.starter) >= ? end
         order by v.sendt desc
         limit 200`,
     )
-    .all(token, varselgrense()) as MottattVarsel[];
+    .all(token, grense, grense) as (MottattVarsel & { arrangement_slutt: string | null })[];
+  return rader.map(({ arrangement_slutt, ...v }) => ({
+    ...v,
+    utloper: varseletUtloper(v.sendt, arrangement_slutt),
+  }));
 }
 
 /**
- * Sletter varsler eldre enn 30 dager, med mottakerne. Kjøres av
- * timesjobben. Henteren over ser bort fra dem uansett, så et døgn der
- * jobben ikke gikk, viser aldri noe for gammelt.
+ * Sletter varslene som har gått ut, med mottakerne: varsler om et
+ * arrangement 30 dager etter at det var, andre 30 dager etter at de ble
+ * sendt. Kjøres av timesjobben. Henteren over ser bort fra dem uansett,
+ * så et døgn der jobben ikke gikk, viser aldri noe for gammelt.
  */
 export async function slettGamleVarsler(): Promise<number> {
   if (!harDatabase()) return 0;
-  return hentDb().prepare(`delete from varsler where sendt < ?`).run(varselgrense()).changes;
+  const grense = varselgrense();
+  return hentDb()
+    .prepare(
+      `delete from varsler
+        where id in (
+          select v.id
+            from varsler v
+            left join arrangementer a on a.slug = v.slug
+           where case when a.id is null then v.sendt < ?
+                      else coalesce(a.slutter, a.starter) < ? end
+        )`,
+    )
+    .run(grense, grense).changes;
 }
 
 

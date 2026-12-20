@@ -93,7 +93,28 @@ export type MottattVarsel = {
   /** Arrangementet varselet gjelder. Mangler når det ikke er noe å åpne. */
   slug: string | null;
   sendt: string;
+  /**
+   * Når varselet slettes: 30 dager etter arrangementet det gjelder, eller
+   * 30 dager etter at det ble sendt når det ikke hører til noe arrangement.
+   * Mangler fra en server som er eldre enn regelen — se `varseletUtloper`.
+   */
+  utloper?: string;
 };
+
+/**
+ * Når et varsel slettes. Varsler om et arrangement blir liggende til 30
+ * dager etter at arrangementet er ferdig, så påminnelsen og beskjedene om
+ * noe som er en måned unna ikke forsvinner før det har vært. Andre varsler
+ * slettes 30 dager etter at de ble sendt.
+ *
+ * `arrangementSlutt` er når arrangementet slutter (eller starter, om det
+ * ikke har noen slutt). null når varselet ikke hører til noe arrangement,
+ * eller arrangementet er slettet.
+ */
+export function varseletUtloper(sendt: string, arrangementSlutt: string | null): string {
+  const fra = new Date(arrangementSlutt ?? sendt).getTime();
+  return new Date(fra + VARSEL_DAGER * 24 * 60 * 60 * 1000).toISOString();
+}
 
 /**
  * Én oppgaveplass slik admin ser den. Trengs det to kakebakere, er det to

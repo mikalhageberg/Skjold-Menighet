@@ -125,7 +125,10 @@ noe når et varsel kommer mens appen er lukket, så det er serveren som husker:
 til i `varsel_mottakere`. Appen henter sine med `POST /api/offentlig/varsler`
 (koden i kroppen, ikke i adressen) og legger det siste den fikk på telefonen, så
 lista vises uten nett. Hva som er lest, vet bare telefonen. Timesjobben sletter
-varsler eldre enn 30 dager, og henteren ser bort fra dem uansett. Varsler sendt
+varsler om et arrangement 30 dager etter arrangementet (koblet på `slug`), og
+andre varsler 30 dager etter at de ble sendt. Er arrangementet slettet, gjelder
+regelen for varsler uten arrangement. Henteren ser bort fra utgåtte varsler
+uansett, og sender med `utloper` så appen rydder likt på telefonen. Varsler sendt
 før dette kom på plass, finnes ikke i lista.
 
 ### Hva det krever å melde seg
@@ -480,7 +483,8 @@ har en vakt som starter om mellom 20 og 28 timer, tar igjen «det trengs
 frivillige»-varsler som ikke kom av gårde da arrangementet ble publisert, og
 sender beskjed til `VARSEL_EPOST` om hvem som har bedt om Android-appen siden
 sist. Alle tre merkes som sendt, så ingenting går ut to ganger. Til slutt slettes
-varsler eldre enn 30 dager fra appens varslingssenter. Serveren kjører
+utgåtte varsler fra appens varslingssenter — 30 dager etter arrangementet, eller
+30 dager etter sending når varselet ikke gjelder noe arrangement. Serveren kjører
 den selv hver time, og GitHub Actions kaller ruta som sikkerhetsnett — se
 **Timesjobben** under utrullingen nedenfor. Hver vellykket kjøring skriver
 tidspunktet sitt, så admin kan si fra når den stopper.

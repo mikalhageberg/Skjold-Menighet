@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 };
 
 /** Datoen teksten sist ble endret. Oppdater den når innholdet endres. */
-const SIST_ENDRET = "19. desember 2026";
+const SIST_ENDRET = "20. desember 2026";
 
 /**
  * Personvernerklæringen. Både App Store og Google Play krever at den ligger
@@ -144,8 +144,9 @@ export default function Personvern() {
         <p>
           Varslene du har fått, samles under Varsler i appen. For å kunne vise dem der, tar vi
           vare på hvert varsel — tittel, tekst og når det ble sendt — sammen med koden til
-          telefonene det gikk til. Varsler eldre enn 30 dager slettes automatisk, både hos oss
-          og på telefonen.
+          telefonene det gikk til. Varsler om et arrangement slettes automatisk 30 dager etter
+          arrangementet, og andre varsler 30 dager etter at de ble sendt — både hos oss og på
+          telefonen.
         </p>
         <p>
           Du kan når som helst skru av varsler i innstillingene på telefonen, og fortsatt
@@ -233,8 +234,9 @@ export default function Personvern() {
           forsvinner lista over frivillige sammen med dem.
         </p>
         <p>
-          Varslene som vises under Varsler i appen, slettes automatisk når de er 30 dager
-          gamle.
+          Varslene som vises under Varsler i appen, slettes automatisk 30 dager etter
+          arrangementet de gjelder. Varsler som ikke gjelder et arrangement, slettes når de
+          er 30 dager gamle.
         </p>
         <p>
           Beskjeder fra den ansvarlige, og svarene på dem, slettes automatisk 30 dager etter

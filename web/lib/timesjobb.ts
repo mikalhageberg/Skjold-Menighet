@@ -20,8 +20,9 @@ import { TIMESJOBB, varsleOmNyeOppgaver, varsleOmNyeSvar, varsleOmNyeTestere } f
  *    Android-appen siden sist,
  *  - svar fra de frivillige til den ansvarlige, samlet i én e-post per
  *    arrangement,
- *  - opprydding: varsler eldre enn 30 dager slettes, og beskjeder og svar
- *    30 dager etter arrangementet.
+ *  - opprydding: varsler, beskjeder og svar om et arrangement slettes 30
+ *    dager etter arrangementet, og andre varsler 30 dager etter at de ble
+ *    sendt.
  *
  * Serveren kjører den selv hver time (se planleggTimesjobb under), og
  * GitHub Actions kaller /api/varsler/paaminnelser som sikkerhetsnett.

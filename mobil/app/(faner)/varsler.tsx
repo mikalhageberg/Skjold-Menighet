@@ -125,7 +125,8 @@ export default function Varsler() {
       )}
 
       <Tekst variant="liten" farget="svak" style={{ textAlign: "center" }}>
-        Varsler eldre enn {VARSEL_DAGER} dager slettes automatisk.
+        Varsler om et arrangement slettes {VARSEL_DAGER} dager etter arrangementet. Andre
+        varsler slettes etter {VARSEL_DAGER} dager.
       </Tekst>
     </ScrollView>
   );

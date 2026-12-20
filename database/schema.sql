@@ -231,7 +231,8 @@ create table if not exists utsendinger (
 -- telefonen var av, skal ikke være borte for godt.
 --
 -- Mottakeren er push-koden, ikke en person — det er det samme vi alt har.
--- Alt eldre enn 30 dager slettes av timesjobben.
+-- Timesjobben sletter varsler om et arrangement 30 dager etter at det var
+-- (slug peker på det), og andre varsler 30 dager etter at de ble sendt.
 
 create table if not exists varsler (
   id     text primary key,
