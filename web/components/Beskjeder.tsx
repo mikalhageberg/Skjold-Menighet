@@ -18,7 +18,7 @@ export type Hendelse =
 /**
  * Beskjeder til de påmeldte, og det de har svart, i én tidslinje.
  *
- * Beskjedene ser alle på lista i appen. Svarene ser bare den ansvarlige:
+ * Beskjedene ser alle påmeldte i appen. Svarene ser bare den ansvarlige:
  * de står her, og går på e-post til den ansvarlige én gang i timen.
  */
 export function Beskjeder({
@@ -50,7 +50,7 @@ export function Beskjeder({
             <li key={`${h.type}-${h.id}`} className={`samtale__post samtale__post--${h.type}`}>
               <p className="samtale__avsender">
                 {h.type === "beskjed"
-                  ? `${h.fra ?? "Den ansvarlige"} · til alle på lista`
+                  ? `${h.fra ?? "Den ansvarlige"} · til alle påmeldte`
                   : `${h.navn} · bare til den ansvarlige`}
               </p>
               <div className="samtale__boble">
@@ -76,7 +76,7 @@ export function Beskjeder({
       ) : (
         <p className="samtale__tom">
           {antallFrivillige === 0
-            ? "Ingen har meldt seg ennå. Så snart noen har gjort det, kan du skrive til alle på lista her."
+            ? "Ingen har meldt seg ennå. Så snart noen har gjort det, kan du skrive til alle påmeldte her."
             : `Ingen beskjeder ennå. Det du skriver her, står i appen hos alle som har meldt seg, under navnet ${
                 ansvarlig ? `«${ansvarlig}»` : "ditt"
               }. De kan svare deg, men ikke hverandre.`}
@@ -144,7 +144,7 @@ function Skrivefelt({
         if (
           tom ||
           !window.confirm(
-            "Sende beskjeden til alle på lista? Den kan slettes fra appen etterpå, men varselet kan ikke hentes tilbake.",
+            "Sende beskjeden til alle påmeldte? Den kan slettes fra appen etterpå, men varselet kan ikke hentes tilbake.",
           )
         )
           e.preventDefault();
@@ -160,7 +160,7 @@ function Skrivefelt({
 
       <div className="skriv__rad">
         <label htmlFor="beskjed-tekst" className="skjult">
-          Ny beskjed til alle på lista
+          Ny beskjed til alle påmeldte
         </label>
         <textarea
           ref={felt}
@@ -177,7 +177,7 @@ function Skrivefelt({
             }
           }}
           maxLength={MAKS_BESKJED}
-          placeholder="Skriv en beskjed til alle på lista …"
+          placeholder="Skriv en beskjed til alle påmeldte …"
         />
         <Send tom={tom} />
       </div>

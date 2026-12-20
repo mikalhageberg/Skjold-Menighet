@@ -413,7 +413,7 @@ Hvert arrangement har en beskjedtavle i appen, ikke en gruppechat. Den
 ansvarlige skriver fra arrangementet i admin («Beskjeder til de påmeldte»), og
 beskjeden
 
-- blir liggende på arrangementet i appen hos alle som står på lista,
+- blir liggende på arrangementet i appen hos alle påmeldte,
 - går ut som pushvarsel til telefonene deres,
 - kan i tillegg sendes på e-post til dem som har oppgitt adresse (de som
   meldte seg på nett har ingen app å se den i).

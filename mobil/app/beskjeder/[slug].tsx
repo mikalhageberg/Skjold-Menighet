@@ -40,7 +40,7 @@ type Melding =
  *
  * Den ansvarlige står til venstre, det man selv har skrevet til høyre —
  * slik alle meldingsapper gjør, så ingen trenger å lære noe nytt. Men det
- * er ingen gruppechat: det den ansvarlige skriver, går til alle på lista,
+ * er ingen gruppechat: det den ansvarlige skriver, går til alle påmeldte,
  * og det man skriver selv, ser bare den ansvarlige. Det står øverst, og
  * i feltet man skriver i.
  */
