@@ -18,8 +18,15 @@
  *
  * Derfor sjekker skriptet det først: det regner ut fingeravtrykket av
  * native-koden slik den er nå, og sammenligner med det siste
- * produksjonsbygget for hver plattform. Er de like, er alt siden bygget
- * ren JavaScript, og oppdateringen er trygg. Er de ulike, stopper det.
+ * produksjonsbygget av samme versjon for hver plattform. Er de like, er
+ * alt siden bygget ren JavaScript, og oppdateringen er trygg. Er de ulike,
+ * stopper det.
+ *
+ * En oppdatering når bare bygg med samme «version» som i app.json
+ * (runtimeVersion følger den). Har en plattform ennå ikke noe bygg av
+ * denne versjonen, er det ingen der som kan få oppdateringen. Da hoppes
+ * den over, og det sendes bare til de andre. Bygget som kommer senere,
+ * tar uansett med seg koden slik den er da.
  *
  * Det sender også med de samme miljøvariablene som produksjonsbygget
  * fikk i eas.json. «eas update» leser dem nemlig ikke selv — den tar det
@@ -62,29 +69,36 @@ function fingeravtrykk(plattform) {
   return JSON.parse(ut).hash;
 }
 
+const versjon = JSON.parse(readFileSync(resolve(MOBIL, "app.json"), "utf8")).expo.version;
+
+/** Det siste ferdige bygget av denne versjonen på kanalen, om det finnes. */
 function sisteBygg(plattform) {
   const ut = kjor("eas", [
     "build:list",
     "--platform", plattform,
     "--channel", profil.channel,
     "--status", "finished",
-    "--limit", "1",
+    "--limit", "30",
     "--json",
     "--non-interactive",
   ]);
-  return JSON.parse(ut)[0];
+  return JSON.parse(ut).find((b) => b.runtimeVersion === versjon);
 }
 
-console.log(`Sjekker at native-koden er den samme som i siste bygg på «${profil.channel}» …\n`);
+console.log(
+  `Sjekker at native-koden er den samme som i siste ${versjon}-bygg på «${profil.channel}» …\n`,
+);
 
 let trygt = true;
+const mottakere = [];
 for (const plattform of ["android", "ios"]) {
   const bygg = sisteBygg(plattform);
   const navn = plattform === "ios" ? "iOS    " : "Android";
   if (!bygg) {
-    console.log(`  ${navn}  ingen ferdige bygg på kanalen — hopper over`);
+    console.log(`  ${navn}  ingen ${versjon}-bygg ennå — ingen å sende til, hopper over`);
     continue;
   }
+  mottakere.push(plattform);
   const iBygget = bygg.fingerprint?.hash;
   const naa = fingeravtrykk(plattform);
   const hvilket = `bygg ${bygg.appBuildVersion} fra ${bygg.createdAt.slice(0, 10)}`;
@@ -98,6 +112,12 @@ for (const plattform of ["android", "ios"]) {
     console.log(`  ${navn}  samme som ${hvilket}`);
   }
 }
+
+if (trygt && mottakere.length === 0) {
+  console.error(`\nIngen bygg av ${versjon} ennå, så det er ingen å sende til.`);
+  process.exit(1);
+}
+const plattformer = mottakere.length === 2 ? "all" : mottakere[0];
 
 if (!trygt) {
   console.error(
@@ -114,11 +134,18 @@ if (bareSjekk) {
   process.exit(0);
 }
 
-console.log(`\nSender «${melding}» til kanalen «${profil.channel}» …\n`);
+const til = plattformer === "all" ? "iOS og Android" : plattformer === "ios" ? "iOS" : "Android";
+console.log(`\nSender «${melding}» til ${versjon} på ${til}, kanalen «${profil.channel}» …\n`);
 
 const resultat = spawnSync(
   "eas",
-  ["update", "--channel", profil.channel, "--message", melding, "--non-interactive"],
+  [
+    "update",
+    "--channel", profil.channel,
+    "--platform", plattformer,
+    "--message", melding,
+    "--non-interactive",
+  ],
   {
     cwd: MOBIL,
     stdio: "inherit",
