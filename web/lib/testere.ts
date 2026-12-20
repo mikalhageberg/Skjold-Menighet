@@ -11,8 +11,8 @@ import { harDatabase, hentDb } from "./db";
  *
  * En tester er «ventende» til den ansvarlige har lastet opp lista i Play
  * Console og trykt «Lagt til alle foreløpige e-poster» på /android. Da
- * settes lagt_til, lenken går ut på e-post, og lista er tom igjen for
- * neste runde.
+ * settes lagt_til og lenken går ut på e-post. CSV-fila har likevel med
+ * alle, siden en ny fil i Play Console erstatter den gamle.
  */
 
 export type Androidtester = {
@@ -50,7 +50,7 @@ export function ryddEpost(ra: string): string | null {
 /* ── Lesing ──────────────────────────────────────────────────────────── */
 
 export type Testeroversikt = {
-  /** Ikke lagt inn i Play Console ennå — dette er CSV-fila. */
+  /** Ikke lagt inn i Play Console ennå, og ikke fått lenken. */
   ventende: Androidtester[];
   /** Lagt inn og varslet. Nyeste først. */
   ferdige: Androidtester[];

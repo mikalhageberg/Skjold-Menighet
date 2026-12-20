@@ -10,16 +10,18 @@ import { hentTestere } from "@/lib/testere";
  * annet, som en «E-post»-kolonne øverst, blir lest som en adresse og
  * avvist. Ingen BOM heller, av samme grunn.
  *
- * Bare de som ennå ikke er lagt inn er med. Etter at den ansvarlige har
- * trykt «Lagt til alle foreløpige e-poster» er fila tom igjen.
+ * Alle er med, også de som er lagt inn før. Play Console tar bare imot én
+ * fil per liste, og en ny fil erstatter den gamle — en fil med bare de nye
+ * ville kastet ut alle som allerede har tilgang.
  */
 export async function GET() {
   if (!demomodus() && !(await auth())?.user) {
     return new NextResponse("Ikke tilgang", { status: 401 });
   }
 
-  const { ventende } = await hentTestere();
-  const csv = ventende.map((t) => t.epost).join("\r\n") + (ventende.length > 0 ? "\r\n" : "");
+  const { ventende, ferdige } = await hentTestere();
+  const alle = [...ferdige, ...ventende].sort((a, b) => a.opprettet.localeCompare(b.opprettet));
+  const csv = alle.map((t) => t.epost).join("\r\n") + (alle.length > 0 ? "\r\n" : "");
   const filnavn = `skjold-android-testere-${new Date().toISOString().slice(0, 10)}.csv`;
 
   return new NextResponse(csv, {

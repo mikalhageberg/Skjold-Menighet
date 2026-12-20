@@ -275,8 +275,8 @@ create table if not exists administratorer (
 -- lenken på /app, i den rekkefølgen de meldte seg.
 --
 -- lagt_til står tom helt til den ansvarlige har lastet opp lista i Play
--- Console og trykt «Lagt til alle foreløpige e-poster». De tomme er altså
--- nøyaktig det CSV-fila inneholder — den tømmer seg selv når de er lagt inn.
+-- Console og trykt «Lagt til alle foreløpige e-poster». CSV-fila har med
+-- alle radene, siden en ny fil i Play Console erstatter den gamle.
 
 create table if not exists android_testere (
   id            text primary key,
@@ -289,7 +289,7 @@ create table if not exists android_testere (
   admin_varslet text
 );
 
--- Brukes av CSV-fila og av utsendingen: finn dem som ennå ikke er lagt inn.
+-- Brukes av utsendingen: finn dem som ennå ikke er lagt inn.
 create index if not exists android_testere_ventende_idx
   on android_testere (opprettet)
   where lagt_til is null;

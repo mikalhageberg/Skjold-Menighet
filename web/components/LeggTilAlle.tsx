@@ -7,8 +7,8 @@ import { leggTilAlleAction, type Utsendingssvar } from "@/app/android/actions";
 const START: Utsendingssvar = { ok: true };
 
 /**
- * Knappen som avslutter runden: sender lenken til alle på lista og
- * nullstiller CSV-fila.
+ * Knappen som avslutter runden: sender lenken til de nye og merker dem
+ * som lagt inn.
  *
  * Spørsmålet i to trinn er der fordi e-post ikke kan trekkes tilbake, og
  * fordi knappen bare skal trykkes etter at fila faktisk er lastet opp i
@@ -39,8 +39,8 @@ export function LeggTilAlle({ antall }: { antall: number }) {
       ) : (
         <form action={send} className="bekreft">
           <p className="bekreft__sporsmal">
-            Har du lastet opp fila i Play Console? Da sendes lenken til appen til alle
-            de {antall} på lista, og lista nullstilles.
+            Har du lastet opp den nye fila i Play Console? Da sendes lenken til appen
+            til de {antall} nye, og de flyttes ned til «Allerede lagt inn».
           </p>
           <div className="bekreft__valg">
             <Bekreft antall={antall} />

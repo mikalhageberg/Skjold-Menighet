@@ -84,13 +84,17 @@ export default async function Androidtestere() {
         <section className="testere">
           <h2 className="merke">Slik gjør du det</h2>
           <ol className="framgang">
-            <li>Last ned CSV-fila her.</li>
             <li>
-              Last den opp i Play Console under <em>Testing → Closed testing → Testers</em>.
+              Last ned CSV-fila her. Den har med alle adressene — både de nye og de som
+              er lagt inn før.
             </li>
             <li>
-              Kom tilbake hit og trykk «Lagt til alle foreløpige e-poster». Da får alle
-              lenken til appen på e-post, og lista er tom og klar for neste runde.
+              Last den opp i Play Console under <em>Testing → Closed testing → Testers</em>,
+              i stedet for fila som lå der.
+            </li>
+            <li>
+              Kom tilbake hit og trykk «Lagt til alle foreløpige e-poster». Da får de nye
+              lenken til appen på e-post.
             </li>
           </ol>
 
@@ -102,23 +106,26 @@ export default async function Androidtestere() {
             </p>
           )}
 
+          {ventende.length + ferdige.length > 0 && (
+            <div className="adm__handlinger">
+              <a href="/api/android/csv" className="knapp knapp--stille knapp--liten" download>
+                Last ned CSV-fila ({ventende.length + ferdige.length}{" "}
+                {ventende.length + ferdige.length === 1 ? "adresse" : "adresser"})
+              </a>
+            </div>
+          )}
+
           {ventende.length === 0 ? (
             <p className="felt__hjelp">
-              Ingen nye adresser akkurat nå. Det er ingenting å laste opp før noen melder
-              seg på <Link href="/app">nedlastingssiden</Link>.
+              Ingen nye adresser akkurat nå. Det er ingenting nytt å laste opp før noen
+              melder seg på <Link href="/app">nedlastingssiden</Link>.
             </p>
           ) : (
             <>
-              <div className="adm__handlinger">
-                <a href="/api/android/csv" className="knapp knapp--stille knapp--liten" download>
-                  Last ned CSV-fila
-                </a>
-              </div>
-
               <div className="rull">
                 <table className="tabell">
                   <caption className="tabell__tittel">
-                    Dette ligger i CSV-fila nå
+                    Nye siden sist
                   </caption>
                   <thead>
                     <tr>
@@ -153,7 +160,8 @@ export default async function Androidtestere() {
           <section className="adm__bolk">
             <h2 className="merke">Allerede lagt inn</h2>
             <p className="felt__hjelp">
-              Disse har fått lenken og trenger ikke lastes opp på nytt.
+              Disse har fått lenken. De er likevel med i CSV-fila, så de ikke mister
+              tilgangen når fila i Play Console byttes ut.
             </p>
             <div className="rull">
               <table className="tabell">

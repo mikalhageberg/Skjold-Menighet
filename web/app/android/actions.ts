@@ -12,8 +12,8 @@ export type Utsendingssvar = { ok: boolean; melding?: string };
  * «Lagt til alle foreløpige e-poster.»
  *
  * Trykkes etter at CSV-fila er lastet opp i Play Console. Da går lenken ut
- * til alle som står på lista, og de merkes som lagt inn — som er det samme
- * som at CSV-fila nullstilles, siden fila er nettopp de umerkede.
+ * til alle som er nye siden sist, og de merkes som lagt inn. CSV-fila
+ * beholder dem — den har alltid med alle.
  *
  * Én e-post per person, og hver merkes først når den faktisk gikk av
  * gårde. En adresse Brevo ikke fikk sendt til blir stående, så den kommer
@@ -80,6 +80,6 @@ export async function leggTilAlleAction(
     ok: true,
     melding: `Lenken er sendt til ${sendt.length} ${
       sendt.length === 1 ? "person" : "personer"
-    }. Lista er nullstilt og klar for nye.`,
+    }. Neste gang noen melder seg, laster du ned fila på nytt — den har med alle.`,
   };
 }

@@ -289,10 +289,13 @@ Runden gjøres fra **`/android`**, bak samme innlogging som resten av admin:
 
 1. Last ned CSV-fila. Den er én adresse per linje uten overskriftsrad, som er
    det Play Console vil ha — alt annet blir lest som en adresse og avvist.
-2. Last den opp i Play Console under *Testing → Closed testing → Testers*.
+   Fila har med **alle** adressene, også dem som er lagt inn før: Play Console
+   tar bare imot én fil per liste, og en ny fil erstatter den gamle.
+2. Last den opp i Play Console under *Testing → Closed testing → Testers*, i
+   stedet for fila som lå der.
 3. Trykk **«Lagt til alle foreløpige e-poster»**. Lenken går ut på e-post til
-   alle på lista, og de merkes som lagt inn — som er det samme som at fila
-   nullstilles, siden fila er nettopp de umerkede.
+   dem som er nye siden sist, og de merkes som lagt inn. De som allerede har
+   fått lenken, får den ikke på nytt.
 
 Du trenger ikke se innom sida for å oppdage at noen har meldt seg. Timesjobben
 sender én samlet beskjed til `VARSEL_EPOST` — «3 har bedt om Android-appen»,
@@ -305,8 +308,7 @@ fra om det.
 E-postene sendes én om gangen, ikke som én e-post med mange mottakere, og hver
 adresse merkes først når den faktisk gikk av gårde. En adresse Brevo ikke fikk
 sendt til blir stående på lista og kommer med neste gang knappen trykkes, i
-stedet for å bli glemt. Å laste opp den samme adressen to ganger i Play Console
-gjør ingen skade.
+stedet for å bli glemt.
 
 Adressene ligger i tabellen `android_testere` og brukes ikke til noe annet enn
 å gi tilgang til appen.
