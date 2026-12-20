@@ -1,15 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Dimensions,
-  Keyboard,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
   View,
-  type KeyboardEvent,
 } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -27,6 +23,7 @@ import { merkLest, minPameldingId } from "@/lib/lager";
 import { Tilbakeknapp } from "@/komponenter/Tilbakeknapp";
 import { Knapp, Notis, Tekst } from "@/design/Grunnelementer";
 import { farge, radius, rom, skrift, storrelse, TREFF } from "@/design/tema";
+import { dagnokkel, dagtekst, useTastaturLuft } from "@/design/samtale";
 
 /** Hvor ofte skjermen henter nytt mens den er åpen. */
 const OPPDATER_HVERT = 30_000;
@@ -349,49 +346,6 @@ function Boble({ melding, mottaker }: { melding: Melding; mottaker: string }) {
       </Tekst>
     </View>
   );
-}
-
-/* ── Tastaturet ──────────────────────────────────────────────────────── */
-
-const VIS = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
-const SKJUL = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
-
-/**
- * Hvor mye av skjermen tastaturet dekker, så skrivefeltet kan løftes over
- * det. Regnet ut fra hvor tastaturet begynner i forhold til bunnen av
- * vinduet, ikke fra hvor høyt det er: krymper Android vinduet selv, dekker
- * tastaturet ingenting av det vi tegner, og da skal det ikke løftes to ganger.
- */
-function useTastaturLuft() {
-  const [luft, settLuft] = useState(0);
-  useEffect(() => {
-    const vis = Keyboard.addListener(VIS, (e: KeyboardEvent) => {
-      const bunn = Dimensions.get("window").height;
-      settLuft(Math.max(0, bunn - e.endCoordinates.screenY));
-    });
-    const skjul = Keyboard.addListener(SKJUL, () => settLuft(0));
-    return () => {
-      vis.remove();
-      skjul.remove();
-    };
-  }, []);
-  return luft;
-}
-
-/* ── Datoer ──────────────────────────────────────────────────────────── */
-
-function dagnokkel(iso: string) {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-}
-
-function dagtekst(iso: string) {
-  const d = new Date(iso);
-  const idag = new Date();
-  const igar = new Date(Date.now() - 86400_000);
-  if (dagnokkel(iso) === dagnokkel(idag.toISOString())) return "I dag";
-  if (dagnokkel(iso) === dagnokkel(igar.toISOString())) return "I går";
-  return `${ukedag(d)} ${dato(d)}`;
 }
 
 const stil = StyleSheet.create({

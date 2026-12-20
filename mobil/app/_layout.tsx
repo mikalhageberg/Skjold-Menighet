@@ -111,6 +111,8 @@ export default function Rot() {
         <Stack.Screen name="adm/logg-inn" options={{ title: "For administratorer" }} />
         <Stack.Screen name="adm/[id]" options={{ title: "Arrangement" }} />
         <Stack.Screen name="adm/varsel" options={{ title: "Send varsel" }} />
+        {/* Samtalen har sin egen topplinje, som beskjedene til de frivillige. */}
+        <Stack.Screen name="adm/samtale/[id]" options={{ headerShown: false }} />
       </Stack>
       {!harProfil && <Redirect href="/velkommen" />}
     </>
