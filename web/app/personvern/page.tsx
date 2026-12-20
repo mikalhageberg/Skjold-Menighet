@@ -134,7 +134,7 @@ export default function Personvern() {
           <li>dagen før en vakt du selv har sagt ja til</li>
           <li>
             beskjeder de ansvarlige i menigheten sender selv — til alle, til gruppene du
-            følger, eller til dem som står på lista til noe du har sagt ja til
+            følger, eller til alle påmeldte til noe du har sagt ja til
           </li>
         </ul>
         <p>
