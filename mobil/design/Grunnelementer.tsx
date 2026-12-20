@@ -173,17 +173,20 @@ export function Avkryss({
   onEndre,
   tekst,
   hjelp,
+  rolle = "checkbox",
 }: {
   merket: boolean;
   onEndre: (verdi: boolean) => void;
   tekst: string;
   hjelp?: string;
+  /** «radio» når det er ett av flere valg — da sier skjermleseren det. */
+  rolle?: "checkbox" | "radio";
 }) {
   return (
     <Pressable
       onPress={() => onEndre(!merket)}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: merket }}
+      accessibilityRole={rolle}
+      accessibilityState={rolle === "radio" ? { selected: merket } : { checked: merket }}
       accessibilityLabel={tekst}
       style={stil.avkryss}
     >

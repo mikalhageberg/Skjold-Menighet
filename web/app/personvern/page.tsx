@@ -173,6 +173,13 @@ export default function Personvern() {
           synlig for de ansvarlige i menigheten.
         </p>
         <p>
+          <strong>Administratorene i menigheten</strong> ser alle påmeldingene med telefon og
+          e-post, slik at de kan nå deg. Det gjør de på nettsiden, og i appen når de har logget
+          inn med brukernavn og passord. Opplysningene hentes fra oss hver gang og lagres ikke
+          på telefonen deres. Logger en administrator ut, eller står innloggingen ubrukt i 60
+          dager, slutter den å virke.
+        </p>
+        <p>
           Vi selger ingenting videre, viser ingen reklame, og har verken sporing eller
           analyseverktøy i appen eller på nettsidene.
         </p>

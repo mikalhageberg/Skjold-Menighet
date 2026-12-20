@@ -213,3 +213,22 @@ export type PameldingSvar =
     };
 
 export type AvmeldingSvar = { ok: true } | { ok: false; feil: string };
+
+/* ── Admin i appen ───────────────────────────────────────────────────── */
+
+/** Et svar fra en frivillig, slik admin ser det: med nummeret, om hun har gitt det. */
+export type AdminSvarmelding = Svarmelding & { telefon: string | null };
+
+/** Alt admin i appen ser om ett arrangement. */
+export type AdminArrangement = {
+  arrangement: ArrangementMedAntall;
+  /** De påmeldte, med kontaktopplysninger og oppgavene de har tatt. */
+  pameldte: PameldingMedOppgaver[];
+  beskjeder: Beskjed[];
+  svar: AdminSvarmelding[];
+  /** Hvor mange av de påmeldte som har appen med varsler på. */
+  telefoner: number;
+};
+
+/** Hvor mange dager bakover admin i appen viser arrangementer. */
+export const ADMIN_DAGER_BAKOVER = 7;

@@ -5,6 +5,7 @@ import { farge, MAKS_TITTELSKALA, skrift, storrelse } from "@/design/tema";
 import { Tekst } from "@/design/Grunnelementer";
 import { useTekstskala } from "@/design/tekstskala";
 import { useInnboks } from "@/lib/innboks";
+import { useAdmin } from "@/lib/admin";
 
 /** Høyden fanelinja trenger til ikon og etikett, uten systemlinja. */
 const FANEHOYDE = 72;
@@ -15,7 +16,8 @@ const ETIKETTLINJE = 17;
 /**
  * Tre faner: det som trenger folk, det du har sagt ja til, og varslene du
  * har fått. Ikonene er enkle former i stedet for et ikonbibliotek — en
- * ring (kirkeårets knute), en hake og en bjelle.
+ * ring (kirkeårets knute), en hake og en bjelle. Er telefonen logget inn
+ * som admin, kommer en fjerde: Admin, med tre streker som en liste.
  */
 export default function Faner() {
   // Android tegner kant-til-kant, så navigasjonslinja nederst ligger oppå
@@ -36,6 +38,9 @@ export default function Faner() {
 
   // Telleren på varselfanen: det som har kommet siden man sist så etter.
   const { uleste } = useInnboks();
+
+  // Admin-fanen finnes bare på telefoner som er logget inn som admin.
+  const { innlogget: erAdmin } = useAdmin();
 
   return (
     <Tabs
@@ -96,6 +101,16 @@ export default function Faner() {
             uleste > 0 ? `Varsler, ${uleste} ${uleste === 1 ? "nytt" : "nye"}` : "Varsler",
         }}
       />
+      <Tabs.Screen
+        name="admin"
+        options={{
+          title: "Admin",
+          headerTitle: overskrift("Admin"),
+          tabBarIcon: ({ color }) => <Liste farge={color} />,
+          // null skjuler fanen helt for alle som ikke er logget inn.
+          href: erAdmin ? undefined : null,
+        }}
+      />
     </Tabs>
   );
 }
@@ -142,7 +157,20 @@ function Bjelle({ farge: f }: { farge: ColorValue }) {
   );
 }
 
+/** Admin: tre streker, som en liste over påmeldte. */
+function Liste({ farge: f }: { farge: ColorValue }) {
+  return (
+    <View style={stil.listefelt}>
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={[stil.strek, { backgroundColor: f }]} />
+      ))}
+    </View>
+  );
+}
+
 const stil = StyleSheet.create({
+  listefelt: { width: 24, height: 24, justifyContent: "center", gap: 4, paddingHorizontal: 2 },
+  strek: { height: 2.5, borderRadius: 1.5 },
   etikett: {
     fontFamily: skrift.tekstMedium,
     fontSize: storrelse.etikett + 1,

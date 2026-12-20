@@ -1,7 +1,7 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { verify } from "@node-rs/argon2";
-import { harDatabase, hentDb } from "@/lib/db";
+import { harDatabase } from "@/lib/db";
+import { sjekkPassord } from "@/lib/admininnlogging";
 
 /**
  * Innlogging for admin.
@@ -16,7 +16,9 @@ import { harDatabase, hentDb } from "@/lib/db";
  * fortsatt brukernavnet.
  *
  * Brukere legges til med `npm run ny-admin`; det finnes med vilje ingen
- * selvbetjent registrering.
+ * selvbetjent registrering. Appen logger inn mot de samme brukerne, men
+ * med en egen nøkkel i stedet for informasjonskapsel — se
+ * lib/admininnlogging.ts.
  */
 export const { handlers, signIn, signOut, auth } = NextAuth({
   // Reserven gjelder bare demomodus uten database, der ingen kan logge inn
@@ -33,40 +35,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     Credentials({
       credentials: { brukernavn: {}, passord: {} },
       async authorize(oppgitt) {
-        if (!harDatabase()) return null;
-
-        const brukernavn = String(oppgitt?.brukernavn ?? "").trim().toLowerCase();
-        const passord = String(oppgitt?.passord ?? "");
-        if (!brukernavn || !passord) return null;
-
-        const admin = hentDb()
-          .prepare(
-            `select id, brukernavn, navn, passord_hash
-               from administratorer
-              where lower(brukernavn) = ?
-              limit 1`,
-          )
-          .get(brukernavn) as
-          | { id: string; brukernavn: string; navn: string | null; passord_hash: string }
-          | undefined;
-        if (!admin) return null;
-
-        let riktig = false;
-        try {
-          riktig = await verify(admin.passord_hash, passord);
-        } catch {
-          return null;
-        }
-        if (!riktig) return null;
-
-        hentDb()
-          .prepare(`update administratorer set sist_innlogget = ? where id = ?`)
-          .run(new Date().toISOString(), admin.id);
-
+        const admin = await sjekkPassord(
+          String(oppgitt?.brukernavn ?? ""),
+          String(oppgitt?.passord ?? ""),
+        );
         // Auth.js har ingen plass til et brukernavn, og «email» ville vært
-        // et misvisende sted å legge det. Navnet er det eneste vi viser,
-        // så brukernavnet trer inn når personen ikke har oppgitt noe navn.
-        return { id: admin.id, name: admin.navn ?? admin.brukernavn };
+        // et misvisende sted å legge det. Navnet er det eneste vi viser.
+        return admin ? { id: admin.id, name: admin.navn } : null;
       },
     }),
   ],

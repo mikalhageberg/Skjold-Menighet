@@ -69,7 +69,8 @@
           "calendarPermission": "Appen legger arrangementer du melder deg på inn i kalenderen din."
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-secure-store"
     ],
     "extra": {
       "apiBase": "https://skjold.online",

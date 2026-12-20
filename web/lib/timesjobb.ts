@@ -8,6 +8,7 @@ import {
   slettGamleVarsler,
 } from "./data";
 import { varslePaaminnelse } from "./push";
+import { slettUtgaatteNokler } from "./admininnlogging";
 import { TIMESJOBB, varsleOmNyeOppgaver, varsleOmNyeSvar, varsleOmNyeTestere } from "./varsling";
 
 /**
@@ -22,7 +23,8 @@ import { TIMESJOBB, varsleOmNyeOppgaver, varsleOmNyeSvar, varsleOmNyeTestere } f
  *    arrangement,
  *  - opprydding: varsler, beskjeder og svar om et arrangement slettes 30
  *    dager etter arrangementet, og andre varsler 30 dager etter at de ble
- *    sendt.
+ *    sendt,
+ *  - innlogginger fra appen som har stått ubrukt i 60 dager, slettes.
  *
  * Serveren kjører den selv hver time (se planleggTimesjobb under), og
  * GitHub Actions kaller /api/varsler/paaminnelser som sikkerhetsnett.
@@ -96,6 +98,11 @@ async function gjennomfor(): Promise<Timesjobbsvar> {
     await slettGamleBeskjeder();
   } catch (feil) {
     console.error("[timesjobb] Kunne ikke slette gamle beskjeder", feil);
+  }
+  try {
+    slettUtgaatteNokler();
+  } catch (feil) {
+    console.error("[timesjobb] Kunne ikke slette utgåtte innlogginger fra appen", feil);
   }
 
   // Kvitteringen settes også når det ikke var noe å sende. Poenget er å

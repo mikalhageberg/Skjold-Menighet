@@ -270,6 +270,21 @@ create table if not exists administratorer (
   sist_innlogget text
 );
 
+-- Innlogginger fra appen. Nettsiden har økten i en signert
+-- informasjonskapsel og trenger ingen tabell; appen får en nøkkel som
+-- ligger kryptert på telefonen. Her lagres bare en sha256-hash av den.
+-- En nøkkel som står ubrukt i 60 dager, går ut og slettes av timesjobben.
+-- Logger man ut i appen, slettes raden med en gang.
+create table if not exists admin_okter (
+  id          text primary key,
+  admin_id    text not null references administratorer(id) on delete cascade,
+  nokkel_hash text not null unique,
+  -- Hva slags telefon, så en administrator kan kjenne igjen sine egne.
+  enhet       text,
+  opprettet   text not null,
+  sist_brukt  text not null
+);
+
 -- ── Android-testere ───────────────────────────────────────────────────
 -- Android-appen ligger i lukket test hos Google Play, og bare adresser som
 -- er lastet opp i Play Console slipper inn. Her ligger de som har bedt om

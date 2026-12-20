@@ -108,6 +108,9 @@ export default function Rot() {
         <Stack.Screen name="arrangement/[slug]" options={{ headerShown: false }} />
         <Stack.Screen name="meld-pa/[slug]" options={{ headerShown: false }} />
         <Stack.Screen name="beskjeder/[slug]" options={{ headerShown: false }} />
+        <Stack.Screen name="adm/logg-inn" options={{ title: "For administratorer" }} />
+        <Stack.Screen name="adm/[id]" options={{ title: "Arrangement" }} />
+        <Stack.Screen name="adm/varsel" options={{ title: "Send varsel" }} />
       </Stack>
       {!harProfil && <Redirect href="/velkommen" />}
     </>

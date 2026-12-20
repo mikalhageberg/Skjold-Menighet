@@ -269,6 +269,29 @@ lista til ett arrangement. Det står hvor mange telefoner det gjelder, og det sp
 én gang til før det sendes. Alt som er sendt, lagres i `utsendinger` og vises under
 skjemaet, med hvem som sendte det.
 
+### Admin i appen
+
+Administratorer kan logge inn i appen med det samme brukernavnet og passordet
+som på `/admin` (lenken står nederst under *Mine vakter*). Da får appen en fjerde
+fane, **Admin**, med arrangementene som kommer og den siste uka. Under hvert
+arrangement står alle påmeldte med telefon og e-post, med knapper for å ringe,
+sende SMS og e-post, og beskjedene og svarene. Derfra sendes beskjed til alle
+påmeldte, og fra fanen et varsel til alle eller til grupper — det samme som i
+admin på nettsiden, fra den samme koden (`web/lib/meldinger.ts`).
+
+Innloggingen gir en nøkkel som ligger i telefonens nøkkelring (`expo-secure-store`).
+Serveren lagrer bare en sha256-hash av den, i `admin_okter`. Rutene ligger under
+`/api/admin-app/` og krever `authorization: Bearer <nøkkel>`. En nøkkel som står
+ubrukt i 60 dager, går ut; logger man ut, slettes den med en gang. Svarer
+serveren 401, logger appen seg selv ut. Etter åtte feil passord på samme
+brukernavn stenges innloggingen fra appen i et kvarter. I demomodus er admin i
+appen åpen, som på nettsiden.
+
+`expo-secure-store` er native kode, så dette krever nye bygg gjennom butikkene —
+det kan ikke sendes over lufta. Apple vil ha en testbruker når appen sendes inn,
+siden den har innlogging: lag en egen med `npm run ny-admin` og legg den inn
+under *App Review Information*.
+
 Nettadressen til et arrangement lages av tittelen og settes én gang. Den står
 fast når tittelen endres senere, slik at lenker folk har delt fortsetter å virke.
 Heter to arrangementer det samme, får det andre et tall bak: `/kirkekaffe-2`.

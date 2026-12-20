@@ -7,6 +7,7 @@ import { hentGrupper, meldAv } from "@/lib/api";
 import { hentMineGrupper } from "@/lib/grupper";
 import { glem, hentMine, type MinPamelding } from "@/lib/lager";
 import { hentProfil, type Profil } from "@/lib/profil";
+import { useAdmin } from "@/lib/admin";
 import { Tekst } from "@/design/Grunnelementer";
 import { Personvernlenke } from "@/komponenter/Personvernlenke";
 import { farge, radius, rom, TREFF } from "@/design/tema";
@@ -20,6 +21,7 @@ import { farge, radius, rom, TREFF } from "@/design/tema";
  */
 export default function Mine() {
   const router = useRouter();
+  const admin = useAdmin();
   const [mine, settMine] = useState<MinPamelding[] | null>(null);
   const [profil, settProfil] = useState<Profil | null>(null);
   const [avmelder, settAvmelder] = useState<string | null>(null);
@@ -112,6 +114,21 @@ export default function Mine() {
     </Pressable>
   );
 
+  // Inngangen til admin. Liten og nederst: de fleste skal aldri hit.
+  const adminlenke =
+    admin.innlogget === false ? (
+      <Pressable
+        onPress={() => router.push("/adm/logg-inn")}
+        accessibilityRole="link"
+        accessibilityLabel="For administratorer: logg inn"
+        style={stil.adminlenke}
+      >
+        <Tekst variant="liten" farget="svak">
+          For administratorer: logg inn
+        </Tekst>
+      </Pressable>
+    ) : null;
+
   if (mine && mine.length === 0) {
     return (
       <ScrollView contentContainerStyle={stil.innhold}>
@@ -132,6 +149,7 @@ export default function Mine() {
             </Tekst>
           </Pressable>
         </View>
+        {adminlenke}
       </ScrollView>
     );
   }
@@ -216,6 +234,8 @@ export default function Mine() {
       ) : null}
 
       <Personvernlenke />
+
+      {adminlenke}
     </ScrollView>
   );
 }
@@ -254,6 +274,7 @@ const stil = StyleSheet.create({
     borderTopColor: farge.strekSvak,
     gap: 2,
   },
+  adminlenke: { alignSelf: "flex-start", minHeight: TREFF, justifyContent: "center" },
   avmeld: {
     marginTop: rom.s,
     alignSelf: "flex-start",
