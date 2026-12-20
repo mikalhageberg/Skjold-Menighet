@@ -1813,3 +1813,17 @@ select.felt__inn {
   padding-inline-end: 2.5rem;
   cursor: pointer;
 }
+
+/* Spørsmålet når adressen ikke er en Gmail-adresse. Messingkanten, ikke
+   rød: det er et spørsmål, ikke en feil. */
+.gmailsjekk {
+  display: grid;
+  gap: 1rem;
+  font-size: var(--t-brod);
+}
+
+.gmailsjekk__valg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
