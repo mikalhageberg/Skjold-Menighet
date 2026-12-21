@@ -125,8 +125,8 @@ export default function Personvern() {
         <p>
           Sier du ja til varsler, lagrer vi en kode som identifiserer akkurat den
           app-installasjonen, hvilken type telefon det er, og hvilke grupper du har valgt å
-          følge (for eksempel kirkekaffe eller seniortreff). Koden er ikke knyttet til navnet
-          ditt. Vi bruker den til dette, og ikke noe annet:
+          følge (for eksempel kirkekaffe eller seniortreff). Er du ikke administrator, er
+          koden ikke knyttet til navnet ditt. Vi bruker den til dette, og ikke noe annet:
         </p>
         <ul>
           <li>når det legges ut en ny oppgave som trenger folk, i en gruppe du følger</li>
@@ -137,6 +137,12 @@ export default function Personvern() {
             følger, eller til alle påmeldte til noe du har sagt ja til
           </li>
         </ul>
+        <p>
+          Den som er ansvarlig for et arrangement, får varsel når noen melder seg på, melder
+          avbud eller skriver til henne. Varselet sier hva som har skjedd, men ikke hvem det
+          gjelder. For at det skal nå fram, er koden til telefonen knyttet til brukeren så
+          lenge man er logget inn som administrator i appen. Det gjelder bare administratorer.
+        </p>
         <p>
           Hvilke grupper du følger, endrer du under Mine vakter. Velger du ingen, får du bare
           varsler om det du selv har sagt ja til.

@@ -107,6 +107,16 @@ som **aldri har valgt grupper** — typisk en med en eldre versjon av appen — 
 varsler fra alle grupper, så ingen blir stille over natta når dette rulles ut.
 Har man valgt, og valgt bort alt, får man bare påminnelsen om sine egne vakter.
 
+**Den ansvarlige** får i tillegg varsel om sine egne arrangementer: når noen melder
+seg på, melder avbud eller skriver til henne (`web/lib/ansvarligvarsel.ts`). Det
+går til telefonene der hun er logget inn som admin i appen — push-koden ligger på
+innloggingen i `admin_okter`, og forsvinner når hun logger ut. Et arrangement er
+ikke knyttet til en bruker, så den ansvarlige er administratoren med samme e-post
+som `ansvarlig_epost`, eller samme navn når adressen mangler. Er den ansvarlige
+ikke administrator, går det ikke noe varsel. Varslene har ikke med navn, for de går
+gjennom Expo. Det hun gjør selv, får hun ikke varsel om, og det går høyst 20 i timen
+per arrangement.
+
 I tillegg kan de ansvarlige sende egne varsler fra **varslingssenteret** i admin —
 se under.
 
@@ -475,7 +485,7 @@ meldingen og «ny beskjed» når noe er kommet siden man sist åpnet skjermen
 Admin viser den samme samtalen speilvendt.
 
 De frivillige kan svare den ansvarlige fra appen, men ikke hverandre. Svaret
-står i admin, og timesjobben sender alt som er kommet inn på ett arrangement i
+står i admin, den ansvarlige får et pushvarsel om det, og timesjobben sender alt som er kommet inn på ett arrangement i
 én e-post til `ansvarlig_epost` (eller `VARSEL_EPOST` når den mangler). Uten
 Brevo blir svarene bare liggende i admin.
 

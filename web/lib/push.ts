@@ -95,7 +95,7 @@ export async function sendVarsel({ til, tittel, tekst, data }: Varsel) {
   return { sendt, feilet };
 }
 
-/* ── De fire varslene ─────────────────────────────────────────────────── */
+/* ── Varslene ──────────────────────────────────────────────────── */
 
 type Oppgave = {
   slug: string;
@@ -183,6 +183,36 @@ export function varsleAvbud(
               mangler === 1 ? "frivillig" : "frivillige"
             }.`,
     data: { type: "avbud", slug: oppgave.slug },
+  });
+}
+
+export type AnsvarligHendelse = "pamelding" | "avbud" | "svar";
+
+const HENDELSER: Record<AnsvarligHendelse, string> = {
+  pamelding: "Ny påmelding",
+  avbud: "Avbud",
+  svar: "Ny melding",
+};
+
+/**
+ * Til den ansvarlige, om hennes eget arrangement. Uten navn på den det
+ * gjelder — se ansvarligvarsel.ts. Iden er med, så appen kan åpne
+ * arrangementet i admin.
+ */
+export function varsleAnsvarlig(
+  hendelse: AnsvarligHendelse,
+  oppgave: Oppgave & { id: string },
+  tokens: string[],
+  status: string,
+) {
+  return sendVarsel({
+    til: tokens,
+    tittel: `${HENDELSER[hendelse]}: ${oppgave.tittel}`,
+    tekst:
+      hendelse === "svar"
+        ? `En frivillig har skrevet til deg. Åpne appen for å lese og svare.`
+        : `${narMedDato(oppgave.starter)}. ${status}.`,
+    data: { type: `admin-${hendelse}`, slug: oppgave.slug, arrangement: oppgave.id },
   });
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
-import { Redirect, Stack, router } from "expo-router";
+import { Redirect, Stack, router, type Href } from "expo-router";
 import * as Notifications from "expo-notifications";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
@@ -16,7 +16,7 @@ import {
 } from "@expo-google-fonts/schibsted-grotesk";
 import { Apning } from "@/komponenter/Apning";
 import { farge, skrift, storrelse } from "@/design/tema";
-import { meldInnEnhet } from "@/lib/varsler";
+import { meldInnEnhet, varselrute } from "@/lib/varsler";
 import { oppdaterInnboks } from "@/lib/innboks";
 import { hentProfil } from "@/lib/profil";
 
@@ -64,14 +64,11 @@ export default function Rot() {
   // handlet om — ikke på forsiden, der man må lete seg fram igjen.
   useEffect(() => {
     const abonnement = Notifications.addNotificationResponseReceivedListener((svar) => {
-      const data = svar.notification.request.content.data;
-      const slug = data?.slug;
-      if (typeof slug === "string" && slug) {
-        // En beskjed fra den ansvarlige åpner beskjedene, ikke arrangementet.
-        router.push(
-          data?.type === "melding" ? `/beskjeder/${slug}` : `/arrangement/${slug}?fra=Varsel`,
-        );
-      }
+      varselrute(svar.notification.request.content.data ?? {}, "Varsel")
+        .then((rute) => {
+          if (rute) router.push(rute as Href);
+        })
+        .catch(() => {});
     });
     return () => abonnement.remove();
   }, []);

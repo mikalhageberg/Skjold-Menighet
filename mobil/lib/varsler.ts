@@ -4,6 +4,7 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { farge } from "@/design/tema";
 import { registrerEnhet } from "@/lib/api";
+import { erAdmin, meldInnAdmintelefon } from "@/lib/admin";
 import { hentMineGrupper } from "@/lib/grupper";
 
 /**
@@ -13,6 +14,8 @@ import { hentMineGrupper } from "@/lib/grupper";
  *  · noen har meldt avbud, og det er blitt en plass ledig
  *  · påminnelse dagen før en vakt du har sagt ja til
  *  · beskjeder den ansvarlige sender fra varslingssenteret
+ *  · til den ansvarlige selv, når hun er logget inn som admin: påmelding,
+ *    avbud og meldinger på arrangementene sine
  *
  * De to første går til alle som følger gruppa arrangementet hører til —
  * den som kan steppe inn er som regel ikke den som alt står på lista.
@@ -86,5 +89,22 @@ export async function meldInnEnhet({ spor = false }: { spor?: boolean } = {}) {
   const token = await hentPushToken({ spor });
   if (!token) return null;
   await registrerEnhet(token, await hentMineGrupper());
+  await meldInnAdmintelefon(token);
   return token;
+}
+
+/**
+ * Skjermen et varsel åpner. Varslene til den ansvarlige går til admin, så
+ * lenge telefonen fortsatt er logget inn der; ellers til arrangementet.
+ */
+export async function varselrute(
+  v: { type?: unknown; slug?: unknown; arrangement?: unknown },
+  fra: string,
+): Promise<string | null> {
+  const type = typeof v.type === "string" ? v.type : "";
+  if (type.startsWith("admin-") && typeof v.arrangement === "string" && (await erAdmin()))
+    return type === "admin-svar" ? `/adm/samtale/${v.arrangement}` : `/adm/${v.arrangement}`;
+  if (typeof v.slug !== "string" || !v.slug) return null;
+  // En beskjed fra den ansvarlige åpner beskjedene, ikke arrangementet.
+  return type === "melding" ? `/beskjeder/${v.slug}` : `/arrangement/${v.slug}?fra=${fra}`;
 }

@@ -158,6 +158,47 @@ export function slettAppNokkel(foresporsel: Request) {
   hentDb().prepare(`delete from admin_okter where nokkel_hash = ?`).run(hash(nokkel));
 }
 
+/* ── Telefonen til administratoren ───────────────────────────────────── */
+
+/**
+ * Knytter push-koden til innloggingen den kom med. En telefon hører til én
+ * innlogging om gangen: logger noen andre inn på den, flytter koden med.
+ */
+export function settOkttelefon(foresporsel: Request, expoToken: string) {
+  const nokkel = nokkelFra(foresporsel);
+  if (!nokkel || !harDatabase()) return;
+  const db = hentDb();
+  const nokkelHash = hash(nokkel);
+  db.transaction(() => {
+    db.prepare(`update admin_okter set expo_token = null where expo_token = ? and nokkel_hash != ?`)
+      .run(expoToken, nokkelHash);
+    db.prepare(`update admin_okter set expo_token = ? where nokkel_hash = ?`)
+      .run(expoToken, nokkelHash);
+  })();
+}
+
+export type Admintelefon = {
+  id: string;
+  brukernavn: string;
+  navn: string | null;
+  epost: string | null;
+  expo_token: string;
+};
+
+/** Telefonene som er logget inn som admin og har varsler på. */
+export function hentAdmintelefoner(): Admintelefon[] {
+  if (!harDatabase()) return [];
+  const grense = new Date(Date.now() - NOKKEL_DAGER * 86400_000).toISOString();
+  return hentDb()
+    .prepare(
+      `select a.id, a.brukernavn, a.navn, a.epost, o.expo_token
+         from admin_okter o
+         join administratorer a on a.id = o.admin_id
+        where o.expo_token is not null and o.sist_brukt >= ?`,
+    )
+    .all(grense) as Admintelefon[];
+}
+
 /** Rydder bort nøkler som har gått ut. Kjøres av timesjobben. */
 export function slettUtgaatteNokler(): number {
   if (!harDatabase()) return 0;

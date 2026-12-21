@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useRouter, type Href } from "expo-router";
 import { dato, klokka, ukedag, VARSEL_DAGER, type MottattVarsel } from "@skjold/delt";
 import { erUlest, merkAlleLest, oppdaterInnboks, useInnboks } from "@/lib/innboks";
-import { meldInnEnhet } from "@/lib/varsler";
+import { meldInnEnhet, varselrute } from "@/lib/varsler";
 import { Knapp, Notis, Tekst } from "@/design/Grunnelementer";
 import { farge, radius, rom } from "@/design/tema";
 
@@ -111,12 +111,13 @@ export default function Varsler() {
               ny={erUlest(v, lest)}
               onTrykk={
                 v.slug
-                    ? () =>
-                        router.push(
-                          v.type === "melding"
-                            ? `/beskjeder/${v.slug}`
-                            : `/arrangement/${v.slug}?fra=Varsler`,
-                        )
+                    ? async () => {
+                        const rute = await varselrute(
+                          { ...v, arrangement: v.arrangement_id },
+                          "Varsler",
+                        );
+                        if (rute) router.push(rute as Href);
+                      }
                     : undefined
               }
             />

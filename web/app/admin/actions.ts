@@ -227,11 +227,11 @@ export async function slettArrangementAction(data: FormData) {
  * at det er blitt en ledig plass.
  */
 export async function meldAvAction(data: FormData) {
-  await krevAdmin();
+  const admin = await krevAdmin();
   const id = String(data.get("pamelding_id") ?? "");
   const arrangementId = String(data.get("arrangement_id") ?? "");
   if (!id) return;
-  await meldAv(id);
+  await meldAv(id, { adminId: admin.id });
   revalidatePath(`/admin/arrangement/${arrangementId}`);
 }
 

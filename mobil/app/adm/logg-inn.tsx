@@ -6,6 +6,8 @@ import { Topplinje } from "@/komponenter/Tilbakeknapp";
 import { TastaturRulle } from "@/design/Tastatur";
 import { rom } from "@/design/tema";
 import { loggInn } from "@/lib/admin";
+import { oppdaterInnboks } from "@/lib/innboks";
+import { meldInnEnhet } from "@/lib/varsler";
 
 /**
  * Innlogging for administratorer, med det samme brukernavnet og passordet
@@ -33,6 +35,11 @@ export default function AdminInnlogging() {
       return;
     }
     settPassord("");
+    // Så den ansvarlige får varsel om sine egne arrangementer. Spør om lov
+    // hvis telefonen ikke alt har varsler på.
+    meldInnEnhet({ spor: true })
+      .then(oppdaterInnboks)
+      .catch(() => {});
     router.replace("/admin");
   }
 

@@ -896,6 +896,15 @@ export async function merkPaaminnelseSendt(pameldingIder: string[]) {
     .run(new Date().toISOString(), ...pameldingIder);
 }
 
+/** Push-koden til én telefon. */
+export async function hentTokenForEnhet(enhetId: string): Promise<string | null> {
+  if (!harDatabase()) return null;
+  const rad = hentDb().prepare(`select expo_token from enheter where id = ?`).get(enhetId) as
+    | { expo_token: string }
+    | undefined;
+  return rad?.expo_token ?? null;
+}
+
 /** Push-tokens til de frivillige på ett arrangement. */
 export async function hentTokensFor(arrangementId: string): Promise<string[]> {
   if (!harDatabase()) return [];
@@ -1378,6 +1387,7 @@ export async function hentMottatteVarsler(token: string): Promise<MottattVarsel[
   const rader = hentDb()
     .prepare(
       `select v.id, v.tittel, v.tekst, v.type, v.slug, v.sendt,
+              a.id as arrangement_id,
               coalesce(a.slutter, a.starter) as arrangement_slutt
          from varsler v
          join varsel_mottakere m on m.varsel_id = v.id

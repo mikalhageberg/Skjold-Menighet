@@ -105,6 +105,8 @@ export type MottattVarsel = {
   type: string | null;
   /** Arrangementet varselet gjelder. Mangler når det ikke er noe å åpne. */
   slug: string | null;
+  /** Iden til det samme arrangementet, så admin kan åpne det i admin. */
+  arrangement_id?: string | null;
   sendt: string;
   /**
    * Når varselet slettes: 30 dager etter arrangementet det gjelder, eller

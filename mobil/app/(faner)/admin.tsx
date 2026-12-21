@@ -19,6 +19,7 @@ import {
 import { Knapp, Notis, Tekst } from "@/design/Grunnelementer";
 import { farge, radius, rom, TREFF } from "@/design/tema";
 import { bekreft } from "@/design/bekreft";
+import { useInnboks } from "@/lib/innboks";
 import { hentAdminArrangementer, loggUt, useAdmin } from "@/lib/admin";
 
 /**
@@ -31,6 +32,7 @@ import { hentAdminArrangementer, loggUt, useAdmin } from "@/lib/admin";
 export default function Admin() {
   const router = useRouter();
   const { innlogget, navn } = useAdmin();
+  const { harVarsler } = useInnboks();
   const [arrangementer, settArrangementer] = useState<ArrangementMedAntall[] | null>(null);
   const [feil, settFeil] = useState<string | null>(null);
   const [oppdaterer, settOppdaterer] = useState(false);
@@ -101,6 +103,11 @@ export default function Admin() {
         </Tekst>
         <Tekst farget="myk">
           Trykk på et arrangement for å se alle påmeldte og sende beskjed til dem.
+        </Tekst>
+        <Tekst variant="liten" farget="myk">
+          {harVarsler === false
+            ? "Varsler er ikke skrudd på. Skru dem på under Varsler for å få beskjed når noen melder seg på, melder avbud eller skriver til deg."
+            : "Du får varsel når noen melder seg på, melder avbud eller skriver til deg, på arrangementene der du står som ansvarlig."}
         </Tekst>
       </View>
 

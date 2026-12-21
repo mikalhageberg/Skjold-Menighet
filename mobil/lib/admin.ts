@@ -46,7 +46,7 @@ export type Admintilstand = {
 
 let tilstand: Admintilstand = { innlogget: null, navn: null };
 let nokkel: string | null = null;
-let lest = false;
+let lesing: Promise<void> | null = null;
 const lyttere = new Set<(t: Admintilstand) => void>();
 
 function sett(ny: Admintilstand) {
@@ -54,9 +54,14 @@ function sett(ny: Admintilstand) {
   for (const l of lyttere) l(tilstand);
 }
 
-async function lesLagret() {
-  if (lest) return;
-  lest = true;
+// Deles av alle som spør samtidig ved oppstart, så ingen rekker å tro at
+// man er logget ut mens nøkkelen ennå leses.
+function lesLagret(): Promise<void> {
+  lesing ??= lesNokkel();
+  return lesing;
+}
+
+async function lesNokkel() {
   try {
     const [n, navn] = await Promise.all([lager.hent(NOKKEL), lager.hent(NAVN)]);
     nokkel = n;
@@ -152,6 +157,26 @@ export async function loggUt() {
     // av seg selv på serveren etter 60 dager uten bruk.
   }
   await glem();
+}
+
+/** Om telefonen er logget inn som admin, for kode utenfor en komponent. */
+export async function erAdmin(): Promise<boolean> {
+  await lesLagret();
+  return Boolean(nokkel);
+}
+
+/**
+ * Knytter push-koden til innloggingen, så den ansvarlige får varsel om sine
+ * egne arrangementer på denne telefonen. Gjør ingenting når man ikke er
+ * logget inn. Feiler stille; det prøves igjen neste gang appen åpnes.
+ */
+export async function meldInnAdmintelefon(token: string): Promise<void> {
+  if (!(await erAdmin())) return;
+  try {
+    await hent("/api/admin-app/telefon", { method: "POST", body: JSON.stringify({ token }) });
+  } catch {
+    // En eldre server, eller ikke noe nett.
+  }
 }
 
 /** Navn, e-post og telefon til den som er logget inn, til nye arrangementer. */

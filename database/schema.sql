@@ -250,7 +250,8 @@ create table if not exists varsler (
   id     text primary key,
   tittel text not null,
   tekst  text not null,
-  -- «paaminnelse», «ny-oppgave», «avbud», «melding» eller «avlyst».
+  -- «paaminnelse», «ny-oppgave», «avbud», «melding» eller «avlyst», og til
+  -- den ansvarlige: «admin-pamelding», «admin-avbud» eller «admin-svar».
   type   text,
   -- Arrangementet varselet gjelder, så et trykk kan åpne det.
   slug   text,
@@ -312,7 +313,11 @@ create table if not exists admin_okter (
   -- Hva slags telefon, så en administrator kan kjenne igjen sine egne.
   enhet       text,
   opprettet   text not null,
-  sist_brukt  text not null
+  sist_brukt  text not null,
+  -- Push-koden til telefonen, så den ansvarlige for et arrangement kan få
+  -- varsel når noen melder seg på, melder avbud eller skriver til henne.
+  -- Forsvinner med innloggingen.
+  expo_token  text
 );
 
 -- ── Android-testere ───────────────────────────────────────────────────

@@ -14,10 +14,12 @@ import {
   hentArrangementMedId,
   hentArrangement,
   hentPameldingMedId,
+  hentTokenForEnhet,
   lagreEnhet,
   OppgaveTattFeil,
   opprettPamelding,
 } from "./data";
+import { hentAnsvarligesTokens, siFraTilAnsvarlig } from "./ansvarligvarsel";
 import { gyldigToken, varsleAvbud } from "./push";
 
 const EPOST = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -113,9 +115,10 @@ export async function registrerPamelding(input: PameldingInn): Promise<Pamelding
     return { ok: false, feil: "Påmeldingen ble ikke lagret. Prøv igjen." };
   }
 
-  // Ingen beskjed går ut nå. Den som sier ja ser lista si med én gang, og
-  // de andre trenger ikke en melding hver gang noen melder seg — bare når
-  // det oppstår et hull.
+  // Bare den ansvarlige får beskjed. Den som sier ja ser lista si med én
+  // gang, og de andre trenger ikke en melding hver gang noen melder seg —
+  // bare når det oppstår et hull.
+  siFraTilAnsvarlig("pamelding", arrangement.id, { token: input.pushToken });
 
   revalidatePath("/");
   revalidatePath(`/arrangement/${arrangement.slug}`);
@@ -133,7 +136,11 @@ export async function registrerPamelding(input: PameldingInn): Promise<Pamelding
  * kan må ringe rundt for å finne en avløser, går det ut et varsel til alle
  * andre med appen om at det er blitt en ledig plass.
  */
-export async function meldAv(pameldingId: string): Promise<AvmeldingSvar> {
+export async function meldAv(
+  pameldingId: string,
+  /** Administratoren som strøk påmeldingen, når det ble gjort i admin. */
+  { adminId }: { adminId?: string } = {},
+): Promise<AvmeldingSvar> {
   const pamelding = await hentPameldingMedId(pameldingId);
   if (!pamelding) return { ok: false, feil: "Fant ikke påmeldingen." };
   if (pamelding.avmeldt) return { ok: true };
@@ -141,6 +148,9 @@ export async function meldAv(pameldingId: string): Promise<AvmeldingSvar> {
   // Tapte vi kappløpet mot en samtidig avmelding, har den andre alt varslet.
   const meldteAv = await avmeldPamelding(pameldingId);
   if (!meldteAv) return { ok: true };
+
+  const egenTelefon = pamelding.enhet_id ? await hentTokenForEnhet(pamelding.enhet_id) : null;
+  siFraTilAnsvarlig("avbud", pamelding.arrangement_id, { token: egenTelefon, adminId });
 
   // Hentes etter avmeldingen, så tallet i varselet er det som faktisk mangler.
   const arrangement = await hentArrangementMedId(pamelding.arrangement_id);
@@ -153,11 +163,14 @@ export async function meldAv(pameldingId: string): Promise<AvmeldingSvar> {
   ) {
     try {
       // Bare de som følger minst én av gruppene arrangementet hører til.
-      const tokens = await hentAlleTokens({
+      // Den ansvarlige har fått sitt eget varsel, og skal ikke ha to.
+      const ansvarlige = new Set(hentAnsvarligesTokens(arrangement));
+      const alle = await hentAlleTokens({
         unntattEnhetId: pamelding.enhet_id,
         unntattArrangementId: arrangement.id,
         grupper: arrangement.gruppe_ider.length > 0 ? arrangement.gruppe_ider : null,
       });
+      const tokens = alle.filter((t) => !ansvarlige.has(t));
       if (tokens.length > 0) {
         const status = pameldingsstatus(arrangement);
         await varsleAvbud(arrangement, tokens, {
