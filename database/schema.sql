@@ -15,7 +15,7 @@
 
 -- ── Grupper ───────────────────────────────────────────────────────────
 -- Arbeidsområdene i menigheten: kirkekaffe, seniortreff, forsangere osv.
--- Hvert arrangement hører til én gruppe, og hver telefon velger selv
+-- Et arrangement kan høre til flere grupper, og hver telefon velger selv
 -- hvilke grupper den vil høre fra. Selve gruppene legges inn av
 -- migreringen (migrer.mjs), så lista er den samme overalt.
 
@@ -62,9 +62,9 @@ create table if not exists arrangementer (
   -- Selve gjentakelsesregelen lagres ikke — hver forekomst er en helt vanlig,
   -- selvstendig rad etter at serien er opprettet, og kan endres for seg.
   serie_id          text,
-  -- Hvilken gruppe arrangementet hører til (se grupper under). Varselet om
-  -- en ny oppgave og om avbud går bare til telefonene som følger gruppa.
-  -- Null = ingen gruppe, og da går varslene til alle med appen.
+  -- Fra da et arrangement bare kunne ha én gruppe. Det er
+  -- arrangement_grupper under som gjelder; denne holder den første av dem,
+  -- så en eldre versjon av serveren fortsatt kan kjøre mot basen.
   gruppe_id         text references grupper(id) on delete set null,
   opprettet         text not null,
   endret            text not null
@@ -73,6 +73,15 @@ create table if not exists arrangementer (
 create index if not exists arrangementer_starter_idx
   on arrangementer (starter)
   where publisert = 1;
+
+-- Gruppene arrangementet hører til. Varselet om en ny oppgave og om avbud
+-- går bare til telefonene som følger minst én av dem. Ingen rader = ingen
+-- gruppe, og da går varslene til alle med appen.
+create table if not exists arrangement_grupper (
+  arrangement_id text not null references arrangementer(id) on delete cascade,
+  gruppe_id      text not null references grupper(id) on delete cascade,
+  primary key (arrangement_id, gruppe_id)
+);
 
 -- arrangementer_serie_idx opprettes i migrer.mjs, etter at serie_id-kolonnen
 -- er lagt til — en «create index» her ville feile på en database som ennå

@@ -126,6 +126,20 @@ try {
   });
   if (nyeGrupper > 0) console.log(`La inn ${nyeGrupper} grupper.`);
 
+  // Fra én gruppe per arrangement til flere. Trygt å kjøre om igjen: lagres
+  // et arrangement uten grupper, tømmes også gruppe_id, så ingenting som er
+  // tatt bort kommer tilbake.
+  const flyttet = db
+    .prepare(
+      `insert into arrangement_grupper (arrangement_id, gruppe_id)
+       select a.id, a.gruppe_id from arrangementer a
+        where a.gruppe_id is not null
+          and not exists (select 1 from arrangement_grupper ag where ag.arrangement_id = a.id)`,
+    )
+    .run();
+  if (flyttet.changes > 0)
+    console.log(`Flyttet gruppa på ${flyttet.changes} arrangementer til arrangement_grupper.`);
+
   // Arrangementer som fantes før varselet om nye oppgaver ble laget, skal
   // ikke utløse et varsel med det samme jobben neste gang kjører.
   const eldre = db
@@ -161,6 +175,7 @@ try {
     "jobbkjoringer",
     "grupper",
     "enhet_grupper",
+    "arrangement_grupper",
     "oppgaver",
     "utsendinger",
     "varsler",

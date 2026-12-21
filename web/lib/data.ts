@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { harDatabase, hentDb } from "./db";
 import { demolager } from "./demo";
-import { VARSEL_DAGER, varseletUtloper } from "@skjold/delt";
+import { enesteGruppe, VARSEL_DAGER, varseletUtloper } from "@skjold/delt";
 import type {
   Arrangement,
   ArrangementMedAntall,
@@ -23,7 +23,10 @@ export { harDatabase };
 // SQLite har ingen boolean-type — sant/usant kommer tilbake som 0/1,
 // og må gjøres om ved grensen mot resten av appen.
 
-type ArrangementRad = Omit<Arrangement, "krev_telefon" | "krev_epost" | "publisert"> & {
+type ArrangementRad = Omit<
+  Arrangement,
+  "krev_telefon" | "krev_epost" | "publisert" | "gruppe_ider"
+> & {
   krev_telefon: number;
   krev_epost: number;
   publisert: number;
@@ -35,7 +38,8 @@ type Tall = {
   antallFrivillige: number;
   oppgaverTotalt: number;
   oppgaverLedige: number;
-  gruppeNavn: string | null;
+  /** I samme rekkefølge som i lista over grupper. */
+  grupper: Gruppe[];
 };
 
 function fraArrangementRad(rad: ArrangementRad, tall: Tall): ArrangementMedAntall {
@@ -57,12 +61,21 @@ function fraArrangementRad(rad: ArrangementRad, tall: Tall): ArrangementMedAntal
     publisert: Boolean(rad.publisert),
     bilde_generert: rad.bilde_generert,
     serie_id: rad.serie_id,
-    gruppe_id: rad.gruppe_id ?? null,
+    ...gruppefelt(tall.grupper),
     opprettet: rad.opprettet,
     antall_frivillige: tall.antallFrivillige,
-    gruppe_navn: tall.gruppeNavn,
     oppgaver_totalt: tall.oppgaverTotalt,
     oppgaver_ledige: tall.oppgaverLedige,
+  };
+}
+
+/** Gruppene slik de står på et arrangement, også feltene til eldre apper. */
+function gruppefelt(grupper: Gruppe[]) {
+  const ider = grupper.map((g) => g.id);
+  return {
+    gruppe_ider: ider,
+    gruppe_id: enesteGruppe(ider),
+    gruppe_navn: grupper.map((g) => g.navn).join(", ") || null,
   };
 }
 
@@ -102,19 +115,35 @@ function tellPerArrangement(ider: string[]) {
 
 function medAntall(rader: ArrangementRad[]): ArrangementMedAntall[] {
   const { frivillige, oppgaver } = tellPerArrangement(rader.map((r) => r.id));
-  const gruppenavn = gruppenavnKart();
+  const grupper = grupperPerArrangement(rader.map((r) => r.id));
   return rader.map((r) =>
     fraArrangementRad(r, {
       antallFrivillige: frivillige.get(r.id) ?? 0,
       oppgaverTotalt: oppgaver.get(r.id)?.totalt ?? 0,
       oppgaverLedige: oppgaver.get(r.id)?.ledige ?? 0,
-      gruppeNavn: r.gruppe_id ? (gruppenavn.get(r.gruppe_id) ?? null) : null,
+      grupper: grupper.get(r.id) ?? [],
     }),
   );
 }
 
-function gruppenavnKart(): Map<string, string> {
-  return new Map((hentGrupperSync() ?? []).map((g) => [g.id, g.navn]));
+function grupperPerArrangement(ider: string[]): Map<string, Gruppe[]> {
+  const kart = new Map<string, Gruppe[]>();
+  if (ider.length === 0) return kart;
+  const rader = hentDb()
+    .prepare(
+      `select ag.arrangement_id, g.id, g.navn
+         from arrangement_grupper ag
+         join grupper g on g.id = ag.gruppe_id
+        where ag.arrangement_id in (${ider.map(() => "?").join(",")})
+        order by g.rekkefolge asc, g.navn asc`,
+    )
+    .all(...ider) as { arrangement_id: string; id: string; navn: string }[];
+  for (const r of rader)
+    kart.set(r.arrangement_id, [
+      ...(kart.get(r.arrangement_id) ?? []),
+      { id: r.id, navn: r.navn },
+    ]);
+  return kart;
 }
 
 /** Demoutgaven av medAntall: samme tall, regnet ut fra lageret i minnet. */
@@ -124,7 +153,7 @@ function demoMedAntall(a: Arrangement): ArrangementMedAntall {
   return {
     ...a,
     antall_frivillige: tellDemo(lager.pameldinger, a.id),
-    gruppe_navn: lager.grupper.find((g) => g.id === a.gruppe_id)?.navn ?? null,
+    ...gruppefelt(lager.grupper.filter((g) => a.gruppe_ider.includes(g.id))),
     oppgaver_totalt: oppgaver.length,
     oppgaver_ledige: oppgaver.filter((o) => !o.pamelding_id).length,
   };
@@ -564,7 +593,7 @@ export async function lagreArrangement(
     ansvarlig_navn: input.ansvarlig_navn,
     ansvarlig_epost: input.ansvarlig_epost,
     publisert: input.publisert ? 1 : 0,
-    gruppe_id: input.gruppe_id,
+    gruppe_id: input.gruppe_ider[0] ?? null,
   };
 
   // Bildet er tungt, og de aller fleste lagringer rører det ikke i det
@@ -576,48 +605,62 @@ export async function lagreArrangement(
         ? { bilde: null, bilde_type: null, bilde_generert: null }
         : { bilde: bildeEndring.data, bilde_type: bildeEndring.mimeType, bilde_generert: na };
 
-  if (id) {
-    db.prepare(
-      `update arrangementer set
-         slug = @slug, tittel = @tittel, ingress = @ingress, beskrivelse = @beskrivelse,
-         starter = @starter, slutter = @slutter, sted = @sted, trengs = @trengs,
-         pamelding_stenger = @pamelding_stenger,
-         krev_telefon = @krev_telefon, krev_epost = @krev_epost,
-         ansvarlig_navn = @ansvarlig_navn, ansvarlig_epost = @ansvarlig_epost,
-         publisert = @publisert, gruppe_id = @gruppe_id, endret = @endret
-       where id = @id`,
-    ).run({ ...verdier, endret: na, id });
+  const settGrupper = (arrangementId: string) => {
+    db.prepare(`delete from arrangement_grupper where arrangement_id = ?`).run(arrangementId);
+    const leggInn = db.prepare(
+      `insert into arrangement_grupper (arrangement_id, gruppe_id) values (?, ?)`,
+    );
+    for (const g of input.gruppe_ider) leggInn.run(arrangementId, g);
+  };
 
-    if (bildeFelt) {
+  // Samlet, så et arrangement aldri blir stående uten gruppene sine — da
+  // ville varselet gått til alle.
+  return db.transaction(() => {
+    if (id) {
       db.prepare(
-        `update arrangementer set bilde = @bilde, bilde_type = @bilde_type, bilde_generert = @bilde_generert
+        `update arrangementer set
+           slug = @slug, tittel = @tittel, ingress = @ingress, beskrivelse = @beskrivelse,
+           starter = @starter, slutter = @slutter, sted = @sted, trengs = @trengs,
+           pamelding_stenger = @pamelding_stenger,
+           krev_telefon = @krev_telefon, krev_epost = @krev_epost,
+           ansvarlig_navn = @ansvarlig_navn, ansvarlig_epost = @ansvarlig_epost,
+           publisert = @publisert, gruppe_id = @gruppe_id, endret = @endret
          where id = @id`,
-      ).run({ ...bildeFelt, id });
-    }
-    return id;
-  }
+      ).run({ ...verdier, endret: na, id });
 
-  const nyId = randomUUID();
-  db.prepare(
-    `insert into arrangementer
-       (id, slug, tittel, ingress, beskrivelse, starter, slutter, sted, trengs,
-        pamelding_stenger, krev_telefon, krev_epost,
-        ansvarlig_navn, ansvarlig_epost, publisert, gruppe_id,
-        bilde, bilde_type, bilde_generert, serie_id, opprettet, endret)
-     values
-       (@id, @slug, @tittel, @ingress, @beskrivelse, @starter, @slutter, @sted, @trengs,
-        @pamelding_stenger, @krev_telefon, @krev_epost,
-        @ansvarlig_navn, @ansvarlig_epost, @publisert, @gruppe_id,
-        @bilde, @bilde_type, @bilde_generert, @serie_id, @opprettet, @endret)`,
-  ).run({
-    ...verdier,
-    ...(bildeFelt ?? { bilde: null, bilde_type: null, bilde_generert: null }),
-    serie_id: serieId ?? null,
-    id: nyId,
-    opprettet: na,
-    endret: na,
-  });
-  return nyId;
+      if (bildeFelt) {
+        db.prepare(
+          `update arrangementer set bilde = @bilde, bilde_type = @bilde_type, bilde_generert = @bilde_generert
+           where id = @id`,
+        ).run({ ...bildeFelt, id });
+      }
+      settGrupper(id);
+      return id;
+    }
+
+    const nyId = randomUUID();
+    db.prepare(
+      `insert into arrangementer
+         (id, slug, tittel, ingress, beskrivelse, starter, slutter, sted, trengs,
+          pamelding_stenger, krev_telefon, krev_epost,
+          ansvarlig_navn, ansvarlig_epost, publisert, gruppe_id,
+          bilde, bilde_type, bilde_generert, serie_id, opprettet, endret)
+       values
+         (@id, @slug, @tittel, @ingress, @beskrivelse, @starter, @slutter, @sted, @trengs,
+          @pamelding_stenger, @krev_telefon, @krev_epost,
+          @ansvarlig_navn, @ansvarlig_epost, @publisert, @gruppe_id,
+          @bilde, @bilde_type, @bilde_generert, @serie_id, @opprettet, @endret)`,
+    ).run({
+      ...verdier,
+      ...(bildeFelt ?? { bilde: null, bilde_type: null, bilde_generert: null }),
+      serie_id: serieId ?? null,
+      id: nyId,
+      opprettet: na,
+      endret: na,
+    });
+    settGrupper(nyId);
+    return nyId;
+  })();
 }
 
 /** De andre forekomstene i samme serie, til navigering fra én forekomst. */

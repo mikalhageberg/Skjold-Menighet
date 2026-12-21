@@ -29,16 +29,23 @@ export type Arrangement = {
    */
   serie_id: string | null;
   /**
-   * Gruppa arrangementet hører til. Varselet om at det trengs folk, og om
-   * avbud, går bare til telefonene som følger den. null = alle får det.
+   * Gruppene arrangementet hører til. Varselet om at det trengs folk, og om
+   * avbud, går bare til telefonene som følger minst én av dem. Tom liste =
+   * alle får det.
    */
-  gruppe_id: string | null;
+  gruppe_ider: string[];
   opprettet: string;
 };
 
 export type ArrangementMedAntall = Arrangement & {
   antall_frivillige: number;
-  /** Navnet på gruppa, til visning. null når arrangementet ikke har noen. */
+  /**
+   * For eldre versjoner av appen, som bare kjenner til én gruppe. null også
+   * når det er flere: da viser de arrangementet for alle, i stedet for å
+   * skjule det for dem som følger en av de andre gruppene.
+   */
+  gruppe_id: string | null;
+  /** Navnene på gruppene, til visning. null når arrangementet ikke har noen. */
   gruppe_navn: string | null;
   /**
    * Hvor mange oppgaveplasser arrangementet har, og hvor mange som ennå
@@ -256,7 +263,7 @@ export type ArrangementSkjemaInn = {
   ansvarlig_navn: string;
   ansvarlig_epost: string;
   publisert: boolean;
-  gruppe_id: string;
+  gruppe_ider: string[];
   /** Bildet som data-URL. null fjerner det, og mangler feltet, står det urørt. */
   bilde?: string | null;
   /** Bare for nye arrangementer. */
@@ -264,6 +271,11 @@ export type ArrangementSkjemaInn = {
   /** Bare for nye arrangementer. `til` er «2026-12-24», og er med. */
   gjenta?: { hverUker: number; til: string } | null;
 };
+
+/** Den ene gruppa eldre versjoner av appen får se — se `gruppe_id` over. */
+export function enesteGruppe(gruppeIder: string[]): string | null {
+  return gruppeIder.length === 1 ? gruppeIder[0] : null;
+}
 
 /** Hvor mange plasser én oppgave kan ha. */
 export const MAKS_PLASSER = 50;

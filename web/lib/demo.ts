@@ -18,7 +18,7 @@ function lagArrangementer(): Arrangement[] {
   return [
     {
       id: "d1",
-      gruppe_id: "seniortreff",
+      gruppe_ider: ["seniortreff"],
       slug: "formiddagstreff-august",
       tittel: "Formiddagstreff",
       ingress: "Vi trenger folk til vaffelsteking, kaffe og opprydding.",
@@ -40,7 +40,7 @@ function lagArrangementer(): Arrangement[] {
     },
     {
       id: "d2",
-      gruppe_id: "kirkekaffe",
+      gruppe_ider: ["kirkekaffe"],
       slug: "kirkekaffe-sondag",
       tittel: "Kirkekaffe",
       ingress: "To til å dekke bord og rydde etter gudstjenesten.",
@@ -62,7 +62,7 @@ function lagArrangementer(): Arrangement[] {
     },
     {
       id: "d3",
-      gruppe_id: "familiedag",
+      gruppe_ider: ["familiedag"],
       slug: "familiemiddag-torsdag",
       tittel: "Familiemiddag",
       ingress: "Kjøkkenvakt: seks som lager, serverer og vasker opp.",
@@ -84,7 +84,7 @@ function lagArrangementer(): Arrangement[] {
     },
     {
       id: "d4",
-      gruppe_id: "babysang",
+      gruppe_ider: ["babysang"],
       slug: "babysang-host",
       tittel: "Babysang",
       ingress: "Én medhjelper til lunsjen, ti torsdager framover.",
@@ -106,7 +106,7 @@ function lagArrangementer(): Arrangement[] {
     },
     {
       id: "d5",
-      gruppe_id: "kirkeverter",
+      gruppe_ider: ["kirkeverter"],
       slug: "konsert-host",
       tittel: "Høstkonsert med Skjold kantori",
       ingress: "Dørvakter, billettbord og rigging av stoler.",
@@ -128,7 +128,7 @@ function lagArrangementer(): Arrangement[] {
     },
     {
       id: "d6",
-      gruppe_id: "apent-hus",
+      gruppe_ider: ["apent-hus"],
       slug: "julemesse",
       tittel: "Julemesse",
       ingress: "Boder, loddsalg, kaker og kjøkken — vi trenger mange.",
@@ -149,7 +149,7 @@ function lagArrangementer(): Arrangement[] {
     },
     {
       id: "d7",
-      gruppe_id: "kirkeverter",
+      gruppe_ider: ["kirkeverter"],
       slug: "lysmesse",
       tittel: "Lysmesse",
       ingress: "Grøtkokere og noen som tar imot i døra.",
@@ -171,7 +171,7 @@ function lagArrangementer(): Arrangement[] {
     },
     {
       id: "d8",
-      gruppe_id: "seniortreff",
+      gruppe_ider: ["seniortreff"],
       slug: "tur-til-haugesund",
       tittel: "Tur til Haugesund domkirke",
       ingress: "To turledere. Begge plassene er tatt.",

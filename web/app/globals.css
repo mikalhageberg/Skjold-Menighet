@@ -1403,6 +1403,11 @@ img {
   gap: 0.15rem;
 }
 
+/* Avkryssing rett under en ledetekst, ikke under en radioknapp. */
+.varsel__grupper--rett {
+  margin: 0.4rem 0 0;
+}
+
 .varsel__forhand {
   max-width: 24rem;
   padding: 0.9rem 1rem;

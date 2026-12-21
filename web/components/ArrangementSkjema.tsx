@@ -124,28 +124,30 @@ export function ArrangementSkjema({
       </section>
 
       <section className="bolk">
-        <h3 className="bolk__tittel">Gruppe</h3>
-        <div className="felt">
-          <label className="felt__etikett" htmlFor="gruppe_id">
-            Hvilken gruppe hører dette til?
-          </label>
-          <p className="felt__hjelp">
-            Varselet om at det trengs folk, og om avbud, går bare til dem som har valgt denne
-            gruppa i appen. Velger du ingen, går det til alle med appen.
+        <h3 className="bolk__tittel">Grupper</h3>
+        <div className="felt" role="group" aria-labelledby="grupper-etikett">
+          <p className="felt__etikett" id="grupper-etikett">
+            Hvilke grupper hører dette til?
           </p>
-          <select
-            id="gruppe_id"
-            name="gruppe_id"
-            className="felt__inn"
-            defaultValue={arrangement?.gruppe_id ?? ""}
-          >
-            <option value="">Ingen gruppe — varsle alle</option>
+          <p className="felt__hjelp">
+            Velg så mange du vil. Varselet om at det trengs folk, og om avbud, går bare til dem
+            som har valgt minst én av gruppene i appen. Velger du ingen, går det til alle med
+            appen.
+          </p>
+          <div className="varsel__grupper varsel__grupper--rett">
             {grupper.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.navn}
-              </option>
+              <label key={g.id} className="avkryss">
+                <input
+                  type="checkbox"
+                  className="avkryss__boks"
+                  name="gruppe_ider"
+                  value={g.id}
+                  defaultChecked={arrangement?.gruppe_ider.includes(g.id) ?? false}
+                />
+                <span className="avkryss__tekst">{g.navn}</span>
+              </label>
             ))}
-          </select>
+          </div>
         </div>
       </section>
 

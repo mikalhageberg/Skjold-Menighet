@@ -157,7 +157,9 @@ export default function Arrangementsside() {
             </Fakta>
           ) : null}
           {arrangement.gruppe_navn ? (
-            <Fakta navn="Gruppe">{arrangement.gruppe_navn}</Fakta>
+            <Fakta navn={arrangement.gruppe_ider.length > 1 ? "Grupper" : "Gruppe"}>
+              {arrangement.gruppe_navn}
+            </Fakta>
           ) : null}
           <Fakta navn="Frivillige">{frivilligtekst(arrangement)}</Fakta>
           {arrangement.ansvarlig_navn ? (

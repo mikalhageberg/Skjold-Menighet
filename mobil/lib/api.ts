@@ -102,6 +102,7 @@ export async function hentArrangement(
   return {
     arrangement: {
       ...svar.arrangement,
+      gruppe_ider: svar.arrangement.gruppe_ider ?? [],
       gruppe_navn: svar.arrangement.gruppe_navn ?? null,
       oppgaver_totalt: svar.arrangement.oppgaver_totalt ?? 0,
       oppgaver_ledige: svar.arrangement.oppgaver_ledige ?? 0,

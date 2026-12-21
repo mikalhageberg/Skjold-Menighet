@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import {
+  enesteGruppe,
   fraInputVerdi,
   gjentakelseDager,
   lagSlug,
@@ -36,11 +37,22 @@ export type LagreSvar =
   | { ok: true; id: string; antall: number }
   | { ok: false; melding: string };
 
-type Inn = Partial<ArrangementSkjemaInn>;
+/** Eldre versjoner av appen sender én `gruppe_id` i stedet for `gruppe_ider`. */
+type Inn = Partial<ArrangementSkjemaInn> & { gruppe_id?: unknown };
 
 const rens = (v: unknown) => String(v ?? "").trim();
 
-function lesArrangement(inn: Inn): Omit<ArrangementInput, "slug"> | string {
+function lesGrupper(inn: Inn, fraFor: string[]): string[] {
+  if (Array.isArray(inn.gruppe_ider))
+    return [...new Set(inn.gruppe_ider.map(rens).filter(Boolean))];
+  // En eldre app ser ikke at det er flere grupper. Har den ikke endret på
+  // den ene den fikk se, skal de som er der, bli stående.
+  const eneste = rens(inn.gruppe_id);
+  if (eneste === (enesteGruppe(fraFor) ?? "")) return fraFor;
+  return eneste ? [eneste] : [];
+}
+
+function lesArrangement(inn: Inn, gruppeneFraFor: string[]): Omit<ArrangementInput, "slug"> | string {
   const tekst = (v: unknown) => rens(v) || null;
   const tittel = rens(inn.tittel);
   if (!tittel) return "Arrangementet trenger et navn.";
@@ -68,7 +80,7 @@ function lesArrangement(inn: Inn): Omit<ArrangementInput, "slug"> | string {
     ansvarlig_navn: tekst(inn.ansvarlig_navn),
     ansvarlig_epost: tekst(inn.ansvarlig_epost),
     publisert: inn.publisert === true,
-    gruppe_id: tekst(inn.gruppe_id),
+    gruppe_ider: lesGrupper(inn, gruppeneFraFor),
   };
 }
 
@@ -133,7 +145,10 @@ function lesGjentakelse(inn: Inn): number[] | string | null {
 }
 
 export async function lagreArrangementSkjema(id: string | null, inn: Inn): Promise<LagreSvar> {
-  const felt = lesArrangement(inn);
+  const eksisterende = id ? await hentArrangementMedId(id) : null;
+  if (id && !eksisterende) return { ok: false, melding: "Fant ikke arrangementet." };
+
+  const felt = lesArrangement(inn, eksisterende?.gruppe_ider ?? []);
   if (typeof felt === "string") return { ok: false, melding: felt };
   const bilde = lesBildeEndring(inn.bilde);
 
@@ -153,9 +168,7 @@ export async function lagreArrangementSkjema(id: string | null, inn: Inn): Promi
   // tittelen endres senere, ellers ville lenker folk har delt slutte å virke.
   let slug = "";
   try {
-    if (id) {
-      const eksisterende = await hentArrangementMedId(id);
-      if (!eksisterende) return { ok: false, melding: "Fant ikke arrangementet." };
+    if (id && eksisterende) {
       slug = eksisterende.slug;
       await lagreArrangement(id, { ...felt, slug }, bilde);
     } else {

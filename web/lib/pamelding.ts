@@ -152,11 +152,11 @@ export async function meldAv(pameldingId: string): Promise<AvmeldingSvar> {
     (await reserverAvbudsvarsel(arrangement.id))
   ) {
     try {
-      // Bare de som følger gruppa arrangementet hører til.
+      // Bare de som følger minst én av gruppene arrangementet hører til.
       const tokens = await hentAlleTokens({
         unntattEnhetId: pamelding.enhet_id,
         unntattArrangementId: arrangement.id,
-        grupper: arrangement.gruppe_id ? [arrangement.gruppe_id] : null,
+        grupper: arrangement.gruppe_ider.length > 0 ? arrangement.gruppe_ider : null,
       });
       if (tokens.length > 0) {
         const status = pameldingsstatus(arrangement);

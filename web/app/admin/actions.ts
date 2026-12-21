@@ -83,7 +83,7 @@ function lesSkjema(data: FormData): ArrangementSkjemaInn | string {
     ansvarlig_navn: tekst("ansvarlig_navn"),
     ansvarlig_epost: tekst("ansvarlig_epost"),
     publisert: paa("publisert"),
-    gruppe_id: tekst("gruppe_id"),
+    gruppe_ider: data.getAll("gruppe_ider").map(String),
     bilde: paa("bilde_fjern") ? null : tekst("bilde_data") || undefined,
     oppgaver,
     gjenta: paa("gjenta")

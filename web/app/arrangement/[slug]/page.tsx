@@ -100,7 +100,9 @@ export default async function Arrangementsside({ params }: Props) {
             )}
             {a.gruppe_navn && (
               <li>
-                <span className="detalj__navn">Gruppe</span>
+                <span className="detalj__navn">
+                  {a.gruppe_ider.length > 1 ? "Grupper" : "Gruppe"}
+                </span>
                 <span>{a.gruppe_navn}</span>
               </li>
             )}

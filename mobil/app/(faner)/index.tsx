@@ -22,7 +22,7 @@ type Fane = "mine" | "alle";
 /**
  * Det som trenger folk, delt i to faner øverst.
  *
- * «Mine grupper» viser arrangementene som hører til gruppene man følger —
+ * «Mine grupper» viser arrangementene som hører til minst én gruppe man følger —
  * det man har sagt er noe for seg — og dem som ikke hører til noen gruppe.
  * De er for alle, og varselet om dem går også til alle. «Alle
  * arrangement» viser alt, også det fra gruppene man ikke følger.
@@ -79,7 +79,7 @@ export default function HvaSkjer() {
 
   const harValgtGrupper = mineGrupper !== null;
   const iMineGrupper = (a: ArrangementMedAntall) =>
-    a.gruppe_id === null || (mineGrupper ?? []).includes(a.gruppe_id);
+    a.gruppe_ider.length === 0 || a.gruppe_ider.some((g) => (mineGrupper ?? []).includes(g));
   const synlige =
     fane === "mine" ? (arrangementer ?? []).filter(iMineGrupper) : (arrangementer ?? []);
 

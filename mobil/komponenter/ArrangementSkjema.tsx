@@ -67,7 +67,7 @@ export function ArrangementSkjema({
     ansvarlig_navn: arrangement?.ansvarlig_navn ?? "",
     ansvarlig_epost: arrangement?.ansvarlig_epost ?? "",
     publisert: arrangement?.publisert ?? true,
-    gruppe_id: arrangement?.gruppe_id ?? "",
+    gruppe_ider: arrangement?.gruppe_ider ?? [],
   });
   const [starter, settStarter] = useState(() => delTid(arrangement?.starter));
   // Uten sluttid ligger startdatoen klar, så det holder å skrive klokkeslettet.
@@ -196,12 +196,16 @@ export function ArrangementSkjema({
     settFeil(null);
     // Første publisering sender et pushvarsel som ikke kan hentes tilbake.
     if (!inn.publisert || arrangement?.publisert) return void lagre(inn);
-    const gruppe = grupper?.find((g) => g.id === inn.gruppe_id)?.navn;
-    const mottakere = gruppe
-      ? `De som følger «${gruppe}» i appen,`
-      : inn.gruppe_id
-        ? "De som følger gruppa i appen,"
-        : "Alle med appen";
+    const antall = inn.gruppe_ider.length;
+    const navn = (grupper ?? [])
+      .filter((g) => inn.gruppe_ider.includes(g.id))
+      .map((g) => `«${g.navn}»`);
+    const mottakere =
+      antall === 0
+        ? "Alle med appen"
+        : navn.length === 0
+          ? "De som følger gruppene i appen,"
+          : `De som følger ${navn.length > 1 ? `${navn.slice(0, -1).join(", ")} eller ` : ""}${navn[navn.length - 1]} i appen,`;
     bekreft(
       gjenta && antallGanger > 1 ? `Publisere ${antallGanger} arrangementer?` : "Publisere?",
       `${mottakere} får et varsel om at det trengs frivillige. Varselet kan ikke hentes tilbake.`,
@@ -324,9 +328,10 @@ export function ArrangementSkjema({
           </Bolk>
         ) : null}
 
-        <Bolk tittel="Gruppe">
+        <Bolk tittel="Grupper">
           <Tekst variant="liten" farget="myk">
-            Varselet om at det trengs folk, går bare til dem som har valgt denne gruppa i appen.
+            Velg så mange du vil. Varselet om at det trengs folk, går bare til dem som har valgt
+            minst én av gruppene i appen. Velger du ingen, går det til alle med appen.
           </Tekst>
           {gruppefeil ? (
             <Notis tone="fare">
@@ -336,13 +341,21 @@ export function ArrangementSkjema({
           ) : !grupper ? (
             <ActivityIndicator color={farge.granMyk} />
           ) : (
-            <View accessibilityRole="radiogroup">
-              {[{ id: "", navn: "Ingen gruppe — varsle alle" }, ...grupper].map((g) => (
+            <View>
+              {grupper.map((g) => (
                 <Avkryss
                   key={g.id}
-                  rolle="radio"
-                  merket={felt.gruppe_id === g.id}
-                  onEndre={() => sett("gruppe_id", g.id)}
+                  merket={felt.gruppe_ider.includes(g.id)}
+                  // Alltid i samme rekkefølge, så av og på igjen ikke regnes
+                  // som en endring.
+                  onEndre={(pa) =>
+                    sett(
+                      "gruppe_ider",
+                      grupper
+                        .map((x) => x.id)
+                        .filter((x) => (x === g.id ? pa : felt.gruppe_ider.includes(x))),
+                    )
+                  }
                   tekst={g.navn}
                 />
               ))}

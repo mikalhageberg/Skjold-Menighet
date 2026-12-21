@@ -17,9 +17,9 @@ kjenner databasen, og ingen nøkler ligger i appen.
 
 Ordbruk: et **arrangement** er noe det trengs folk til, og en **påmelding** er én
 frivillig som har sagt ja til det. Et arrangement kan ha **oppgaver** — «Bake kake»,
-«Rydde» — som de frivillige velger mellom, og hører til én **gruppe** — kirkekaffe,
-seniortreff, forsangere — som bestemmer hvem som får varsel om det. Man melder bare
-på seg selv.
+«Rydde» — som de frivillige velger mellom, og høre til en eller flere **grupper** —
+kirkekaffe, seniortreff, forsangere — som bestemmer hvem som får varsel om det. Man
+melder bare på seg selv.
 
 ## Kom i gang
 
@@ -98,8 +98,8 @@ korte varsler, og ingen av dem er e-post:
 
 | Når | Hvem får det |
 | --- | --- |
-| Det er lagt ut noe nytt som trenger folk | Telefonene som følger gruppa arrangementet hører til. Én gang per arrangement — en hel serie deler ett varsel |
-| Noen har meldt avbud | De som følger gruppa, unntatt hun som meldte avbud og de som alt står på lista |
+| Det er lagt ut noe nytt som trenger folk | Telefonene som følger minst én av gruppene arrangementet hører til. Én gang per arrangement — en hel serie deler ett varsel |
+| Noen har meldt avbud | De som følger minst én av gruppene, unntatt hun som meldte avbud og de som alt står på lista |
 | Dagen før en vakt du har sagt ja til | Bare du |
 
 Har arrangementet ingen gruppe, går de to første til alle med appen. En telefon
@@ -254,8 +254,9 @@ opplysninger, nedlasting som Excel-fil, meldingsutsending og skjema for å
 opprette og redigere arrangementer. Arrangementer slettes fra lista
 under **Alle arrangementer** — man trenger ikke åpne dem først.
 
-**Grupper og oppgaver.** Hvert arrangement kan høre til én gruppe; den velges
-øverst i skjemaet. Gruppene ligger fast i databasen og legges inn av migreringen
+**Grupper og oppgaver.** Et arrangement kan høre til flere grupper; de krysses
+av øverst i skjemaet, og ligger i `arrangement_grupper`. Eldre versjoner av appen
+kjenner bare til én gruppe, og viser et arrangement med flere for alle. Gruppene ligger fast i databasen og legges inn av migreringen
 (`web/scripts/migrer.mjs`) — vil dere ha flere, legg dem til i lista der. Oppgaver
 legges inn i skjemaet når arrangementet opprettes (en serie får egne plasser hver
 gang), og styres etterpå på arrangementssiden i admin: **Én plass til** lager en
@@ -280,7 +281,7 @@ påmeldte, og fra fanen et varsel til alle eller til grupper — det samme som i
 admin på nettsiden, fra den samme koden (`web/lib/meldinger.ts`).
 
 **Nytt arrangement** åpner det samme skjemaet som på nettsiden: tider, sted,
-gruppe, gjentakelse, oppgaver, AI-bilde, ansvarlig og publisering. Et arrangement
+grupper, gjentakelse, oppgaver, AI-bilde, ansvarlig og publisering. Et arrangement
 som finnes, kan redigeres og en kladd publiseres derfra, men oppgavene på det
 endres på nettsiden. Nederst på arrangementet avlyses eller slettes det, eller
 hele serien det hører til. Nettsiden og appen
