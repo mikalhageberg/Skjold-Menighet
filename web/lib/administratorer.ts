@@ -61,6 +61,22 @@ export function hentInvitasjoner(): Invitasjon[] {
     .all() as Invitasjon[];
 }
 
+/**
+ * Tar fra en administrator tilgangen, på nettsiden og i appen: innloggingene
+ * fra appen går med i dragsuget, og økten på nettsiden slås opp hver gang.
+ * Arrangementene hun har laget, blir stående.
+ *
+ * Man kan ikke fjerne seg selv. Da er det alltid minst én superadmin igjen.
+ */
+export function fjernAdministrator(av: Innlogget, id: string): Svar {
+  if (!harDatabase()) return UTEN_DATABASE;
+  if (id === av.id) return { ok: false, melding: "Du kan ikke fjerne deg selv." };
+  const svar = hentDb().prepare(`delete from administratorer where id = ?`).run(id);
+  return svar.changes === 1
+    ? { ok: true }
+    : { ok: false, melding: "Administratoren er alt fjernet." };
+}
+
 /* ── Invitere ────────────────────────────────────────────────────────── */
 
 /** `lenke` er med bare når e-posten ikke gikk, så den kan sendes for hånd. */

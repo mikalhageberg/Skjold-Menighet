@@ -18,6 +18,7 @@ import {
   lagreArrangementSkjema,
 } from "@/lib/arrangementer";
 import {
+  fjernAdministrator,
   fullforInvitasjon,
   inviterAdmin,
   lagreAdminprofil,
@@ -87,6 +88,13 @@ export async function trekkInvitasjonAction(data: FormData) {
   await krevSuperadmin();
   trekkInvitasjon(String(data.get("id") ?? ""));
   revalidatePath("/admin/administratorer");
+}
+
+export async function fjernAdministratorAction(_forrige: Svar, data: FormData): Promise<Svar> {
+  const admin = await krevSuperadmin();
+  const svar = fjernAdministrator(admin, String(data.get("id") ?? ""));
+  revalidatePath("/admin/administratorer");
+  return svar;
 }
 
 /** Den inviterte lager brukeren sin. Nøkkelen fra e-posten er tilgangen. */

@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { demomodus } from "@/lib/auth";
+import { hentInnlogget } from "@/lib/auth";
 import { hentTestere } from "@/lib/testere";
 
 /**
@@ -15,7 +14,7 @@ import { hentTestere } from "@/lib/testere";
  * ville kastet ut alle som allerede har tilgang.
  */
 export async function GET() {
-  if (!demomodus() && !(await auth())?.user) {
+  if (!(await hentInnlogget())) {
     return new NextResponse("Ikke tilgang", { status: 401 });
   }
 

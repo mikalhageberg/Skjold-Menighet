@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { trekkInvitasjonAction } from "@/app/admin/actions";
+import { FjernAdministrator } from "@/components/FjernAdministrator";
 import { InviterAdmin, SendInvitasjonPaaNytt } from "@/components/InviterAdmin";
 import {
   hentAdministratorer,
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Administratorer" };
 
 /** Hvem som har tilgang til admin, og invitasjon av nye. Bare for superadmin. */
 export default async function Administratorer() {
-  await krevSuperadmin();
+  const meg = await krevSuperadmin();
   const administratorer = hentAdministratorer();
   const invitasjoner = hentInvitasjoner();
   const na = new Date().toISOString();
@@ -88,6 +89,9 @@ export default async function Administratorer() {
               <th scope="col">Brukernavn</th>
               <th scope="col">Telefon</th>
               <th scope="col">Sist innlogget</th>
+              <th scope="col">
+                <span className="skjult">Handlinger</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -105,6 +109,13 @@ export default async function Administratorer() {
                 <td>{a.brukernavn}</td>
                 <td>{a.telefon ?? "—"}</td>
                 <td>{a.sist_innlogget ? dato(new Date(a.sist_innlogget)) : "Aldri"}</td>
+                <td>
+                  {a.id === meg.id ? (
+                    <span className="stille">Deg</span>
+                  ) : (
+                    <FjernAdministrator id={a.id} navn={a.navn ?? a.brukernavn} />
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

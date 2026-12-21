@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { hentArrangementMedId, hentPameldinger } from "@/lib/data";
-import { demomodus } from "@/lib/auth";
-import { auth } from "@/auth";
+import { hentInnlogget } from "@/lib/auth";
 import { dato, klokka, lagSlug } from "@skjold/delt";
 
 /** Frivilliglista som Excel-fil — én rad per frivillig, klar for utskrift eller regneark. */
@@ -10,7 +9,7 @@ export async function GET(
   _forespørsel: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!demomodus() && !(await auth())?.user) {
+  if (!(await hentInnlogget())) {
     return new NextResponse("Ikke tilgang", { status: 401 });
   }
 

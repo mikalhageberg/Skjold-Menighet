@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { auth } from "@/auth";
-import { demomodus, erSuperadmin } from "@/lib/auth";
+import { demomodus, erSuperadmin, hentInnlogget } from "@/lib/auth";
 import { loggUt } from "@/app/admin/actions";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const kanInvitere = demomodus() || erSuperadmin((await auth())?.user?.id ?? "");
+  const kanInvitere = erSuperadmin((await hentInnlogget())?.id ?? "");
   return (
     <div className="side">
       {demomodus() && (

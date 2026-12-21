@@ -26,14 +26,27 @@ export async function krevSuperadmin(): Promise<Innlogget> {
   return admin;
 }
 
+/**
+ * Hvem som er logget inn på nettsiden, eller null.
+ *
+ * Økten ligger i en informasjonskapsel som varer i tolv timer, så brukeren
+ * slås opp hver gang: er hun fjernet i mellomtiden, er hun ute med en gang.
+ * Bruk denne og ikke auth() direkte.
+ */
+export async function hentInnlogget(): Promise<Innlogget | null> {
+  if (demomodus()) return { id: "demo", navn: "Demovisning" };
+
+  const id = (await auth())?.user?.id;
+  if (!id) return null;
+  const rad = hentDb().prepare(`select brukernavn, navn from administratorer where id = ?`).get(id) as
+    | { brukernavn: string; navn: string | null }
+    | undefined;
+  return rad ? { id, navn: rad.navn ?? rad.brukernavn } : null;
+}
+
 /** Krever innlogget administrator. Sender til innlogging hvis ikke. */
 export async function krevAdmin(): Promise<Innlogget> {
-  if (demomodus()) {
-    return { id: "demo", navn: "Demovisning" };
-  }
-
-  const økt = await auth();
-  if (!økt?.user) redirect("/admin/logg-inn");
-
-  return { id: økt.user.id ?? "", navn: økt.user.name ?? "Administrator" };
+  const admin = await hentInnlogget();
+  if (!admin) redirect("/admin/logg-inn");
+  return admin;
 }

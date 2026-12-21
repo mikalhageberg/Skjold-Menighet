@@ -1,14 +1,11 @@
 import { redirect } from "next/navigation";
-import { demomodus } from "@/lib/auth";
-import { auth } from "@/auth";
+import { hentInnlogget } from "@/lib/auth";
 import { LoggInnSkjema } from "@/components/LoggInnSkjema";
 
 export const dynamic = "force-dynamic";
 
 export default async function LoggInn() {
-  if (demomodus()) redirect("/admin");
-  const økt = await auth();
-  if (økt?.user) redirect("/admin");
+  if (await hentInnlogget()) redirect("/admin");
 
   return (
     <section className="side innlogging">

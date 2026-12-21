@@ -409,6 +409,10 @@ velge passord. E-postadressen blir brukernavnet. Lenken virker i sju dager og ba
 e-posten, vises lenken for superadmin, så den kan sendes for hånd. Koden ligger i
 `web/lib/administratorer.ts`.
 
+Superadmin fjerner administratorer fra den samme siden, men ikke seg selv. Den som
+fjernes, er ute med en gang, både på nettsiden og i appen; arrangementene blir
+stående.
+
 Finnes det ingen superadmin når migreringen kjører, blir det den som ble lagt til
 først. Passord lagres aldri, bare en argon2-hash.
 
