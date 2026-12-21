@@ -14,6 +14,7 @@ import {
   SchibstedGrotesk_500Medium,
   SchibstedGrotesk_600SemiBold,
 } from "@expo-google-fonts/schibsted-grotesk";
+import { Apning } from "@/komponenter/Apning";
 import { farge, skrift, storrelse } from "@/design/tema";
 import { meldInnEnhet } from "@/lib/varsler";
 import { oppdaterInnboks } from "@/lib/innboks";
@@ -24,6 +25,8 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 export default function Rot() {
   // Har telefonen ingen profil, er dette første gang appen åpnes.
   const [harProfil, settHarProfil] = useState<boolean | null>(null);
+  // Åpningsanimasjonen ligger oppå appen én gang per oppstart.
+  const [apner, settApner] = useState(true);
   useEffect(() => {
     hentProfil().then((p) => settHarProfil(Boolean(p)));
   }, []);
@@ -73,12 +76,9 @@ export default function Rot() {
     return () => abonnement.remove();
   }, []);
 
-  useEffect(() => {
-    // Vis appen selv om skriftene ikke lastet — systemfonten er bedre enn
-    // et splash-bilde som aldri går bort.
-    if ((klar || feil) && harProfil !== null) SplashScreen.hideAsync().catch(() => {});
-  }, [klar, feil, harProfil]);
-
+  // Vis appen selv om skriftene ikke lastet — systemfonten er bedre enn et
+  // splash-bilde som aldri går bort. Selve splash-bildet tas bort av
+  // Apning, når den har tegnet den samme kirka og kan overta.
   if ((!klar && !feil) || harProfil === null) return null;
 
   return (
@@ -122,6 +122,7 @@ export default function Rot() {
         <Stack.Screen name="adm/samtale/[id]" options={{ headerShown: false }} />
       </Stack>
       {!harProfil && <Redirect href="/velkommen" />}
+      {apner && <Apning ferdig={() => settApner(false)} />}
     </>
   );
 }

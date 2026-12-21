@@ -15,6 +15,8 @@ så det kan skrives ut både som bilde (her) og som SVG (flygebladet).
 Kjør:  python3 verktoy/lag-ikoner.py
 """
 
+import math
+
 from PIL import Image, ImageDraw
 from pathlib import Path
 
@@ -171,6 +173,10 @@ def som_svg(former, klasse: str) -> str:
 
 def lagre(bilde: Image.Image, storrelse: int, sti: Path):
     sti.parent.mkdir(parents=True, exist_ok=True)
+    if bilde.size == (storrelse, storrelse):
+        bilde.save(sti)
+        print(f"  {sti.name}  {storrelse}×{storrelse}")
+        return
     bilde.resize((storrelse, storrelse), Image.LANCZOS).save(sti)
     print(f"  {sti.name}  {storrelse}×{storrelse}")
 
@@ -197,6 +203,45 @@ def lag_frittstaende(navn: str, storrelse: int, former, andel: float):
     lagre(bilde, storrelse, UT / navn)
 
 
+def glod(navn: str, storrelse: int):
+    """En myk, hvit lysflekk. Appen farger den selv, etter kirkeåret."""
+    bilde = Image.new("L", (storrelse, storrelse))
+    m = (storrelse - 1) / 2
+    bilde.putdata([
+        round(255 * max(0.0, 1 - math.hypot(x - m, y - m) / m) ** 2)
+        for y in range(storrelse) for x in range(storrelse)
+    ])
+    ut = Image.new("RGBA", bilde.size, HVIT)
+    ut.putalpha(bilde)
+    lagre(ut, storrelse, UT / "apning" / navn)
+
+
+def lag_apning():
+    """
+    Lagene til åpningsanimasjonen (mobil/komponenter/Apning.tsx).
+
+    Kirka er den samme som på splash-bildet, på samme lerret og i samme
+    størrelse, men delt opp: først kirka med mørke ruter, så lyset i hvert
+    felt for seg. Legges alle oppå hverandre, får man splash-bildet.
+    """
+    morkt_glass = lysne(GRAN, 0.13)
+    lag_frittstaende(
+        "apning/kirke.png", 1024,
+        kirka(GRAN, INGENTING, [morkt_glass] * 4, lysne(GRAN, 0.3), frittstaende=True), 0.78,
+    )
+    # vindu() gir fem ruter på hver side: to fiolette, så gull, rød og grønn.
+    ruter = vindu(GLASS)
+    for navn, plasser in {
+        "fiolett": (0, 1), "gull": (2,), "rod": (3,), "gronn": (4,),
+    }.items():
+        lag_frittstaende(
+            f"apning/{navn}.png", 1024, [ruter[i + s] for s in (0, 5) for i in plasser], 0.78
+        )
+    kors = [f for f in kirka(GRAN, INGENTING, GLASS, GULL, frittstaende=True) if f[1] == GULL]
+    lag_frittstaende("apning/kors.png", 1024, kors, 0.78)
+    glod("glod.png", 256)
+
+
 if __name__ == "__main__":
     print("Lager ikoner:")
     lag("icon.png", 1024, GRAN)
@@ -206,6 +251,7 @@ if __name__ == "__main__":
     lag_frittstaende(
         "splash-icon.png", 512, kirka(GRAN, INGENTING, GLASS, GULL, frittstaende=True), 0.78
     )
+    lag_apning()
     lag_frittstaende("varsel-ikon.png", 96, varselmerke(), 0.92)
     lag("favicon.png", 64, GRAN)
     lag("icon.png", 192, GRAN, mappe=ROT / "web" / "app")
