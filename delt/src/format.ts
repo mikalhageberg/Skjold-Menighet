@@ -130,6 +130,27 @@ export function tilInputVerdi(iso: string | null) {
   return deler.replace(" ", "T");
 }
 
+/** Så mange arrangementer kan én gjentakelse lage. */
+export const MAKS_FOREKOMSTER = 52;
+
+/**
+ * Hvor mange dager hver forekomst i en gjentakelse ligger etter den første.
+ * `fra` og `til` er «2026-12-24», og `til` er med. Tom liste når datoene
+ * eller intervallet ikke gir noen forekomster.
+ */
+export function gjentakelseDager(fra: string, hverUker: number, til: string): number[] {
+  if (!Number.isInteger(hverUker) || hverUker < 1) return [];
+  const start = Date.parse(`${fra}T00:00:00Z`);
+  const slutt = Date.parse(`${til}T00:00:00Z`);
+  if (Number.isNaN(start) || Number.isNaN(slutt)) return [];
+  const dager: number[] = [];
+  for (let d = 0; dager.length < MAKS_FOREKOMSTER; d += hverUker * 7) {
+    if (start + d * 86400_000 > slutt) break;
+    dager.push(d);
+  }
+  return dager;
+}
+
 export function lagSlug(tekst: string) {
   return tekst
     .toLowerCase()

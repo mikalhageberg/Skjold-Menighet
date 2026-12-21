@@ -279,6 +279,14 @@ sende SMS og e-post, og beskjedene og svarene. Derfra sendes beskjed til alle
 påmeldte, og fra fanen et varsel til alle eller til grupper — det samme som i
 admin på nettsiden, fra den samme koden (`web/lib/meldinger.ts`).
 
+**Nytt arrangement** åpner det samme skjemaet som på nettsiden: tider, sted,
+gruppe, gjentakelse, oppgaver, AI-bilde, ansvarlig og publisering. Et arrangement
+som finnes, kan redigeres og en kladd publiseres derfra, men oppgavene på det
+endres på nettsiden, og der er også sletting og avlysning. Nettsiden og appen
+lagrer gjennom den samme koden (`web/lib/arrangementer.ts`). Dato- og
+klokkeslettfeltene (`mobil/design/DatoKlokke.tsx`) er ren JavaScript, så skjemaet
+kan sendes over lufta.
+
 Innloggingen gir en nøkkel som ligger i telefonens nøkkelring (`expo-secure-store`).
 Serveren lagrer bare en sha256-hash av den, i `admin_okter`. Rutene ligger under
 `/api/admin-app/` og krever `authorization: Bearer <nøkkel>`. En nøkkel som står

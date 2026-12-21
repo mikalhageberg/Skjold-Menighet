@@ -2,31 +2,26 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { randomUUID } from "node:crypto";
 import {
   endreOppgave,
-  finnLedigSlug,
   fjernLedigePlasser,
   hentArrangementMedId,
   hentTokensFor,
   kopierOppgave,
-  lagreArrangement,
   leggTilOppgave,
   slettBeskjed,
   slettArrangement,
   slettSerie,
-  type ArrangementInput,
-  type BildeEndring,
 } from "@/lib/data";
 import { meldAv } from "@/lib/pamelding";
-import { varsleOmAvlystSerie, varsleOmNyeOppgaver } from "@/lib/varsling";
+import { varsleOmAvlystSerie } from "@/lib/varsling";
 import { varsleAvlysning } from "@/lib/push";
-import { genererBilder } from "@/lib/gemini";
+import { bildeforslag, lagreArrangementSkjema } from "@/lib/arrangementer";
 import { krevAdmin, demomodus } from "@/lib/auth";
 import { sendBeskjed, sendVarsel } from "@/lib/meldinger";
 import { signIn, signOut } from "@/auth";
 import { AuthError } from "next-auth";
-import { fraInputVerdi, lagSlug } from "@skjold/delt";
+import { MAKS_PLASSER, type ArrangementSkjemaInn } from "@skjold/delt";
 
 export type Svar = { ok: boolean; melding?: string };
 
@@ -59,95 +54,42 @@ export async function loggUt() {
 
 /* ── Arrangementer ───────────────────────────────────────────────────── */
 
-type ArrangementUtenSlug = Omit<ArrangementInput, "slug">;
-
-function lesArrangement(data: FormData): ArrangementUtenSlug | string {
-  const tittel = String(data.get("tittel") ?? "").trim();
-  const starter = String(data.get("starter") ?? "");
-  if (!tittel) return "Arrangementet trenger et navn.";
-  if (!starter) return "Sett et tidspunkt for når det starter.";
-
-  const tall = (n: string) => {
-    const v = String(data.get(n) ?? "").trim();
-    return v === "" ? null : Number(v);
-  };
-  const tekst = (n: string) => {
-    const v = String(data.get(n) ?? "").trim();
-    return v === "" ? null : v;
-  };
-  // Klokkeslettene i skjemaet er norsk tid. Serveren står i UTC, så de må
-  // regnes om her — ikke overlates til new Date(), som ville tolket dem i
-  // serverens egen tidssone og flyttet tidspunktet to timer.
-  const tid = (n: string) => fraInputVerdi(String(data.get(n) ?? "").trim());
-
-  const trengs = tall("trengs");
-  if (trengs !== null && (!Number.isInteger(trengs) || trengs < 1))
-    return "Antall frivillige må være et helt tall, eller stå tomt for ingen øvre grense.";
-
-  return {
-    tittel,
-    ingress: tekst("ingress"),
-    beskrivelse: tekst("beskrivelse"),
-    starter: fraInputVerdi(starter)!,
-    slutter: tid("slutter"),
-    sted: String(data.get("sted") ?? "").trim() || "Skjold kirke",
-    trengs,
-    pamelding_stenger: tid("pamelding_stenger"),
-    krev_telefon: data.get("krev_telefon") === "på",
-    krev_epost: data.get("krev_epost") === "på",
-    ansvarlig_navn: tekst("ansvarlig_navn"),
-    ansvarlig_epost: tekst("ansvarlig_epost"),
-    publisert: data.get("publisert") === "på",
-    gruppe_id: tekst("gruppe_id"),
-  };
-}
-
-type NyOppgave = { tittel: string; beskrivelse: string | null; plasser: number };
-
-const MAKS_PLASSER = 50;
-
 /**
- * Oppgavene fra skjemaet for et nytt arrangement. De kommer som JSON i ett
- * skjult felt, siden lista er dynamisk. Tomme rader hoppes over.
+ * Skjemaet på nettsiden, gjort om til det lib/arrangementer.ts tar imot.
+ * Oppgavene kommer som JSON i ett skjult felt, siden lista er dynamisk.
  */
-function lesNyeOppgaver(data: FormData): NyOppgave[] | string {
-  const raa = String(data.get("oppgaver_json") ?? "").trim();
-  if (!raa) return [];
-  let liste: unknown;
+function lesSkjema(data: FormData): ArrangementSkjemaInn | string {
+  const tekst = (n: string) => String(data.get(n) ?? "").trim();
+  const paa = (n: string) => data.get(n) === "på";
+
+  let oppgaver: ArrangementSkjemaInn["oppgaver"];
   try {
-    liste = JSON.parse(raa);
+    oppgaver = JSON.parse(tekst("oppgaver_json") || "[]");
   } catch {
     return "Klarte ikke å lese oppgavene. Prøv igjen.";
   }
-  if (!Array.isArray(liste)) return [];
 
-  const oppgaver: NyOppgave[] = [];
-  for (const rad of liste as Record<string, unknown>[]) {
-    const tittel = String(rad?.tittel ?? "").trim().slice(0, 120);
-    const beskrivelse = String(rad?.beskrivelse ?? "").trim().slice(0, 500) || null;
-    if (!tittel) {
-      if (beskrivelse) return "En av oppgavene har beskrivelse, men mangler tittel.";
-      continue;
-    }
-    const plasser = Number(rad?.plasser ?? 1);
-    if (!Number.isInteger(plasser) || plasser < 1 || plasser > MAKS_PLASSER)
-      return `«${tittel}»: antall plasser må være et helt tall mellom 1 og ${MAKS_PLASSER}.`;
-    oppgaver.push({ tittel, beskrivelse, plasser });
-  }
-  return oppgaver;
-}
-
-async function leggInnOppgaver(arrangementId: string, oppgaver: NyOppgave[]) {
-  for (const [i, o] of oppgaver.entries()) await leggTilOppgave(arrangementId, o, i);
-}
-
-/** Tolker de skjulte feltene fra BildeVelger. */
-function lesBildeEndring(data: FormData): BildeEndring {
-  if (data.get("bilde_fjern") === "på") return null;
-  const dataUrl = String(data.get("bilde_data") ?? "");
-  const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
-  if (!match) return undefined;
-  return { mimeType: match[1], data: Buffer.from(match[2], "base64") };
+  return {
+    tittel: tekst("tittel"),
+    ingress: tekst("ingress"),
+    beskrivelse: tekst("beskrivelse"),
+    starter: tekst("starter"),
+    slutter: tekst("slutter"),
+    pamelding_stenger: tekst("pamelding_stenger"),
+    sted: tekst("sted"),
+    trengs: tekst("trengs") === "" ? null : Number(tekst("trengs")),
+    krev_telefon: paa("krev_telefon"),
+    krev_epost: paa("krev_epost"),
+    ansvarlig_navn: tekst("ansvarlig_navn"),
+    ansvarlig_epost: tekst("ansvarlig_epost"),
+    publisert: paa("publisert"),
+    gruppe_id: tekst("gruppe_id"),
+    bilde: paa("bilde_fjern") ? null : tekst("bilde_data") || undefined,
+    oppgaver,
+    gjenta: paa("gjenta")
+      ? { hverUker: Number(data.get("gjenta_hver_uker") ?? 1), til: tekst("gjenta_til") }
+      : null,
+  };
 }
 
 /**
@@ -159,158 +101,21 @@ export async function genererBilderAction(
   tittel: string,
 ): Promise<{ ok: true; dataUrler: string[] } | { ok: false; feil: string }> {
   await krevAdmin();
-  if (!tittel.trim()) return { ok: false, feil: "Skriv inn et navn på arrangementet først." };
-
-  const svar = await genererBilder(tittel.trim());
-  if (!svar.ok) return { ok: false, feil: svar.grunn };
-
-  return {
-    ok: true,
-    dataUrler: svar.bilder.map((b) => `data:${b.mimeType};base64,${b.data.toString("base64")}`),
-  };
-}
-
-/** Flytter en «YYYY-MM-DDTHH:mm»-e.l. inputverdi et antall hele dager. */
-function skyvDager(naiv: string, dager: number): string {
-  if (!naiv || dager === 0) return naiv;
-  const [datoDel, resten] = naiv.split("T");
-  const [aar, maned, dag] = datoDel.split("-").map(Number);
-  const ny = new Date(aar, maned - 1, dag + dager);
-  const p = (n: number) => String(n).padStart(2, "0");
-  const nyDatoDel = `${ny.getFullYear()}-${p(ny.getMonth() + 1)}-${p(ny.getDate())}`;
-  return resten ? `${nyDatoDel}T${resten}` : nyDatoDel;
-}
-
-const MAKS_FOREKOMSTER = 52;
-
-/**
- * Leser gjentakelsesfeltene og regner ut hvor mange dager hver forekomst
- * skal flyttes fra den første. Selve gjentakelsesregelen lagres aldri —
- * bare de ferdige datoene, som hver blir en helt vanlig, selvstendig rad.
- */
-function lesGjentakelse(data: FormData): number[] | string | null {
-  if (data.get("gjenta") !== "på") return null;
-
-  const hverUker = Number(data.get("gjenta_hver_uker") ?? 1);
-  if (!Number.isInteger(hverUker) || hverUker < 1 || hverUker > 52) {
-    return "Ugyldig intervall for gjentakelse.";
-  }
-
-  const til = String(data.get("gjenta_til") ?? "").trim();
-  if (!til) return "Sett en sluttdato for gjentakelsen.";
-
-  const startDatoDel = String(data.get("starter") ?? "").split("T")[0];
-  if (!startDatoDel) return "Sett et starttidspunkt først.";
-
-  const [aar0, maned0, dag0] = startDatoDel.split("-").map(Number);
-  const [aarT, manedT, dagT] = til.split("-").map(Number);
-  const sisteDato = new Date(aarT, manedT - 1, dagT);
-
-  if (sisteDato < new Date(aar0, maned0 - 1, dag0)) {
-    return "Sluttdatoen for gjentakelsen må være etter startdatoen.";
-  }
-
-  const offsets: number[] = [];
-  for (let k = 0; offsets.length < MAKS_FOREKOMSTER; k++) {
-    const dagerOffset = k * hverUker * 7;
-    if (new Date(aar0, maned0 - 1, dag0 + dagerOffset) > sisteDato) break;
-    offsets.push(dagerOffset);
-  }
-  return offsets.length > 0 ? offsets : "Fant ingen datoer innenfor perioden du valgte.";
+  return bildeforslag(tittel);
 }
 
 export async function lagreArrangementAction(_forrige: Svar, data: FormData): Promise<Svar> {
   await krevAdmin();
 
-  const resultat = lesArrangement(data);
-  if (typeof resultat === "string") return { ok: false, melding: resultat };
+  const inn = lesSkjema(data);
+  if (typeof inn === "string") return { ok: false, melding: inn };
 
   const id = String(data.get("id") ?? "") || null;
-  const bildeEndring = lesBildeEndring(data);
+  const svar = await lagreArrangementSkjema(id, inn);
+  if (!svar.ok) return svar;
 
-  // Oppgavene i skjemaet gjelder bare nye arrangementer. På et som alt
-  // finnes, styres de for seg på arrangementssiden — der noen kan ha tatt dem.
-  const nyeOppgaver = id ? [] : lesNyeOppgaver(data);
-  if (typeof nyeOppgaver === "string") return { ok: false, melding: nyeOppgaver };
-
-  // Gjentakelse er bare et alternativ når man oppretter et helt nytt
-  // arrangement — å gjøre et allerede lagret om til en serie i etterkant
-  // er en annen, mer forvirrende operasjon vi ikke tilbyr.
-  const gjentakelse = id ? null : lesGjentakelse(data);
-  if (typeof gjentakelse === "string") return { ok: false, melding: gjentakelse };
-
-  if (id || !gjentakelse) {
-    // Nettadressen lages av tittelen og settes én gang. Den står fast når
-    // tittelen endres senere, ellers ville lenker folk har delt slutte å virke.
-    let slug: string;
-    if (id) {
-      const eksisterende = await hentArrangementMedId(id);
-      if (!eksisterende) return { ok: false, melding: "Fant ikke arrangementet." };
-      slug = eksisterende.slug;
-    } else {
-      slug = await finnLedigSlug(lagSlug(resultat.tittel) || "arrangement");
-    }
-
-    let lagretId: string;
-    try {
-      lagretId = await lagreArrangement(id, { ...resultat, slug }, bildeEndring);
-      // Før varselet går ut, så tallet på ledige oppgaver stemmer fra start.
-      await leggInnOppgaver(lagretId, nyeOppgaver);
-    } catch (feil) {
-      console.error("Kunne ikke lagre arrangement", feil);
-      return { ok: false, melding: "Arrangementet ble ikke lagret. Prøv igjen." };
-    }
-
-    // Er det nettopp blitt publisert, skal alle med appen få vite at det
-    // trengs folk. Varselet går bare én gang per arrangement — se varsling.ts.
-    await varsleOmNyeOppgaver();
-
-    revalidatePath("/");
-    revalidatePath("/admin");
-    revalidatePath("/admin/arrangementer");
-    revalidatePath(`/arrangement/${slug}`);
-    redirect(`/admin/arrangement/${lagretId}?lagret=${id ? "endret" : "ny"}`);
-  }
-
-  // Gjentakelse: samme innhold, én rad per forekomst, delt serie-id.
-  const serieId = randomUUID();
-  const raStarter = String(data.get("starter") ?? "");
-  const raSlutter = String(data.get("slutter") ?? "").trim();
-  const raFrist = String(data.get("pamelding_stenger") ?? "").trim();
-
-  let forsteId: string | null = null;
-  try {
-    for (const dagerOffset of gjentakelse) {
-      const starter = fraInputVerdi(skyvDager(raStarter, dagerOffset))!;
-      const slutter = raSlutter ? fraInputVerdi(skyvDager(raSlutter, dagerOffset)) : null;
-      const pameldingStenger = raFrist
-        ? fraInputVerdi(skyvDager(raFrist, dagerOffset))
-        : null;
-
-      const slug = await finnLedigSlug(lagSlug(resultat.tittel) || "arrangement");
-      const nyId = await lagreArrangement(
-        null,
-        { ...resultat, slug, starter, slutter, pamelding_stenger: pameldingStenger },
-        bildeEndring,
-        serieId,
-      );
-      // Hver gang i serien får sine egne plasser — å bake kake den første
-      // søndagen er ikke det samme som å ha sagt ja til alle.
-      await leggInnOppgaver(nyId, nyeOppgaver);
-      forsteId ??= nyId;
-    }
-  } catch (feil) {
-    console.error("Kunne ikke lagre arrangementserien", feil);
-    return { ok: false, melding: "Serien ble ikke lagret. Prøv igjen." };
-  }
-
-  // Hele serien deler ett varsel, ikke ett per forekomst.
-  await varsleOmNyeOppgaver();
-
-  revalidatePath("/");
-  revalidatePath("/admin");
-  revalidatePath("/admin/arrangementer");
-  redirect(`/admin/arrangement/${forsteId}?lagret=ny&antall=${gjentakelse.length}`);
+  const antall = svar.antall > 1 ? `&antall=${svar.antall}` : "";
+  redirect(`/admin/arrangement/${svar.id}?lagret=${id ? "endret" : "ny"}${antall}`);
 }
 
 export async function slettSerieAction(data: FormData) {

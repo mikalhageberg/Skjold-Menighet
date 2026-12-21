@@ -28,7 +28,9 @@ import { hentAdminArrangement } from "@/lib/admin";
  * en vanlig meldingsapp.
  */
 export default function AdminArrangementSkjerm() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  // `opprettet` er antallet som nettopp ble laget, når man kommer fra skjemaet.
+  const { id, opprettet } = useLocalSearchParams<{ id: string; opprettet?: string }>();
   const [data, settData] = useState<AdminArrangement | null>(null);
   const [feil, settFeil] = useState<string | null>(null);
   const [oppdaterer, settOppdaterer] = useState(false);
@@ -79,7 +81,7 @@ export default function AdminArrangementSkjerm() {
     );
   }
 
-  const { arrangement: a, pameldte, telefoner } = data;
+  const { arrangement: a, pameldte, telefoner, oppgaver } = data;
   const start = new Date(a.starter);
   const utenApp = pameldte.length - telefoner;
 
@@ -92,6 +94,23 @@ export default function AdminArrangementSkjerm() {
           <RefreshControl refreshing={oppdaterer} onRefresh={oppdater} tintColor={farge.granMyk} />
         }
       >
+        {opprettet ? (
+          <Notis tone="klar">
+            <Tekst halvfet>
+              {Number(opprettet) > 1
+                ? `${opprettet} arrangementer er opprettet`
+                : "Arrangementet er opprettet"}
+            </Tekst>
+            <Tekst variant="liten" farget="myk">
+              {Number(opprettet) > 1
+                ? "Dette er det første. Hvert av dem kan endres for seg."
+                : a.publisert
+                  ? "Det ligger nå i appen og på nettsiden."
+                  : "Det er en kladd. Bare administratorer ser den til du publiserer."}
+            </Tekst>
+          </Notis>
+        ) : null}
+
         <View style={{ gap: rom.xs }}>
           <Tekst variant="liten" farget="myk">
             {langDato(start)} · {a.sted}
@@ -104,7 +123,31 @@ export default function AdminArrangementSkjerm() {
           ) : null}
         </View>
 
+        <Knapp
+          tittel={a.publisert ? "Rediger arrangementet" : "Rediger eller publiser"}
+          variant="stille"
+          onPress={() => router.push(`/adm/rediger/${a.id}`)}
+          fyllBredde
+        />
+
         <BeskjedInngang data={data} />
+
+        {oppgaver.length > 0 ? (
+          <View style={{ gap: rom.xs, marginTop: rom.m }}>
+            <Tekst variant="mellom" accessibilityRole="header">
+              Oppgaver
+            </Tekst>
+            {oppgaver.map((o) => (
+              <Tekst key={o.id}>
+                {o.tittel}
+                <Tekst farget="myk">
+                  {" "}
+                  — {o.plasser - o.ledige} av {o.plasser} tatt
+                </Tekst>
+              </Tekst>
+            ))}
+          </View>
+        ) : null}
 
         {/* ── De påmeldte ── */}
         <View style={{ gap: rom.xs, marginTop: rom.m }}>

@@ -112,6 +112,12 @@ export default function Rot() {
             på iOS 26 er en glassknapp, virket ikke fra admin-fanen. */}
         <Stack.Screen name="adm/logg-inn" options={{ headerShown: false }} />
         <Stack.Screen name="adm/[id]" options={{ headerShown: false }} />
+        {/* Uten sveip tilbake: det ville kastet et halvferdig skjema uten å spørre. */}
+        <Stack.Screen name="adm/nytt" options={{ headerShown: false, gestureEnabled: false }} />
+        <Stack.Screen
+          name="adm/rediger/[id]"
+          options={{ headerShown: false, gestureEnabled: false }}
+        />
         <Stack.Screen name="adm/varsel" options={{ headerShown: false }} />
         <Stack.Screen name="adm/samtale/[id]" options={{ headerShown: false }} />
       </Stack>

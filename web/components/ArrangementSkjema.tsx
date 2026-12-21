@@ -6,7 +6,7 @@ import { lagreArrangementAction, type Svar } from "@/app/admin/actions";
 import { BildeVelger } from "@/components/BildeVelger";
 import { OppgaveEditor } from "@/components/OppgaveEditor";
 import type { Arrangement, Gruppe } from "@skjold/delt";
-import { tilInputVerdi } from "@skjold/delt";
+import { gjentakelseDager, tilInputVerdi } from "@skjold/delt";
 
 const START: Svar = { ok: true };
 
@@ -14,22 +14,6 @@ const START: Svar = { ok: true };
 function delTid(iso: string): [string, string] {
   const [dato, klokke] = iso ? iso.split("T") : ["", ""];
   return [dato ?? "", klokke ?? ""];
-}
-
-/** Samme utregning som lesGjentakelse i actions.ts, til forhåndsvisning. */
-function antallForekomster(starterDato: string, hverUker: number, til: string): number {
-  if (!starterDato || !til || !Number.isInteger(hverUker) || hverUker < 1) return 0;
-  const [aar0, maned0, dag0] = starterDato.split("-").map(Number);
-  const [aarT, manedT, dagT] = til.split("-").map(Number);
-  const siste = new Date(aarT, manedT - 1, dagT);
-  if (Number.isNaN(siste.getTime())) return 0;
-
-  let antall = 0;
-  for (let k = 0; antall < 52; k++) {
-    if (new Date(aar0, maned0 - 1, dag0 + k * hverUker * 7) > siste) break;
-    antall++;
-  }
-  return antall;
 }
 
 export function ArrangementSkjema({
@@ -265,7 +249,11 @@ export function ArrangementSkjema({
 
               <p className="felt__hjelp">
                 {(() => {
-                  const antall = antallForekomster(starterDato, Number(gjentaHverUker), gjentaTil);
+                  const antall = gjentakelseDager(
+                    starterDato,
+                    Number(gjentaHverUker),
+                    gjentaTil,
+                  ).length;
                   if (!gjentaTil) return "Velg en sluttdato for å se hvor mange dette lager.";
                   if (antall === 0) return "Ingen datoer å lage — sjekk sluttdatoen.";
                   return antall === 1

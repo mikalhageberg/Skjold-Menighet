@@ -228,7 +228,40 @@ export type AdminArrangement = {
   svar: AdminSvarmelding[];
   /** Hvor mange av de påmeldte som har appen med varsler på. */
   telefoner: number;
+  /** Oppgavene, med hvor mange plasser som er ledige. */
+  oppgaver: OppgaveValg[];
 };
+
+/**
+ * Skjemaet for et arrangement, slik det sendes til serveren — likt fra
+ * nettsiden og appen. Tomme tekstfelt er tom tekst. Tidene er
+ * «2026-09-16T14:00» i norsk tid; det er serveren som regner dem om.
+ */
+export type ArrangementSkjemaInn = {
+  tittel: string;
+  ingress: string;
+  beskrivelse: string;
+  starter: string;
+  slutter: string;
+  pamelding_stenger: string;
+  sted: string;
+  trengs: number | null;
+  krev_telefon: boolean;
+  krev_epost: boolean;
+  ansvarlig_navn: string;
+  ansvarlig_epost: string;
+  publisert: boolean;
+  gruppe_id: string;
+  /** Bildet som data-URL. null fjerner det, og mangler feltet, står det urørt. */
+  bilde?: string | null;
+  /** Bare for nye arrangementer. */
+  oppgaver?: { tittel: string; beskrivelse: string; plasser: number }[];
+  /** Bare for nye arrangementer. `til` er «2026-12-24», og er med. */
+  gjenta?: { hverUker: number; til: string } | null;
+};
+
+/** Hvor mange plasser én oppgave kan ha. */
+export const MAKS_PLASSER = 50;
 
 /** Hvor mange dager bakover admin i appen viser arrangementer. */
 export const ADMIN_DAGER_BAKOVER = 7;

@@ -3,7 +3,7 @@ import { Platform } from "react-native";
 import * as Device from "expo-device";
 import * as SecureStore from "expo-secure-store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { AdminArrangement, ArrangementMedAntall } from "@skjold/delt";
+import type { AdminArrangement, ArrangementMedAntall, ArrangementSkjemaInn } from "@skjold/delt";
 import { API_BASE, ApiFeil } from "@/lib/api";
 
 /**
@@ -167,7 +167,41 @@ export async function hentAdminArrangement(id: string): Promise<AdminArrangement
     ...svar,
     svar: svar.svar ?? [],
     beskjeder: svar.beskjeder ?? [],
+    oppgaver: svar.oppgaver ?? [],
   };
+}
+
+export type LagreSvar =
+  | { ok: true; id: string; antall: number }
+  | { ok: false; melding: string };
+
+/** Oppretter et arrangement (eller en serie), eller lagrer endringer på ett. */
+export async function lagreAdminArrangement(
+  id: string | null,
+  inn: ArrangementSkjemaInn,
+): Promise<LagreSvar> {
+  try {
+    return await hent<LagreSvar>(
+      `/api/admin-app/arrangementer${id ? `/${encodeURIComponent(id)}` : ""}`,
+      { method: "POST", body: JSON.stringify(inn) },
+    );
+  } catch (f) {
+    return { ok: false, melding: f instanceof Error ? f.message : "Arrangementet ble ikke lagret." };
+  }
+}
+
+/** Tre AI-genererte bildeforslag ut fra navnet, som data-URL-er. */
+export async function hentBildeforslag(
+  tittel: string,
+): Promise<{ ok: true; dataUrler: string[] } | { ok: false; feil: string }> {
+  try {
+    return await hent("/api/admin-app/bilder", {
+      method: "POST",
+      body: JSON.stringify({ tittel }),
+    });
+  } catch (f) {
+    return { ok: false, feil: f instanceof Error ? f.message : "Fikk ikke generert bilder." };
+  }
 }
 
 export type Sendesvar = { ok: boolean; melding?: string };

@@ -25,8 +25,8 @@ import { hentAdminArrangementer, loggUt, useAdmin } from "@/lib/admin";
  * Admin-fanen. Vises bare når telefonen er logget inn som administrator.
  *
  * Alle arrangementene som kommer, kladder også, og den siste uka. Et trykk
- * åpner de påmeldte og beskjedene. Øverst: varsel til alle eller til
- * grupper, og nederst: logg ut.
+ * åpner de påmeldte og beskjedene. Øverst: nytt arrangement, og varsel til
+ * alle eller til grupper. Nederst: logg ut.
  */
 export default function Admin() {
   const router = useRouter();
@@ -104,6 +104,11 @@ export default function Admin() {
         </Tekst>
       </View>
 
+      <Knapp
+        tittel="Nytt arrangement"
+        onPress={() => router.push("/adm/nytt")}
+        fyllBredde
+      />
       <Knapp
         tittel="Send varsel til alle eller grupper"
         variant="stille"

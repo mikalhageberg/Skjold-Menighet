@@ -16,7 +16,14 @@ import { farge, rom, TREFF } from "@/design/tema";
  * Trykkflaten er hele raden og minst 52 punkter høy. En stor del av dem
  * som skal bruke dette er godt voksne, og en pil på 20 punkter er ikke nok.
  */
-export function Tilbakeknapp({ fra = "Tilbake" }: { fra?: string }) {
+export function Tilbakeknapp({
+  fra = "Tilbake",
+  forTilbake,
+}: {
+  fra?: string;
+  /** Får gå tilbake når den kaller `ga` — til å spørre først i et skjema. */
+  forTilbake?: (ga: () => void) => void;
+}) {
   const router = useRouter();
 
   function tilbake() {
@@ -26,7 +33,7 @@ export function Tilbakeknapp({ fra = "Tilbake" }: { fra?: string }) {
 
   return (
     <Pressable
-      onPress={tilbake}
+      onPress={() => (forTilbake ? forTilbake(tilbake) : tilbake())}
       accessibilityRole="button"
       accessibilityLabel={`Tilbake til ${fra}`}
       hitSlop={8}
@@ -47,11 +54,11 @@ export function Tilbakeknapp({ fra = "Tilbake" }: { fra?: string }) {
  * i innholdet. Den brukes i stedet for systemets topplinje, som på iOS 26
  * tegner tilbakeknappen som en glassknapp. Fra fanene virket den ikke.
  */
-export function Topplinje({ fra }: { fra?: string }) {
+export function Topplinje(props: Parameters<typeof Tilbakeknapp>[0]) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[stil.topplinje, { paddingTop: insets.top }]}>
-      <Tilbakeknapp fra={fra} />
+      <Tilbakeknapp {...props} />
     </View>
   );
 }
