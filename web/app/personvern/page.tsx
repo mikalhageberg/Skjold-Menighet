@@ -244,9 +244,10 @@ export default function Personvern() {
 
         <h2>Hvor lenge vi lagrer det</h2>
         <p>
-          Påmeldingen din blir stående så lenge oppgaven finnes, slik at menigheten vet hvem
-          som stilte. Oppgaver slettes normalt ett til to døgn etter at de har vært, og da
-          forsvinner lista over frivillige sammen med dem.
+          Påmeldingen din blir stående til 30 dager etter arrangementet, slik at menigheten
+          vet hvem som stilte. Da slettes arrangementet automatisk, og lista over frivillige
+          med navn, telefonnummer og e-postadresse forsvinner sammen med det. En ansvarlig
+          kan også slette det før.
         </p>
         <p>
           Varslene som vises under Varsler i appen, slettes automatisk 30 dager etter

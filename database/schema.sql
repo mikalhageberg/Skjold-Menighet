@@ -184,7 +184,8 @@ create index if not exists oppgaver_pamelding_idx
 -- og de frivillige svarer bare den ansvarlige (svar under). Da blir det
 -- lite fritekst om folk liggende, og ingenting som må modereres.
 --
--- Beskjeder og svar slettes av timesjobben 30 dager etter arrangementet.
+-- Beskjeder og svar slettes sammen med arrangementet, som timesjobben
+-- sletter 30 dager etter at det er ferdig.
 
 create table if not exists beskjeder (
   id             text primary key,

@@ -4,7 +4,7 @@ import {
   hentForfaltePaaminnelser,
   merkJobbKjort,
   merkPaaminnelseSendt,
-  slettGamleBeskjeder,
+  slettGamleArrangementer,
   slettGamleVarsler,
 } from "./data";
 import { varslePaaminnelse } from "./push";
@@ -22,9 +22,9 @@ import { TIMESJOBB, varsleOmNyeOppgaver, varsleOmNyeSvar, varsleOmNyeTestere } f
  *    Android-appen siden sist,
  *  - svar fra de frivillige til den ansvarlige, samlet i én e-post per
  *    arrangement,
- *  - opprydding: varsler, beskjeder og svar om et arrangement slettes 30
- *    dager etter arrangementet, og andre varsler 30 dager etter at de ble
- *    sendt,
+ *  - opprydding: et arrangement slettes 30 dager etter at det er ferdig,
+ *    med påmeldinger, beskjeder, svar og varsler. Andre varsler slettes 30
+ *    dager etter at de ble sendt,
  *  - innlogginger fra appen som har stått ubrukt i 60 dager, slettes.
  *
  * Serveren kjører den selv hver time (se planleggTimesjobb under), og
@@ -90,15 +90,18 @@ async function gjennomfor(): Promise<Timesjobbsvar> {
   }
   await merkPaaminnelseSendt(sendteIder);
 
+  // Varslene først: de finner arrangementet sitt på nettadressen, og den er
+  // borte når arrangementet er slettet.
   try {
     await slettGamleVarsler();
   } catch (feil) {
     console.error("[timesjobb] Kunne ikke slette gamle varsler", feil);
   }
   try {
-    await slettGamleBeskjeder();
+    const slettet = await slettGamleArrangementer();
+    if (slettet > 0) console.info(`[timesjobb] Slettet ${slettet} gamle arrangementer.`);
   } catch (feil) {
-    console.error("[timesjobb] Kunne ikke slette gamle beskjeder", feil);
+    console.error("[timesjobb] Kunne ikke slette gamle arrangementer", feil);
   }
   try {
     slettUtgaatteNokler();

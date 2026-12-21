@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { harDatabase, hentDb } from "./db";
 import { demolager } from "./demo";
-import { enesteGruppe, VARSEL_DAGER, varseletUtloper } from "@skjold/delt";
+import { ARRANGEMENT_DAGER, enesteGruppe, VARSEL_DAGER, varseletUtloper } from "@skjold/delt";
 import type {
   Arrangement,
   ArrangementMedAntall,
@@ -773,6 +773,19 @@ export async function slettArrangement(id: string) {
 }
 
 /**
+ * Sletter arrangementer som var ferdige for mer enn 30 dager siden, kladder
+ * også. Påmeldinger, oppgaver, beskjeder og svar går med i dragsuget. Ingen
+ * får varsel, for det er lenge over. Kjøres av timesjobben.
+ */
+export async function slettGamleArrangementer(): Promise<number> {
+  if (!harDatabase()) return 0;
+  const grense = new Date(Date.now() - ARRANGEMENT_DAGER * 86400_000).toISOString();
+  return hentDb()
+    .prepare(`delete from arrangementer where coalesce(slutter, starter) < ?`)
+    .run(grense).changes;
+}
+
+/**
  * Nettadressen lages av tittelen, ikke for hånd. Finnes den allerede — to
  * kirkekaffer heter det samme — legger vi på et tall til den er ledig.
  */
@@ -1408,12 +1421,6 @@ export async function slettGamleVarsler(): Promise<number> {
 
 /* ── Beskjeder fra den ansvarlige, og svarene på dem ─────────────────── */
 
-/**
- * Hvor lenge etter arrangementet beskjeder og svar blir liggende. Lenge nok
- * til at den ansvarlige kan slå opp hva som ble avtalt, ikke lenger.
- */
-const BESKJED_DAGER = 30;
-
 /** Beskjedene på ett arrangement, eldste først — slik en samtale leses. */
 export async function hentBeskjeder(arrangementId: string): Promise<Beskjed[]> {
   if (!harDatabase()) {
@@ -1597,21 +1604,5 @@ export async function merkSvarVarslet(ider: string[]) {
   const merk = db.prepare(`update svar set varslet = ? where id = ?`);
   db.transaction(() => {
     for (const id of ider) merk.run(na, id);
-  })();
-}
-
-/**
- * Sletter beskjeder og svar på arrangementer som var for mer enn 30 dager
- * siden. Kjøres av timesjobben.
- */
-export async function slettGamleBeskjeder(): Promise<number> {
-  if (!harDatabase()) return 0;
-  const grense = new Date(Date.now() - BESKJED_DAGER * 86400_000).toISOString();
-  const db = hentDb();
-  return db.transaction(() => {
-    const utlopte = `select id from arrangementer where coalesce(slutter, starter) < ?`;
-    const a = db.prepare(`delete from beskjeder where arrangement_id in (${utlopte})`).run(grense);
-    const b = db.prepare(`delete from svar where arrangement_id in (${utlopte})`).run(grense);
-    return a.changes + b.changes;
   })();
 }

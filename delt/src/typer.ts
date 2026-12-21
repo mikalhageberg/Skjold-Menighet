@@ -88,6 +88,12 @@ export type Svarmelding = {
 export type SvarmeldingInn = { tekst: string };
 export type SvarmeldingSvar = { ok: true; svar: Svarmelding } | { ok: false; feil: string };
 
+/**
+ * Hvor lenge et arrangement blir liggende etter at det er ferdig. Så
+ * slettes det av seg selv, med påmeldingene, beskjedene og svarene.
+ */
+export const ARRANGEMENT_DAGER = 30;
+
 /** Hvor lenge et varsel blir liggende i appens varslingssenter. */
 export const VARSEL_DAGER = 30;
 

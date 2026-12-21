@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { hentAlle } from "@/lib/data";
 import { krevAdmin } from "@/lib/auth";
-import { pameldingsstatus, sesongFor } from "@skjold/delt";
+import { ARRANGEMENT_DAGER, pameldingsstatus, sesongFor } from "@skjold/delt";
 import { dato, klokka, ukedag } from "@skjold/delt";
 import { SlettArrangement } from "@/components/SlettArrangement";
 
@@ -29,6 +29,10 @@ export default async function AlleArrangementer() {
 
       <Liste tittel="Kommende" rader={kommende} />
       <Liste tittel="Tidligere" rader={tidligere} />
+      <p className="stille" style={{ marginTop: "1rem" }}>
+        Et arrangement slettes av seg selv {ARRANGEMENT_DAGER} dager etter at det er ferdig, med
+        lista over påmeldte. Last ned lista først hvis dere trenger den lenger.
+      </p>
     </section>
   );
 }

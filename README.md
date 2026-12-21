@@ -214,10 +214,10 @@ selv gjort at ingen oppdatering passet til byggene som er ute.
   ikke bare i butikkoppføringen. Den bør leses av noen som kan personvern før
   dere sender inn, og må endres i samme slengen som dere endrer hva som lagres
   eller deles.
-- **Sletterutinen står i erklæringen, men ingenting utfører den.** Teksten sier
-  at oppgaver slettes ett til to døgn etter at de har vært; i dag må noen gjøre
-  det for hånd fra **Alle arrangementer**. Enten holder dere rutinen, eller så
-  bør cron-jobben rydde selv.
+- **Arrangementer slettes av seg selv** 30 dager etter at de er ferdige, med
+  påmeldinger, beskjeder og svar (`ARRANGEMENT_DAGER` i `delt/src/typer.ts`).
+  Det samme står i personvernerklæringen, så endrer dere det ene, må dere endre
+  det andre.
 - **Serveren står i Amsterdam**, innenfor EØS. Flytter dere den ut igjen, må
   personvernerklæringen endres i samme slengen — og overføringen trenger da et
   grunnlag.
@@ -482,8 +482,8 @@ Brevo blir svarene bare liggende i admin.
 Tilgangen styres på samme måte som telefonnumrene: beskjedene følger med
 API-svaret, og svar kan sendes, bare med en gyldig påmeldings-id i
 `x-pamelding-id`. Navnet på et svar hentes fra påmeldingen, ikke fra appen, og
-hver påmelding kan sende høyst 20 svar i døgnet. Beskjeder og svar slettes 30
-dager etter arrangementet.
+hver påmelding kan sende høyst 20 svar i døgnet. Beskjeder og svar slettes
+sammen med arrangementet, 30 dager etter at det er ferdig.
 
 Det ble valgt bort å lage en ekte gruppechat. Uten innlogging kan hvem som helst
 skrive i et hvilket som helst navn, de eldre som blir meldt på av andre ville
@@ -527,7 +527,8 @@ frivillige»-varsler som ikke kom av gårde da arrangementet ble publisert, og
 sender beskjed til `VARSEL_EPOST` om hvem som har bedt om Android-appen siden
 sist. Alle tre merkes som sendt, så ingenting går ut to ganger. Til slutt slettes
 utgåtte varsler fra appens varslingssenter — 30 dager etter arrangementet, eller
-30 dager etter sending når varselet ikke gjelder noe arrangement. Serveren kjører
+30 dager etter sending når varselet ikke gjelder noe arrangement — og arrangementer
+som var ferdige for mer enn 30 dager siden, med alt som hører til dem. Serveren kjører
 den selv hver time, og GitHub Actions kaller ruta som sikkerhetsnett — se
 **Timesjobben** under utrullingen nedenfor. Hver vellykket kjøring skriver
 tidspunktet sitt, så admin kan si fra når den stopper.
