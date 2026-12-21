@@ -230,6 +230,11 @@ export type AdminArrangement = {
   telefoner: number;
   /** Oppgavene, med hvor mange plasser som er ledige. */
   oppgaver: OppgaveValg[];
+  /**
+   * Serien arrangementet hører til: hvor mange det er igjen i den, dette
+   * medregnet, og om noen av dem ligger framover. null når det står alene.
+   */
+  serie: { antall: number; harKommende: boolean } | null;
 };
 
 /**

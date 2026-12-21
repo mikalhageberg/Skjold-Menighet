@@ -11,17 +11,21 @@ import {
 import {
   finnLedigSlug,
   hentArrangementMedId,
+  hentTokensFor,
   lagreArrangement,
   leggTilOppgave,
+  slettArrangement,
+  slettSerie,
   type ArrangementInput,
   type BildeEndring,
 } from "./data";
 import { genererBilder } from "./gemini";
-import { varsleOmNyeOppgaver } from "./varsling";
+import { varsleAvlysning } from "./push";
+import { varsleOmAvlystSerie, varsleOmNyeOppgaver } from "./varsling";
 
 /**
- * Lagring av skjemaet for et arrangement: nytt, en hel serie, eller
- * endringer på et som finnes.
+ * Lagring av skjemaet for et arrangement — nytt, en hel serie, eller
+ * endringer på et som finnes — og avlysning og sletting.
  *
  * Ligger her, og ikke i admin-handlingene, fordi både admin på nettsiden og
  * admin i appen bruker det. Den som kaller, har alt sjekket hvem som er
@@ -200,11 +204,47 @@ export async function lagreArrangementSkjema(id: string | null, inn: Inn): Promi
     console.error("[varsel] Varselet om nye oppgaver feilet", feil);
   }
 
+  oppdaterLister();
+  revalidatePath(`/arrangement/${slug}`);
+  return { ok: true, id: lagretId, antall: gjentakelse?.length ?? 1 };
+}
+
+function oppdaterLister() {
   revalidatePath("/");
   revalidatePath("/admin");
   revalidatePath("/admin/arrangementer");
-  revalidatePath(`/arrangement/${slug}`);
-  return { ok: true, id: lagretId, antall: gjentakelse?.length ?? 1 };
+}
+
+/**
+ * Avlysning, eller sletting av noe som alt er over. Er det framover i tid,
+ * får de frivillige med appen beskjed før lista forsvinner — tokenene må
+ * hentes først, for de går med i dragsuget når arrangementet slettes.
+ */
+export async function avlysArrangement(id: string) {
+  const arrangement = await hentArrangementMedId(id);
+  if (arrangement && new Date(arrangement.starter).getTime() > Date.now()) {
+    try {
+      const tokens = await hentTokensFor(id);
+      if (tokens.length > 0) await varsleAvlysning(arrangement, tokens);
+    } catch (feil) {
+      // Et varsel som ikke gikk skal ikke stå i veien for avlysningen.
+      console.error(`[varsel] Avlysning av «${arrangement.slug}» feilet`, feil);
+    }
+  }
+  await slettArrangement(id);
+  oppdaterLister();
+}
+
+/** Det samme for alle forekomstene i en serie. Hver telefon får ett varsel. */
+export async function avlysSerie(serieId: string) {
+  // Varselet må ut før påmeldingene forsvinner sammen med serien.
+  try {
+    await varsleOmAvlystSerie(serieId);
+  } catch (feil) {
+    console.error(`[varsel] Avlysning av serien «${serieId}» feilet`, feil);
+  }
+  await slettSerie(serieId);
+  oppdaterLister();
 }
 
 /**

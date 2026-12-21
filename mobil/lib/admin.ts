@@ -168,6 +168,7 @@ export async function hentAdminArrangement(id: string): Promise<AdminArrangement
     svar: svar.svar ?? [],
     beskjeder: svar.beskjeder ?? [],
     oppgaver: svar.oppgaver ?? [],
+    serie: svar.serie ?? null,
   };
 }
 
@@ -187,6 +188,22 @@ export async function lagreAdminArrangement(
     );
   } catch (f) {
     return { ok: false, melding: f instanceof Error ? f.message : "Arrangementet ble ikke lagret." };
+  }
+}
+
+/** Avlyser eller sletter. Gir en feilmelding å vise, eller null når det gikk. */
+export async function slettAdminArrangement(
+  id: string,
+  heleSerien: boolean,
+): Promise<string | null> {
+  try {
+    await hent(
+      `/api/admin-app/arrangementer/${encodeURIComponent(id)}${heleSerien ? "?serie=ja" : ""}`,
+      { method: "DELETE" },
+    );
+    return null;
+  } catch (f) {
+    return f instanceof Error ? f.message : "Arrangementet ble ikke slettet.";
   }
 }
 

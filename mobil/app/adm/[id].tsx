@@ -17,9 +17,10 @@ import {
 } from "@skjold/delt";
 import { Knapp, Notis, Tekst } from "@/design/Grunnelementer";
 import { Topplinje } from "@/komponenter/Tilbakeknapp";
+import { bekreft } from "@/design/bekreft";
 import { dagtekst } from "@/design/samtale";
 import { farge, radius, rom, TREFF } from "@/design/tema";
-import { hentAdminArrangement } from "@/lib/admin";
+import { hentAdminArrangement, slettAdminArrangement } from "@/lib/admin";
 
 /**
  * Ett arrangement, slik admin ser det i appen: alle påmeldte med telefon og
@@ -171,7 +172,101 @@ export default function AdminArrangementSkjerm() {
           pameldte.map((p) => <Pameldt key={p.id} p={p} />)
         )}
 
+        <Sletting data={data} />
       </ScrollView>
+    </View>
+  );
+}
+
+/* ── Avlysning og sletting ───────────────────────────────────────────── */
+
+/**
+ * Nederst, så man ikke kommer borti den. Noe som ligger framover blir
+ * avlyst, og de påmeldte med appen får varsel. Noe som er over, blir bare
+ * slettet. De samme reglene som på nettsiden.
+ */
+function Sletting({ data }: { data: AdminArrangement }) {
+  const router = useRouter();
+  const [holderPa, settHolderPa] = useState<"en" | "serie" | null>(null);
+  const [feil, settFeil] = useState<string | null>(null);
+
+  const { arrangement: a, pameldte, telefoner, serie } = data;
+  // En kladd ingen har meldt seg på, er det ingenting å avlyse ved.
+  const kjent = a.publisert || pameldte.length > 0;
+  const avlys = kjent && new Date(a.starter).getTime() > Date.now();
+  const avlysSerien = kjent && Boolean(serie?.harKommende);
+  const utenApp = pameldte.length - telefoner;
+
+  async function slett(heleSerien: boolean) {
+    settFeil(null);
+    settHolderPa(heleSerien ? "serie" : "en");
+    const melding = await slettAdminArrangement(a.id, heleSerien);
+    settHolderPa(null);
+    if (melding) return settFeil(melding);
+    if (router.canGoBack()) router.back();
+    else router.replace("/admin");
+  }
+
+  function sporOmEtt() {
+    const folger = !avlys
+      ? pameldte.length > 0
+        ? "Lista over de påmeldte slettes også. "
+        : ""
+      : [
+          telefoner > 0 ? `${telefoner} av de påmeldte får et varsel i appen. ` : "",
+          utenApp > 0
+            ? `${utenApp} av de påmeldte får ikke varsel, og må få beskjed på en annen måte. Gjør det først, for lista forsvinner. `
+            : "",
+        ].join("");
+    bekreft(
+      `${avlys ? "Avlyse" : "Slette"} «${a.tittel}»?`,
+      `${folger}Dette kan ikke angres.`,
+      avlys ? "Avlys" : "Slett",
+      () => slett(false),
+      true,
+    );
+  }
+
+  function sporOmSerien() {
+    if (!serie) return;
+    bekreft(
+      `${avlysSerien ? "Avlyse" : "Slette"} alle ${serie.antall} i serien?`,
+      `Dette gjelder alle datoene med «${a.tittel}», og listene over de påmeldte. ${
+        serie.harKommende
+          ? "De som meldte seg i appen til noe som kommer, får ett varsel. De andre må få beskjed på en annen måte. "
+          : ""
+      }Dette kan ikke angres.`,
+      avlysSerien ? "Avlys alle" : "Slett alle",
+      () => slett(true),
+      true,
+    );
+  }
+
+  return (
+    <View style={stil.sletting}>
+      {feil ? (
+        <Notis tone="fare">
+          <Tekst>{feil}</Tekst>
+        </Notis>
+      ) : null}
+      <Knapp
+        tittel={avlys ? "Avlys arrangementet" : "Slett arrangementet"}
+        variant="fare"
+        onPress={sporOmEtt}
+        travel={holderPa === "en"}
+        deaktivert={holderPa !== null}
+        fyllBredde
+      />
+      {serie ? (
+        <Knapp
+          tittel={`${avlysSerien ? "Avlys" : "Slett"} hele serien (${serie.antall})`}
+          variant="fare"
+          onPress={sporOmSerien}
+          travel={holderPa === "serie"}
+          deaktivert={holderPa !== null}
+          fyllBredde
+        />
+      ) : null}
     </View>
   );
 }
@@ -308,6 +403,13 @@ const stil = StyleSheet.create({
     borderRadius: radius.knapp,
     alignItems: "center",
     justifyContent: "center",
+  },
+  sletting: {
+    gap: rom.m,
+    marginTop: rom.xl,
+    paddingTop: rom.l,
+    borderTopWidth: 1,
+    borderTopColor: farge.strek,
   },
   inngang: {
     backgroundColor: farge.papir,

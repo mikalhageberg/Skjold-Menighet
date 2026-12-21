@@ -6,17 +6,17 @@ import {
   endreOppgave,
   fjernLedigePlasser,
   hentArrangementMedId,
-  hentTokensFor,
   kopierOppgave,
   leggTilOppgave,
   slettBeskjed,
-  slettArrangement,
-  slettSerie,
 } from "@/lib/data";
 import { meldAv } from "@/lib/pamelding";
-import { varsleOmAvlystSerie } from "@/lib/varsling";
-import { varsleAvlysning } from "@/lib/push";
-import { bildeforslag, lagreArrangementSkjema } from "@/lib/arrangementer";
+import {
+  avlysArrangement,
+  avlysSerie,
+  bildeforslag,
+  lagreArrangementSkjema,
+} from "@/lib/arrangementer";
 import { krevAdmin, demomodus } from "@/lib/auth";
 import { sendBeskjed, sendVarsel } from "@/lib/meldinger";
 import { signIn, signOut } from "@/auth";
@@ -123,45 +123,15 @@ export async function slettSerieAction(data: FormData) {
   const serieId = String(data.get("serie_id") ?? "");
   if (!serieId) return;
 
-  // Varselet må ut før påmeldingene forsvinner sammen med serien.
-  try {
-    await varsleOmAvlystSerie(serieId);
-  } catch (feil) {
-    console.error(`[varsel] Avlysning av serien «${serieId}» feilet`, feil);
-  }
-
-  await slettSerie(serieId);
-  revalidatePath("/");
-  revalidatePath("/admin");
-  revalidatePath("/admin/arrangementer");
+  await avlysSerie(serieId);
   redirect("/admin/arrangementer");
 }
 
-/**
- * Avlysning, eller sletting av noe som alt er over. Er det framover i tid,
- * får de frivillige med appen beskjed før lista forsvinner — tokenene må
- * hentes først, for de går med i dragsuget når arrangementet slettes.
- */
 export async function slettArrangementAction(data: FormData) {
   await krevAdmin();
   const id = String(data.get("id") ?? "");
   if (!id) return;
-
-  const arrangement = await hentArrangementMedId(id);
-  if (arrangement && new Date(arrangement.starter).getTime() > Date.now()) {
-    try {
-      const tokens = await hentTokensFor(id);
-      if (tokens.length > 0) await varsleAvlysning(arrangement, tokens);
-    } catch (feil) {
-      // Et varsel som ikke gikk skal ikke stå i veien for avlysningen.
-      console.error(`[varsel] Avlysning av «${arrangement.slug}» feilet`, feil);
-    }
-  }
-
-  await slettArrangement(id);
-  revalidatePath("/");
-  revalidatePath("/admin");
-  revalidatePath("/admin/arrangementer");
+  await avlysArrangement(id);
   redirect("/admin/arrangementer");
 }
 

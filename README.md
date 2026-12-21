@@ -282,7 +282,8 @@ admin på nettsiden, fra den samme koden (`web/lib/meldinger.ts`).
 **Nytt arrangement** åpner det samme skjemaet som på nettsiden: tider, sted,
 gruppe, gjentakelse, oppgaver, AI-bilde, ansvarlig og publisering. Et arrangement
 som finnes, kan redigeres og en kladd publiseres derfra, men oppgavene på det
-endres på nettsiden, og der er også sletting og avlysning. Nettsiden og appen
+endres på nettsiden. Nederst på arrangementet avlyses eller slettes det, eller
+hele serien det hører til. Nettsiden og appen
 lagrer gjennom den samme koden (`web/lib/arrangementer.ts`). Dato- og
 klokkeslettfeltene (`mobil/design/DatoKlokke.tsx`) er ren JavaScript, så skjemaet
 kan sendes over lufta.
