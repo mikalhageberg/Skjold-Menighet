@@ -189,6 +189,7 @@ export async function sendAdmininvitasjon(
   lenke: string,
   invitertAv: string,
   dager: number,
+  superadmin: boolean,
 ) {
   const trygg = esc(lenke);
 
@@ -201,7 +202,9 @@ export async function sendAdmininvitasjon(
       <h1 style="font-size:24px;margin:0 0 20px;font-weight:600">Opprett brukeren din</h1>
       <p style="margin:0 0 14px;line-height:1.6">${esc(
         invitertAv,
-      )} har invitert deg som administrator. Da kan du legge inn arrangementer, se hvem som har meldt seg, og sende beskjeder til dem.</p>
+      )} har invitert deg som ${superadmin ? "superadmin" : "administrator"}. Da kan du legge inn arrangementer, se hvem som har meldt seg, og sende beskjeder til dem.${
+        superadmin ? " Du kan også invitere og fjerne andre administratorer." : ""
+      }</p>
       <p style="margin:0 0 20px">
         <a href="${trygg}" style="display:inline-block;background:#16302A;color:#FAFBF8;text-decoration:none;padding:14px 24px;font-family:Helvetica,Arial,sans-serif;font-size:16px">Velg passord</a>
       </p>

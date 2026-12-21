@@ -403,7 +403,7 @@ brukernavn, navn og passord. Kjører du den med et brukernavn som finnes, settes
 nytt passord i stedet, og du kan gjøre personen til superadmin.
 
 Resten inviteres på nettsiden: en superadmin skriver e-postadressen på
-`/admin/administratorer`, og den nye får en lenke for å oppgi navn og telefon og
+`/admin/administratorer`, velger om den nye også skal være superadmin, og den nye får en lenke for å oppgi navn og telefon og
 velge passord. E-postadressen blir brukernavnet. Lenken virker i sju dager og bare
 én gang, og databasen har bare en hash av den (`admin_invitasjoner`). Går ikke
 e-posten, vises lenken for superadmin, så den kan sendes for hånd. Koden ligger i

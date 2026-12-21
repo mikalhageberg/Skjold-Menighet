@@ -29,6 +29,15 @@ export function InviterAdmin() {
           required
         />
       </div>
+      <div className="valg__post">
+        <label className="avkryss">
+          <input type="checkbox" className="avkryss__boks" name="superadmin" value="på" />
+          <span className="avkryss__tekst">Gjør til superadmin</span>
+        </label>
+        <p className="felt__hjelp valg__hjelp">
+          En superadmin kan også invitere og fjerne administratorer.
+        </p>
+      </div>
       <button type="submit" className="knapp" disabled={venter}>
         {venter ? "Sender …" : "Send invitasjon"}
       </button>

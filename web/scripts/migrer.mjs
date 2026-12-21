@@ -108,6 +108,7 @@ try {
   leggTilKolonne("administratorer", "epost", "text");
   leggTilKolonne("administratorer", "telefon", "text");
   leggTilKolonne("administratorer", "superadmin", "integer not null default 0");
+  leggTilKolonne("admin_invitasjoner", "superadmin", "integer not null default 0");
 
   // Noen må kunne invitere de andre. Er det ingen superadmin, blir det den
   // som ble lagt til først. Flere gjøres til det med «npm run ny-admin».

@@ -52,13 +52,23 @@ export function hentAdministratorer(): Administrator[] {
   return rader.map((r) => ({ ...r, superadmin: r.superadmin === 1 }));
 }
 
-export type Invitasjon = { id: string; epost: string; opprettet: string; utloper: string };
+export type Invitasjon = {
+  id: string;
+  epost: string;
+  opprettet: string;
+  utloper: string;
+  superadmin: boolean;
+};
 
 export function hentInvitasjoner(): Invitasjon[] {
   if (!harDatabase()) return [];
-  return hentDb()
-    .prepare(`select id, epost, opprettet, utloper from admin_invitasjoner order by opprettet desc`)
-    .all() as Invitasjon[];
+  const rader = hentDb()
+    .prepare(
+      `select id, epost, opprettet, utloper, superadmin
+         from admin_invitasjoner order by opprettet desc`,
+    )
+    .all() as (Omit<Invitasjon, "superadmin"> & { superadmin: number })[];
+  return rader.map((r) => ({ ...r, superadmin: r.superadmin === 1 }));
 }
 
 /**
@@ -82,7 +92,11 @@ export function fjernAdministrator(av: Innlogget, id: string): Svar {
 /** `lenke` er med bare når e-posten ikke gikk, så den kan sendes for hånd. */
 export type Invitasjonssvar = { ok: boolean; melding: string; lenke?: string };
 
-export async function inviterAdmin(av: Innlogget, oppgitt: string): Promise<Invitasjonssvar> {
+export async function inviterAdmin(
+  av: Innlogget,
+  oppgitt: string,
+  superadmin: boolean,
+): Promise<Invitasjonssvar> {
   if (!harDatabase()) return UTEN_DATABASE;
 
   const epost = oppgitt.trim().toLowerCase();
@@ -97,11 +111,12 @@ export async function inviterAdmin(av: Innlogget, oppgitt: string): Promise<Invi
   const na = Date.now();
   // Inviteres den samme på nytt, slutter den forrige lenken å virke.
   db.prepare(
-    `insert into admin_invitasjoner (id, epost, nokkel_hash, invitert_av, opprettet, utloper)
-     values (?, ?, ?, ?, ?, ?)
+    `insert into admin_invitasjoner (id, epost, nokkel_hash, invitert_av, opprettet, utloper, superadmin)
+     values (?, ?, ?, ?, ?, ?, ?)
      on conflict(epost) do update set
        nokkel_hash = excluded.nokkel_hash, invitert_av = excluded.invitert_av,
-       opprettet = excluded.opprettet, utloper = excluded.utloper`,
+       opprettet = excluded.opprettet, utloper = excluded.utloper,
+       superadmin = excluded.superadmin`,
   ).run(
     randomUUID(),
     epost,
@@ -109,10 +124,11 @@ export async function inviterAdmin(av: Innlogget, oppgitt: string): Promise<Invi
     av.id,
     new Date(na).toISOString(),
     new Date(na + INVITASJON_DAGER * 86400_000).toISOString(),
+    superadmin ? 1 : 0,
   );
 
   const lenke = `${await nettadresse()}/admin/ny-bruker/${nokkel}`;
-  const sendt = await sendAdmininvitasjon(epost, lenke, av.navn, INVITASJON_DAGER);
+  const sendt = await sendAdmininvitasjon(epost, lenke, av.navn, INVITASJON_DAGER, superadmin);
   if (sendt.sendt) return { ok: true, melding: `Invitasjonen er sendt til ${epost}.` };
   return {
     ok: false,
@@ -126,11 +142,11 @@ export async function sendInvitasjonPaaNytt(
   id: string,
 ): Promise<Invitasjonssvar> {
   if (!harDatabase()) return UTEN_DATABASE;
-  const rad = hentDb().prepare(`select epost from admin_invitasjoner where id = ?`).get(id) as
-    | { epost: string }
+  const rad = hentDb().prepare(`select epost, superadmin from admin_invitasjoner where id = ?`).get(id) as
+    | { epost: string; superadmin: number }
     | undefined;
   if (!rad) return { ok: false, melding: "Invitasjonen finnes ikke lenger." };
-  return inviterAdmin(av, rad.epost);
+  return inviterAdmin(av, rad.epost, rad.superadmin === 1);
 }
 
 export function trekkInvitasjon(id: string) {
@@ -190,15 +206,15 @@ export async function fullforInvitasjon(
   // Invitasjonen brukes opp i samme slengen, så to trykk ikke gir to brukere.
   const laget = db.transaction(() => {
     const brukt = db
-      .prepare(`delete from admin_invitasjoner where nokkel_hash = ?`)
-      .run(hashNokkel(nokkel));
-    if (brukt.changes !== 1) return false;
+      .prepare(`delete from admin_invitasjoner where nokkel_hash = ? returning superadmin`)
+      .get(hashNokkel(nokkel)) as { superadmin: number } | undefined;
+    if (!brukt) return false;
     if (db.prepare(`select 1 from administratorer where lower(brukernavn) = ?`).get(epost))
       return false;
     db.prepare(
       `insert into administratorer
-         (id, brukernavn, navn, epost, telefon, passord_hash, opprettet)
-       values (?, ?, ?, ?, ?, ?, ?)`,
+         (id, brukernavn, navn, epost, telefon, passord_hash, opprettet, superadmin)
+       values (?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       randomUUID(),
       epost,
@@ -207,6 +223,7 @@ export async function fullforInvitasjon(
       person.telefon,
       passordHash,
       new Date().toISOString(),
+      brukt.superadmin,
     );
     return true;
   })();

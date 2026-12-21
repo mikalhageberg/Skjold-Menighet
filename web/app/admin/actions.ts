@@ -69,7 +69,11 @@ export async function inviterAdminAction(
   data: FormData,
 ): Promise<InvitasjonSvar> {
   const admin = await krevSuperadmin();
-  const svar = await inviterAdmin(admin, String(data.get("epost") ?? ""));
+  const svar = await inviterAdmin(
+    admin,
+    String(data.get("epost") ?? ""),
+    data.get("superadmin") === "på",
+  );
   revalidatePath("/admin/administratorer");
   return svar;
 }

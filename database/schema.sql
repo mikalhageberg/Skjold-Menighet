@@ -294,7 +294,9 @@ create table if not exists admin_invitasjoner (
   nokkel_hash  text not null unique,
   invitert_av  text references administratorer(id) on delete set null,
   opprettet    text not null,
-  utloper      text not null
+  utloper      text not null,
+  -- 1 = brukeren blir superadmin når den opprettes.
+  superadmin   integer not null default 0
 );
 
 -- Innlogginger fra appen. Nettsiden har økten i en signert

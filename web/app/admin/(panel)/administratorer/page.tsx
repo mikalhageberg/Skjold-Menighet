@@ -56,7 +56,15 @@ export default async function Administratorer() {
               <tbody>
                 {invitasjoner.map((i) => (
                   <tr key={i.id}>
-                    <td>{i.epost}</td>
+                    <td>
+                      {i.epost}
+                      {i.superadmin && (
+                        <>
+                          <br />
+                          <span className="stille">Superadmin</span>
+                        </>
+                      )}
+                    </td>
                     <td>{dato(new Date(i.opprettet))}</td>
                     <td>
                       {i.utloper > na ? `Virker til ${dato(new Date(i.utloper))}` : "Har gått ut"}
