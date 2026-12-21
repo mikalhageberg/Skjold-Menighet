@@ -116,7 +116,7 @@ export async function opprettBrukerAction(_forrige: Svar, data: FormData): Promi
     await signIn("credentials", {
       brukernavn: svar.brukernavn,
       passord,
-      redirectTo: "/admin",
+      redirectTo: "/admin/velkommen",
     });
   } catch (feil) {
     // Brukeren er laget. Går ikke innloggingen, kan man logge inn selv.
