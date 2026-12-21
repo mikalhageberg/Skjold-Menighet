@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
-import { Stack, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { Felt, Knapp, Notis, Tekst } from "@/design/Grunnelementer";
+import { Topplinje } from "@/komponenter/Tilbakeknapp";
 import { TastaturRulle } from "@/design/Tastatur";
 import { rom } from "@/design/tema";
 import { loggInn } from "@/lib/admin";
@@ -36,8 +37,8 @@ export default function AdminInnlogging() {
   }
 
   return (
-    <>
-      <Stack.Screen options={{ title: "For administratorer" }} />
+    <View style={{ flex: 1 }}>
+      <Topplinje fra="Mine vakter" />
       <TastaturRulle contentContainerStyle={stil.innhold} keyboardShouldPersistTaps="handled">
         <View style={{ gap: rom.s }}>
           <Tekst variant="stor">Logg inn som admin</Tekst>
@@ -85,7 +86,7 @@ export default function AdminInnlogging() {
           før.
         </Tekst>
       </TastaturRulle>
-    </>
+    </View>
   );
 }
 

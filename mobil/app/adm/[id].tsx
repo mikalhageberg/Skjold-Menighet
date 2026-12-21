@@ -8,7 +8,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   klokka,
   langDato,
@@ -16,6 +16,7 @@ import {
   type PameldingMedOppgaver,
 } from "@skjold/delt";
 import { Knapp, Notis, Tekst } from "@/design/Grunnelementer";
+import { Topplinje } from "@/komponenter/Tilbakeknapp";
 import { dagtekst } from "@/design/samtale";
 import { farge, radius, rom, TREFF } from "@/design/tema";
 import { hentAdminArrangement } from "@/lib/admin";
@@ -57,8 +58,8 @@ export default function AdminArrangementSkjerm() {
 
   if (!data) {
     return (
-      <>
-        <Stack.Screen options={{ title: "Arrangement" }} />
+      <View style={{ flex: 1 }}>
+        <Topplinje fra="Admin" />
         <View style={stil.midt}>
           {feil ? (
             <Notis tone="fare">
@@ -74,7 +75,7 @@ export default function AdminArrangementSkjerm() {
             <ActivityIndicator color={farge.granMyk} />
           )}
         </View>
-      </>
+      </View>
     );
   }
 
@@ -83,8 +84,8 @@ export default function AdminArrangementSkjerm() {
   const utenApp = pameldte.length - telefoner;
 
   return (
-    <>
-      <Stack.Screen options={{ title: a.tittel }} />
+    <View style={{ flex: 1 }}>
+      <Topplinje fra="Admin" />
       <ScrollView
         contentContainerStyle={stil.innhold}
         refreshControl={
@@ -128,7 +129,7 @@ export default function AdminArrangementSkjerm() {
         )}
 
       </ScrollView>
-    </>
+    </View>
   );
 }
 

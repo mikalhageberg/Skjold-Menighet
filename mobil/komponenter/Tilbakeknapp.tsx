@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tekst } from "@/design/Grunnelementer";
 import { farge, rom, TREFF } from "@/design/tema";
 
@@ -41,7 +42,28 @@ export function Tilbakeknapp({ fra = "Tilbake" }: { fra?: string }) {
   );
 }
 
+/**
+ * En topplinje med bare tilbakeknappen, for skjermer som har tittelen sin
+ * i innholdet. Den brukes i stedet for systemets topplinje, som på iOS 26
+ * tegner tilbakeknappen som en glassknapp. Fra fanene virket den ikke.
+ */
+export function Topplinje({ fra }: { fra?: string }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[stil.topplinje, { paddingTop: insets.top }]}>
+      <Tilbakeknapp fra={fra} />
+    </View>
+  );
+}
+
 const stil = StyleSheet.create({
+  topplinje: {
+    backgroundColor: farge.kalk,
+    borderBottomWidth: 1,
+    borderBottomColor: farge.strekSvak,
+    paddingHorizontal: rom.m,
+    paddingBottom: rom.xs,
+  },
   knapp: {
     flexDirection: "row",
     alignItems: "center",

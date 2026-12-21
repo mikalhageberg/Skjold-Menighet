@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Stack } from "expo-router";
 import type { Gruppe } from "@skjold/delt";
 import { Avkryss, Felt, Knapp, Notis, Tekst } from "@/design/Grunnelementer";
+import { Topplinje } from "@/komponenter/Tilbakeknapp";
 import { TastaturRulle } from "@/design/Tastatur";
 import { bekreft } from "@/design/bekreft";
 import { rom } from "@/design/tema";
@@ -81,9 +81,12 @@ export default function AdminVarsel() {
   }
 
   return (
-    <>
-      <Stack.Screen options={{ title: "Send varsel" }} />
+    <View style={{ flex: 1 }}>
+      <Topplinje fra="Admin" />
       <TastaturRulle contentContainerStyle={stil.innhold} keyboardShouldPersistTaps="handled">
+        <Tekst variant="stor" accessibilityRole="header">
+          Send varsel
+        </Tekst>
         <Tekst farget="myk">
           Varselet kommer opp på telefonen som en vanlig melding. Skal det bare til dem som
           har meldt seg på noe, send en beskjed fra arrangementet i stedet.
@@ -162,7 +165,7 @@ export default function AdminVarsel() {
 
         <Knapp tittel="Send varselet" onPress={spor} travel={sender} fyllBredde />
       </TastaturRulle>
-    </>
+    </View>
   );
 }
 

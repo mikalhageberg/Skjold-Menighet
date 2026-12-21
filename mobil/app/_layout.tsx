@@ -108,10 +108,11 @@ export default function Rot() {
         <Stack.Screen name="arrangement/[slug]" options={{ headerShown: false }} />
         <Stack.Screen name="meld-pa/[slug]" options={{ headerShown: false }} />
         <Stack.Screen name="beskjeder/[slug]" options={{ headerShown: false }} />
-        <Stack.Screen name="adm/logg-inn" options={{ title: "For administratorer" }} />
-        <Stack.Screen name="adm/[id]" options={{ title: "Arrangement" }} />
-        <Stack.Screen name="adm/varsel" options={{ title: "Send varsel" }} />
-        {/* Samtalen har sin egen topplinje, som beskjedene til de frivillige. */}
+        {/* Admin-skjermene har også sin egen tilbakeknapp. Systemets, som
+            på iOS 26 er en glassknapp, virket ikke fra admin-fanen. */}
+        <Stack.Screen name="adm/logg-inn" options={{ headerShown: false }} />
+        <Stack.Screen name="adm/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="adm/varsel" options={{ headerShown: false }} />
         <Stack.Screen name="adm/samtale/[id]" options={{ headerShown: false }} />
       </Stack>
       {!harProfil && <Redirect href="/velkommen" />}
