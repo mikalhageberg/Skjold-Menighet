@@ -1,5 +1,6 @@
 import type { AdminArrangement, ArrangementSkjemaInn } from "@skjold/delt";
 import {
+  hentAnsvarligTelefon,
   hentArrangementerISerie,
   hentArrangementMedId,
   hentBeskjeder,
@@ -36,6 +37,7 @@ export async function GET(foresporsel: Request, { params }: { params: Promise<{ 
       : [];
     const svarkropp: AdminArrangement = {
       arrangement,
+      ansvarlig_telefon: await hentAnsvarligTelefon(id),
       pameldte,
       beskjeder,
       svar,

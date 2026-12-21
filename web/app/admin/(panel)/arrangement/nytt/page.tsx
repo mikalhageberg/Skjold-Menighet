@@ -1,11 +1,12 @@
 import { krevAdmin } from "@/lib/auth";
 import { ArrangementSkjema } from "@/components/ArrangementSkjema";
+import { hentAdminprofil } from "@/lib/administratorer";
 import { hentGrupper } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
 export default async function NyttArrangement() {
-  await krevAdmin();
+  const admin = await krevAdmin();
   const grupper = await hentGrupper();
 
   return (
@@ -18,7 +19,7 @@ export default async function NyttArrangement() {
       </header>
 
       <div className="kort" style={{ marginTop: "2rem", maxWidth: "48rem" }}>
-        <ArrangementSkjema grupper={grupper} />
+        <ArrangementSkjema grupper={grupper} ansvarlig={hentAdminprofil(admin.id)} />
       </div>
     </section>
   );

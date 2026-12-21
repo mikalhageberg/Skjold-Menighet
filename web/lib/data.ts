@@ -547,14 +547,33 @@ export async function reserverAvbudsvarsel(arrangementId: string): Promise<boole
 export type ArrangementInput = Omit<
   Arrangement,
   "id" | "opprettet" | "bilde_generert" | "serie_id"
->;
+> & {
+  /** undefined = ikke rør nummeret. */
+  ansvarlig_telefon?: string | null;
+};
+
+/** Numrene i demomodus. Holdes utenfor arrangementet, som er åpent for alle. */
+const demoTelefoner = new Map<string, string | null>();
+
+/**
+ * Telefonnummeret til den ansvarlige. Ligger med vilje ikke på
+ * `Arrangement`: det sendes til hvem som helst, også til nettleseren, og
+ * numre skal bare vises for admin og dem som selv står på lista.
+ */
+export async function hentAnsvarligTelefon(arrangementId: string): Promise<string | null> {
+  if (!harDatabase()) return demoTelefoner.get(arrangementId) ?? null;
+  const rad = hentDb()
+    .prepare(`select ansvarlig_telefon from arrangementer where id = ?`)
+    .get(arrangementId) as { ansvarlig_telefon: string | null } | undefined;
+  return rad?.ansvarlig_telefon ?? null;
+}
 
 /** undefined = ikke rør bildet, null = fjern det, ellers sett dette bildet. */
 export type BildeEndring = { data: Buffer; mimeType: string } | null | undefined;
 
 export async function lagreArrangement(
   id: string | null,
-  input: ArrangementInput,
+  { ansvarlig_telefon, ...input }: ArrangementInput,
   bildeEndring?: BildeEndring,
   serieId?: string | null,
 ) {
@@ -563,6 +582,7 @@ export async function lagreArrangement(
     if (id) {
       const i = lager.arrangementer.findIndex((a) => a.id === id);
       if (i >= 0) lager.arrangementer[i] = { ...lager.arrangementer[i], ...input };
+      if (ansvarlig_telefon !== undefined) demoTelefoner.set(id, ansvarlig_telefon);
       return id;
     }
     const nyId = `d${Date.now()}`;
@@ -573,6 +593,7 @@ export async function lagreArrangement(
       id: nyId,
       opprettet: new Date().toISOString(),
     });
+    demoTelefoner.set(nyId, ansvarlig_telefon ?? null);
     return nyId;
   }
 
@@ -613,6 +634,14 @@ export async function lagreArrangement(
     for (const g of input.gruppe_ider) leggInn.run(arrangementId, g);
   };
 
+  const settTelefon = (arrangementId: string) => {
+    if (ansvarlig_telefon === undefined) return;
+    db.prepare(`update arrangementer set ansvarlig_telefon = ? where id = ?`).run(
+      ansvarlig_telefon,
+      arrangementId,
+    );
+  };
+
   // Samlet, så et arrangement aldri blir stående uten gruppene sine — da
   // ville varselet gått til alle.
   return db.transaction(() => {
@@ -635,6 +664,7 @@ export async function lagreArrangement(
         ).run({ ...bildeFelt, id });
       }
       settGrupper(id);
+      settTelefon(id);
       return id;
     }
 
@@ -659,6 +689,7 @@ export async function lagreArrangement(
       endret: na,
     });
     settGrupper(nyId);
+    settTelefon(nyId);
     return nyId;
   })();
 }

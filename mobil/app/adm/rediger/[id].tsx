@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import type { ArrangementMedAntall } from "@skjold/delt";
+import type { AdminArrangement } from "@skjold/delt";
 import { Knapp, Notis, Tekst } from "@/design/Grunnelementer";
 import { ArrangementSkjema } from "@/komponenter/ArrangementSkjema";
 import { Topplinje } from "@/komponenter/Tilbakeknapp";
@@ -12,13 +12,13 @@ import { hentAdminArrangement } from "@/lib/admin";
 export default function RedigerArrangement() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const [arrangement, settArrangement] = useState<ArrangementMedAntall | null>(null);
+  const [data, settData] = useState<AdminArrangement | null>(null);
   const [feil, settFeil] = useState<string | null>(null);
 
   const last = useCallback(async () => {
     settFeil(null);
     try {
-      settArrangement((await hentAdminArrangement(String(id))).arrangement);
+      settData(await hentAdminArrangement(String(id)));
     } catch (f) {
       settFeil(f instanceof Error ? f.message : "Fikk ikke hentet arrangementet.");
     }
@@ -28,7 +28,7 @@ export default function RedigerArrangement() {
     last();
   }, [last]);
 
-  if (!arrangement) {
+  if (!data) {
     return (
       <View style={{ flex: 1 }}>
         <Topplinje />
@@ -48,11 +48,12 @@ export default function RedigerArrangement() {
 
   return (
     <ArrangementSkjema
-      arrangement={arrangement}
+      arrangement={data.arrangement}
+      ansvarligTelefon={data.ansvarlig_telefon}
       fra="Arrangementet"
       vedLagret={() => {
         if (router.canGoBack()) router.back();
-        else router.replace(`/adm/${arrangement.id}`);
+        else router.replace(`/adm/${data.arrangement.id}`);
       }}
     />
   );

@@ -23,7 +23,7 @@ import { TastaturRulle } from "@/design/Tastatur";
 import { bekreft } from "@/design/bekreft";
 import { farge, radius, rom, TREFF } from "@/design/tema";
 import { API_BASE, hentGrupper } from "@/lib/api";
-import { hentBildeforslag, lagreAdminArrangement } from "@/lib/admin";
+import { hentAdminprofil, hentBildeforslag, lagreAdminArrangement } from "@/lib/admin";
 
 /**
  * Skjemaet for et arrangement i admin i appen: de samme feltene som på
@@ -45,10 +45,12 @@ function delTid(iso: string | null | undefined): Tid {
 
 export function ArrangementSkjema({
   arrangement,
+  ansvarligTelefon,
   fra,
   vedLagret,
 }: {
   arrangement?: Arrangement;
+  ansvarligTelefon?: string | null;
   /** Teksten på tilbakeknappen. */
   fra: string;
   vedLagret: (id: string, antall: number) => void;
@@ -66,6 +68,7 @@ export function ArrangementSkjema({
     krev_epost: arrangement?.krev_epost ?? false,
     ansvarlig_navn: arrangement?.ansvarlig_navn ?? "",
     ansvarlig_epost: arrangement?.ansvarlig_epost ?? "",
+    ansvarlig_telefon: ansvarligTelefon ?? "",
     publisert: arrangement?.publisert ?? true,
     gruppe_ider: arrangement?.gruppe_ider ?? [],
   });
@@ -97,6 +100,7 @@ export function ArrangementSkjema({
   }, []);
   useEffect(hentGruppene, [hentGruppene]);
 
+  type Felter = typeof felt;
   const sett = <K extends keyof typeof felt>(navn: K, verdi: (typeof felt)[K]) =>
     settFelt((f) => ({ ...f, [navn]: verdi }));
 
@@ -107,6 +111,34 @@ export function ArrangementSkjema({
   ]);
   const forst = useRef(alt);
   const endret = alt !== forst.current;
+
+  // Et nytt arrangement får den innloggede som ansvarlig. Det regnes ikke
+  // som en endring, og skriver ikke over noe man alt har rukket å skrive.
+  // Får vi ikke svar, står feltene tomme og kan fylles ut for hånd.
+  useEffect(() => {
+    if (!nytt) return;
+    let aktiv = true;
+    hentAdminprofil()
+      .then((p) => {
+        if (!p || !aktiv) return;
+        const fyll = (f: Felter): Felter =>
+          f.ansvarlig_navn || f.ansvarlig_epost || f.ansvarlig_telefon
+            ? f
+            : {
+                ...f,
+                ansvarlig_navn: p.navn,
+                ansvarlig_epost: p.epost,
+                ansvarlig_telefon: p.telefon,
+              };
+        const [startfelt, ...resten] = JSON.parse(forst.current) as [Felter, ...unknown[]];
+        forst.current = JSON.stringify([fyll(startfelt), ...resten]);
+        settFelt(fyll);
+      })
+      .catch(() => {});
+    return () => {
+      aktiv = false;
+    };
+  }, [nytt]);
 
   const forTilbake = useCallback(
     (ga: () => void) => {
@@ -464,7 +496,8 @@ export function ArrangementSkjema({
 
         <Bolk tittel="Ansvarlig">
           <Tekst variant="liten" farget="myk">
-            Den de frivillige skal forholde seg til. Navnet står på arrangementssiden.
+            Den de frivillige skal forholde seg til. Navn og e-post står åpent på nettsiden.
+            Telefonnummeret ser bare de som har meldt seg på.
           </Tekst>
           <Felt
             etikett="Navn"
@@ -479,6 +512,13 @@ export function ArrangementSkjema({
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
+          />
+          <Felt
+            etikett="Telefon"
+            value={felt.ansvarlig_telefon}
+            onChangeText={(v) => sett("ansvarlig_telefon", v)}
+            keyboardType="phone-pad"
+            maxLength={40}
           />
         </Bolk>
 

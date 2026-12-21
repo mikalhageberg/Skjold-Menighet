@@ -5,8 +5,9 @@
  * Kjør:  npm run ny-admin
  *
  * Passordet skrives inn skjult og lagres aldri — bare en argon2-hash.
- * Det finnes med vilje ingen selvbetjent registrering; folk kommer inn
- * her, av noen som allerede har tilgang til serveren.
+ *
+ * Den første administratoren legges til her og blir superadmin. Resten kan
+ * superadmin invitere på /admin/administratorer.
  */
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
@@ -63,6 +64,13 @@ try {
 
   const navn = (await les.question("Navn: ")).trim();
 
+  const { antall } = db
+    .prepare(`select count(*) as antall from administratorer where superadmin = 1`)
+    .get();
+  const superadmin =
+    antall === 0 ||
+    /^j/i.test((await les.question("Skal kunne invitere andre (superadmin)? (j/N): ")).trim());
+
   const passord = await lesSkjult("Passord (minst 10 tegn): ");
   if (passord.length < 10) throw new Error("Passordet må være minst 10 tegn.");
 
@@ -78,18 +86,21 @@ try {
 
   if (eksisterende) {
     db.prepare(
-      `update administratorer set passord_hash = ?, navn = coalesce(?, navn) where brukernavn = ?`,
+      `update administratorer set passord_hash = ?, navn = coalesce(?, navn),
+              superadmin = max(superadmin, ?)
+        where brukernavn = ?`,
     ).run(
       passordHash,
       navn || null,
+      superadmin ? 1 : 0,
       brukernavn,
     );
     console.log(`\nPassordet til ${brukernavn} er endret.`);
   } else {
     db.prepare(
-      `insert into administratorer (id, brukernavn, navn, passord_hash, opprettet)
-       values (?, ?, ?, ?, ?)`,
-    ).run(randomUUID(), brukernavn, navn || null, passordHash, na);
+      `insert into administratorer (id, brukernavn, navn, passord_hash, opprettet, superadmin)
+       values (?, ?, ?, ?, ?, ?)`,
+    ).run(randomUUID(), brukernavn, navn || null, passordHash, na, superadmin ? 1 : 0);
     console.log(`\n${brukernavn} kan nå logge inn på /admin.`);
   }
 } catch (feil) {

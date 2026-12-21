@@ -45,6 +45,8 @@ create table if not exists arrangementer (
   krev_epost        integer not null default 0,
   ansvarlig_navn    text,
   ansvarlig_epost   text,
+  -- Vises bare for admin og for dem som selv står på lista, i appen.
+  ansvarlig_telefon text,
   publisert         integer not null default 0,
   -- Tidspunktet pushvarselet «det trengs frivillige til noe nytt» gikk ut.
   -- Null til det er sendt; sikrer at det bare går én gang per arrangement.
@@ -265,10 +267,9 @@ create table if not exists varsel_mottakere (
 create index if not exists varsel_mottakere_token_idx on varsel_mottakere (expo_token);
 
 -- ── Administratorer ───────────────────────────────────────────────────
--- De som skal inn på /admin. Brukernavn og passord — ingen e-post, for
--- adressen ble aldri brukt til noe annet enn å logge inn med.
--- Passordet lagres aldri, bare en argon2-hash.
--- Legg til folk med:  npm run ny-admin
+-- De som skal inn på /admin. Passordet lagres aldri, bare en argon2-hash.
+-- En superadmin inviterer nye på /admin/administratorer, og da er
+-- brukernavnet e-postadressen. Den første legges til med:  npm run ny-admin
 
 create table if not exists administratorer (
   id             text primary key,
@@ -276,7 +277,24 @@ create table if not exists administratorer (
   navn           text,
   passord_hash   text not null,
   opprettet      text not null,
-  sist_innlogget text
+  sist_innlogget text,
+  -- Fylles ut som ansvarlig på nye arrangementer.
+  epost          text,
+  telefon        text,
+  -- 1 = kan invitere nye administratorer.
+  superadmin     integer not null default 0
+);
+
+-- Invitasjoner som ikke er brukt ennå. Lenken i e-posten har en tilfeldig
+-- nøkkel; her ligger bare en sha256-hash av den. Raden slettes når brukeren
+-- er opprettet, så en lenke virker bare én gang.
+create table if not exists admin_invitasjoner (
+  id           text primary key,
+  epost        text not null unique,
+  nokkel_hash  text not null unique,
+  invitert_av  text references administratorer(id) on delete set null,
+  opprettet    text not null,
+  utloper      text not null
 );
 
 -- Innlogginger fra appen. Nettsiden har økten i en signert

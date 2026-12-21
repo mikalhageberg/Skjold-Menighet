@@ -17,7 +17,14 @@ import {
   bildeforslag,
   lagreArrangementSkjema,
 } from "@/lib/arrangementer";
-import { krevAdmin, demomodus } from "@/lib/auth";
+import {
+  fullforInvitasjon,
+  inviterAdmin,
+  lagreAdminprofil,
+  sendInvitasjonPaaNytt,
+  trekkInvitasjon,
+} from "@/lib/administratorer";
+import { krevAdmin, krevSuperadmin, demomodus } from "@/lib/auth";
 import { sendBeskjed, sendVarsel } from "@/lib/meldinger";
 import { signIn, signOut } from "@/auth";
 import { AuthError } from "next-auth";
@@ -52,6 +59,72 @@ export async function loggUt() {
   await signOut({ redirectTo: "/admin/logg-inn" });
 }
 
+/* ── Administratorer ─────────────────────────────────────────────────── */
+
+export type InvitasjonSvar = Svar & { lenke?: string };
+
+export async function inviterAdminAction(
+  _forrige: InvitasjonSvar,
+  data: FormData,
+): Promise<InvitasjonSvar> {
+  const admin = await krevSuperadmin();
+  const svar = await inviterAdmin(admin, String(data.get("epost") ?? ""));
+  revalidatePath("/admin/administratorer");
+  return svar;
+}
+
+export async function sendInvitasjonPaaNyttAction(
+  _forrige: InvitasjonSvar,
+  data: FormData,
+): Promise<InvitasjonSvar> {
+  const admin = await krevSuperadmin();
+  const svar = await sendInvitasjonPaaNytt(admin, String(data.get("id") ?? ""));
+  revalidatePath("/admin/administratorer");
+  return svar;
+}
+
+export async function trekkInvitasjonAction(data: FormData) {
+  await krevSuperadmin();
+  trekkInvitasjon(String(data.get("id") ?? ""));
+  revalidatePath("/admin/administratorer");
+}
+
+/** Den inviterte lager brukeren sin. Nøkkelen fra e-posten er tilgangen. */
+export async function opprettBrukerAction(_forrige: Svar, data: FormData): Promise<Svar> {
+  const passord = String(data.get("passord") ?? "");
+  const svar = await fullforInvitasjon(String(data.get("nokkel") ?? ""), {
+    navn: String(data.get("navn") ?? ""),
+    telefon: String(data.get("telefon") ?? ""),
+    passord,
+    gjentatt: String(data.get("gjentatt") ?? ""),
+  });
+  if (!svar.ok) return svar;
+
+  try {
+    await signIn("credentials", {
+      brukernavn: svar.brukernavn,
+      passord,
+      redirectTo: "/admin",
+    });
+  } catch (feil) {
+    // Brukeren er laget. Går ikke innloggingen, kan man logge inn selv.
+    if (feil instanceof AuthError) redirect("/admin/logg-inn");
+    throw feil;
+  }
+  return { ok: true };
+}
+
+export async function lagreProfilAction(_forrige: Svar, data: FormData): Promise<Svar> {
+  const admin = await krevAdmin();
+  const svar = lagreAdminprofil(admin.id, {
+    navn: String(data.get("navn") ?? ""),
+    epost: String(data.get("epost") ?? ""),
+    telefon: String(data.get("telefon") ?? ""),
+  });
+  revalidatePath("/admin/meg");
+  return svar;
+}
+
 /* ── Arrangementer ───────────────────────────────────────────────────── */
 
 /**
@@ -82,6 +155,7 @@ function lesSkjema(data: FormData): ArrangementSkjemaInn | string {
     krev_epost: paa("krev_epost"),
     ansvarlig_navn: tekst("ansvarlig_navn"),
     ansvarlig_epost: tekst("ansvarlig_epost"),
+    ansvarlig_telefon: tekst("ansvarlig_telefon"),
     publisert: paa("publisert"),
     gruppe_ider: data.getAll("gruppe_ider").map(String),
     bilde: paa("bilde_fjern") ? null : tekst("bilde_data") || undefined,

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   grupperOppgaver,
+  hentAnsvarligTelefon,
   hentArrangementMedId,
   hentArrangementerISerie,
   hentBeskjeder,
@@ -281,7 +282,15 @@ export default async function AdminArrangement({ params, searchParams }: Props) 
 
       <h2 className="adm__bolk">Rediger arrangementet</h2>
       <div className="kort">
-        <ArrangementSkjema arrangement={a} grupper={grupper} />
+        <ArrangementSkjema
+              arrangement={a}
+              grupper={grupper}
+              ansvarlig={{
+                navn: a.ansvarlig_navn ?? "",
+                epost: a.ansvarlig_epost ?? "",
+                telefon: (await hentAnsvarligTelefon(a.id)) ?? "",
+              }}
+            />
       </div>
 
       <div className="fareombraade">

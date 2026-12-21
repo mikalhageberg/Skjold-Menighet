@@ -180,6 +180,13 @@ export default function Personvern() {
           dager, slutter den å virke.
         </p>
         <p>
+          Om administratorene selv lagrer vi navn, e-post og telefonnummer, som de oppgir når
+          de oppretter brukeren sin, og når de sist logget inn. Navnet og e-postadressen til
+          den ansvarlige står åpent på arrangementet. Telefonnummeret vises bare i appen, for
+          dem som har meldt seg på. En invitasjon som ikke blir brukt, slettes senest 30 dager
+          etter at den har gått ut.
+        </p>
+        <p>
           Vi selger ingenting videre, viser ingen reklame, og har verken sporing eller
           analyseverktøy i appen eller på nettsidene.
         </p>
@@ -202,7 +209,8 @@ export default function Personvern() {
               <th scope="row">Brevo</th>
               <td>
                 Sender e-post: beskjeder en ansvarlig selv skriver, lenken til
-                Android-appen til dem som har bedt om den, og svarene du skriver til den
+                Android-appen til dem som har bedt om den, invitasjoner til nye
+                administratorer, og svarene du skriver til den
                 ansvarlige i appen. Svarene samles opp og sendes til den ansvarlige
                 høyst én gang i timen.
               </td>

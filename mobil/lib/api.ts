@@ -83,6 +83,8 @@ export async function hentArrangement(
   arrangement: ArrangementMedAntall;
   frivillige: Frivillig[];
   oppgaver: OppgaveValg[];
+  /** Nummeret til den ansvarlige. Bare med når man står på lista selv. */
+  ansvarligTelefon: string | null;
   /** Beskjedene fra den ansvarlige. Bare med når man står på lista selv. */
   beskjeder: Beskjed[];
   /** Det man selv har skrevet til den ansvarlige. */
@@ -92,6 +94,7 @@ export async function hentArrangement(
     arrangement: ArrangementMedAntall;
     frivillige?: Frivillig[];
     oppgaver?: OppgaveValg[];
+    ansvarlig_telefon?: string | null;
     beskjeder?: Beskjed[];
     mine_svar?: Svarmelding[];
   }>(
@@ -109,6 +112,7 @@ export async function hentArrangement(
     },
     frivillige: (svar.frivillige ?? []).map((f) => ({ ...f, oppgaver: f.oppgaver ?? [] })),
     oppgaver: svar.oppgaver ?? [],
+    ansvarligTelefon: svar.ansvarlig_telefon ?? null,
     beskjeder: svar.beskjeder ?? [],
     mineSvar: svar.mine_svar ?? [],
   };

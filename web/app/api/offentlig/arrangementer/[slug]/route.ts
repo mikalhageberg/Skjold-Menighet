@@ -1,4 +1,5 @@
 import {
+  hentAnsvarligTelefon,
   hentArrangement,
   hentBeskjeder,
   hentFrivillige,
@@ -26,7 +27,8 @@ export const dynamic = "force-dynamic";
  * en innlogging vi har i en app som med vilje ikke har kontoer. Den sendes
  * som header, ikke i adressen, så den ikke blir stående i tjenerlogger.
  *
- * Det samme gjelder beskjedene fra den ansvarlige: de følger bare med til
+ * Det samme gjelder nummeret til den ansvarlige, og beskjedene fra den
+ * ansvarlige: de følger bare med til
  * dem som står på lista, sammen med det den som spør selv har svart.
  * Andres svar sendes aldri ut — de er til den ansvarlige.
  */
@@ -50,6 +52,7 @@ export async function GET(
       oppgaver: await hentOppgaveValg(arrangement.id),
       ...(paaLista
         ? {
+            ansvarlig_telefon: await hentAnsvarligTelefon(arrangement.id),
             beskjeder: await hentBeskjeder(arrangement.id),
             mine_svar: await hentMineSvar(pameldingId),
           }

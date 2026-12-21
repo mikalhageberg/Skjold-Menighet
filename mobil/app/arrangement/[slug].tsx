@@ -44,6 +44,7 @@ export default function Arrangementsside() {
   const [oppgaver, settOppgaver] = useState<OppgaveValg[]>([]);
   const [lastefeil, settLastefeil] = useState<string | null>(null);
   const [minId, settMinId] = useState<string | null>(null);
+  const [ansvarligTelefon, settAnsvarligTelefon] = useState<string | null>(null);
   const [beskjeder, settBeskjeder] = useState<Beskjed[]>([]);
   const [mineSvar, settMineSvar] = useState<Svarmelding[]>([]);
   const [lest, settLest] = useState<string | null>(null);
@@ -59,6 +60,7 @@ export default function Arrangementsside() {
       settFrivillige(svar.frivillige);
       settOppgaver(svar.oppgaver);
       settMinId(minId);
+      settAnsvarligTelefon(svar.ansvarligTelefon);
       settBeskjeder(svar.beskjeder);
       settMineSvar(svar.mineSvar);
       settLest(await sistLest(slug));
@@ -164,6 +166,21 @@ export default function Arrangementsside() {
           <Fakta navn="Frivillige">{frivilligtekst(arrangement)}</Fakta>
           {arrangement.ansvarlig_navn ? (
             <Fakta navn="Ansvarlig">{arrangement.ansvarlig_navn}</Fakta>
+          ) : null}
+          {ansvarligTelefon ? (
+            <Fakta navn="Telefon">
+              <Tekst
+                variant="liten"
+                farget="messing"
+                halvfet
+                style={stil.nummertekst}
+                accessibilityRole="link"
+                accessibilityLabel={`Ring den ansvarlige på ${ansvarligTelefon}`}
+                onPress={() => Linking.openURL(`tel:${ansvarligTelefon.replace(/\s/g, "")}`)}
+              >
+                {pentNummer(ansvarligTelefon)}
+              </Tekst>
+            </Fakta>
           ) : null}
           <Fakta navn="I kirkeåret" prikk={sesong.farge}>
             {sesong.navn} — {sesong.fargenavn} parament

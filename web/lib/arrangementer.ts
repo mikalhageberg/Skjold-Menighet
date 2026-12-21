@@ -79,6 +79,10 @@ function lesArrangement(inn: Inn, gruppeneFraFor: string[]): Omit<ArrangementInp
     krev_epost: inn.krev_epost === true,
     ansvarlig_navn: tekst(inn.ansvarlig_navn),
     ansvarlig_epost: tekst(inn.ansvarlig_epost),
+    ansvarlig_telefon:
+      inn.ansvarlig_telefon === undefined
+        ? undefined
+        : rens(inn.ansvarlig_telefon).slice(0, 40) || null,
     publisert: inn.publisert === true,
     gruppe_ider: lesGrupper(inn, gruppeneFraFor),
   };

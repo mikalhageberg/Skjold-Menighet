@@ -10,13 +10,11 @@ import { sjekkPassord } from "@/lib/admininnlogging";
  * lagres aldri — bare en argon2-hash. Økten ligger i en signert cookie, så
  * det trengs ingen tabell for økter.
  *
- * Brukernavnet er bevisst ikke en e-postadresse. Adressen ble aldri brukt
- * til å sende noe, bare til å logge inn med, og et brukernavn er kortere å
- * taste. Gamle innlogginger virker som før — der er e-postadressen
- * fortsatt brukernavnet.
+ * De som blir invitert av en superadmin, har e-postadressen som
+ * brukernavn. De som er lagt til med `npm run ny-admin`, kan ha noe annet.
  *
- * Brukere legges til med `npm run ny-admin`; det finnes med vilje ingen
- * selvbetjent registrering. Appen logger inn mot de samme brukerne, men
+ * Det finnes med vilje ingen åpen registrering: man må ha en invitasjon
+ * (se lib/administratorer.ts) eller tilgang til serveren. Appen logger inn mot de samme brukerne, men
  * med en egen nøkkel i stedet for informasjonskapsel — se
  * lib/admininnlogging.ts.
  */
@@ -48,5 +46,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
   callbacks: {
     authorized: ({ auth: økt }) => Boolean(økt?.user),
+    // Auth.js legger ikke id-en på økten av seg selv når den ligger i en
+    // informasjonskapsel. Uten den vet vi ikke hvem som er superadmin.
+    session: ({ session, token }) => {
+      if (session.user && token.sub) session.user.id = token.sub;
+      return session;
+    },
   },
 });

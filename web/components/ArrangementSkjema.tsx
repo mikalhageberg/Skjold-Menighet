@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom";
 import { lagreArrangementAction, type Svar } from "@/app/admin/actions";
 import { BildeVelger } from "@/components/BildeVelger";
 import { OppgaveEditor } from "@/components/OppgaveEditor";
-import type { Arrangement, Gruppe } from "@skjold/delt";
+import type { Adminprofil, Arrangement, Gruppe } from "@skjold/delt";
 import { gjentakelseDager, tilInputVerdi } from "@skjold/delt";
 
 const START: Svar = { ok: true };
@@ -19,9 +19,12 @@ function delTid(iso: string): [string, string] {
 export function ArrangementSkjema({
   arrangement,
   grupper,
+  ansvarlig,
 }: {
   arrangement?: Arrangement;
   grupper: Gruppe[];
+  /** Den som står fra før, eller den innloggede når arrangementet er nytt. */
+  ansvarlig: Adminprofil;
 }) {
   const [svar, send] = useActionState(lagreArrangementAction, START);
   const [tittel, settTittel] = useState(arrangement?.tittel ?? "");
@@ -340,7 +343,9 @@ export function ArrangementSkjema({
       <section className="bolk">
         <h3 className="bolk__tittel">Ansvarlig</h3>
         <p className="felt__hjelp">
-          Den de frivillige skal forholde seg til. Står oppført på arrangementssiden.
+          Den de frivillige skal forholde seg til. Navn og e-post står åpent på
+          arrangementssiden. Telefonnummeret ser bare de som har meldt seg på, i appen.
+          {!arrangement && " Fylles ut fra Mine opplysninger, og kan endres her."}
         </p>
 
         <div className="rad2">
@@ -352,7 +357,7 @@ export function ArrangementSkjema({
               id="ansvarlig_navn"
               name="ansvarlig_navn"
               className="felt__inn"
-              defaultValue={arrangement?.ansvarlig_navn ?? ""}
+              defaultValue={ansvarlig.navn}
             />
           </div>
           <div className="felt">
@@ -364,7 +369,22 @@ export function ArrangementSkjema({
               name="ansvarlig_epost"
               type="email"
               className="felt__inn"
-              defaultValue={arrangement?.ansvarlig_epost ?? ""}
+              defaultValue={ansvarlig.epost}
+            />
+          </div>
+        </div>
+        <div className="rad2">
+          <div className="felt">
+            <label className="felt__etikett" htmlFor="ansvarlig_telefon">
+              Telefon
+            </label>
+            <input
+              id="ansvarlig_telefon"
+              name="ansvarlig_telefon"
+              type="tel"
+              className="felt__inn"
+              defaultValue={ansvarlig.telefon}
+              maxLength={40}
             />
           </div>
         </div>

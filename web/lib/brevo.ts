@@ -10,7 +10,8 @@ import type { ArrangementMedAntall } from "@skjold/delt";
  *
  * Det eneste som går av seg selv på e-post, går til de ansvarlige: svar fra
  * de frivillige, og hvem som har bedt om Android-appen. Begge samles opp av
- * timesjobben, så det blir høyst én e-post i timen.
+ * timesjobben, så det blir høyst én e-post i timen. I tillegg kommer
+ * invitasjonen til nye administratorer, som en superadmin sender.
  *
  * Uten BREVO_API_KEY logges meldingene til konsollen i stedet for å sendes,
  * slik at resten av appen fungerer før nøkkelen er på plass.
@@ -179,6 +180,38 @@ export async function sendTilFrivillige(
       <h1 style="font-size:24px;margin:0 0 20px;font-weight:600">${esc(emne)}</h1>
       ${avsnitt}
     `),
+  });
+}
+
+/** Invitasjonen til en ny administrator, med lenken der hun lager brukeren. */
+export async function sendAdmininvitasjon(
+  epost: string,
+  lenke: string,
+  invitertAv: string,
+  dager: number,
+) {
+  const trygg = esc(lenke);
+
+  return sendEpost({
+    til: { email: epost },
+    emne: "Du er invitert som administrator i Skjold menighet",
+    html: ramme(
+      `
+      <p style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#3E5B53;margin:0 0 8px;font-family:Helvetica,Arial,sans-serif">Skjold menighet</p>
+      <h1 style="font-size:24px;margin:0 0 20px;font-weight:600">Opprett brukeren din</h1>
+      <p style="margin:0 0 14px;line-height:1.6">${esc(
+        invitertAv,
+      )} har invitert deg som administrator. Da kan du legge inn arrangementer, se hvem som har meldt seg, og sende beskjeder til dem.</p>
+      <p style="margin:0 0 20px">
+        <a href="${trygg}" style="display:inline-block;background:#16302A;color:#FAFBF8;text-decoration:none;padding:14px 24px;font-family:Helvetica,Arial,sans-serif;font-size:16px">Velg passord</a>
+      </p>
+      <p style="margin:0 0 14px;line-height:1.6">Brukernavnet ditt blir <strong>${esc(
+        epost,
+      )}</strong>. Lenken virker i ${dager} dager og kan brukes én gang. Ikke send den videre.</p>
+      <p style="margin:0;line-height:1.6;font-size:14px;color:#3E5B53">Virker ikke knappen, kan du kopiere denne adressen inn i nettleseren:<br><span style="word-break:break-all">${trygg}</span></p>
+    `,
+      "Kjenner du ikke til dette, kan du se bort fra e-posten.",
+    ),
   });
 }
 

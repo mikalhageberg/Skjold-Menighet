@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { demomodus } from "@/lib/auth";
+import { auth } from "@/auth";
+import { demomodus, erSuperadmin } from "@/lib/auth";
 import { loggUt } from "@/app/admin/actions";
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const kanInvitere = demomodus() || erSuperadmin((await auth())?.user?.id ?? "");
   return (
     <div className="side">
       {demomodus() && (
@@ -27,6 +29,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </Link>
         <Link href="/android" className="admnav__lenke">
           Android-testere
+        </Link>
+        {kanInvitere && (
+          <Link href="/admin/administratorer" className="admnav__lenke">
+            Administratorer
+          </Link>
+        )}
+        <Link href="/admin/meg" className="admnav__lenke">
+          Mine opplysninger
         </Link>
         <form action={loggUt} className="admnav__ut">
           <button type="submit" className="tekstknapp">

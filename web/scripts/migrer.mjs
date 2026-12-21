@@ -104,6 +104,22 @@ try {
   leggTilKolonne("android_testere", "admin_varslet", "text");
   leggTilKolonne("arrangementer", "gruppe_id", "text references grupper(id) on delete set null");
   leggTilKolonne("enheter", "grupper_valgt", "text");
+  leggTilKolonne("arrangementer", "ansvarlig_telefon", "text");
+  leggTilKolonne("administratorer", "epost", "text");
+  leggTilKolonne("administratorer", "telefon", "text");
+  leggTilKolonne("administratorer", "superadmin", "integer not null default 0");
+
+  // Noen må kunne invitere de andre. Er det ingen superadmin, blir det den
+  // som ble lagt til først. Flere gjøres til det med «npm run ny-admin».
+  const forste = db
+    .prepare(
+      `update administratorer set superadmin = 1
+        where id = (select id from administratorer order by opprettet asc limit 1)
+          and not exists (select 1 from administratorer where superadmin = 1)
+        returning brukernavn`,
+    )
+    .get();
+  if (forste) console.log(`Gjorde ${forste.brukernavn} til superadmin.`);
 
   // Gruppene menigheten jobber i. Legges inn her og ikke i admin, så alle
   // telefoner og alle arrangementer ser den samme lista. «insert or ignore»
@@ -171,6 +187,7 @@ try {
     "pameldinger",
     "enheter",
     "administratorer",
+    "admin_invitasjoner",
     "android_testere",
     "jobbkjoringer",
     "grupper",

@@ -398,18 +398,24 @@ Lokalt holder det å peke den på en mappe i prosjektet, f.eks.
 npm run ny-admin
 ```
 
-Spør om brukernavn, navn og passord, og legger personen i `administratorer`.
-Brukernavnet er ikke en e-postadresse — adressen ble aldri brukt til å sende
-noe, bare til å logge inn med, og et brukernavn er kortere å taste. Passordet
-lagres aldri, bare en argon2-hash. Kjører du den med et brukernavn som
-allerede finnes, settes nytt passord i stedet.
+Legger til den **første** administratoren, som blir superadmin. Den spør om
+brukernavn, navn og passord. Kjører du den med et brukernavn som finnes, settes
+nytt passord i stedet, og du kan gjøre personen til superadmin.
 
-Administratorer som ble opprettet før dette logger fortsatt inn med
-e-postadressen sin — den er brukernavnet deres nå, og migreringen døper bare
-om kolonnen.
+Resten inviteres på nettsiden: en superadmin skriver e-postadressen på
+`/admin/administratorer`, og den nye får en lenke for å oppgi navn og telefon og
+velge passord. E-postadressen blir brukernavnet. Lenken virker i sju dager og bare
+én gang, og databasen har bare en hash av den (`admin_invitasjoner`). Går ikke
+e-posten, vises lenken for superadmin, så den kan sendes for hånd. Koden ligger i
+`web/lib/administratorer.ts`.
 
-Det finnes med vilje ingen selvbetjent registrering. Folk kommer inn her, av noen
-som allerede har tilgang til serveren.
+Finnes det ingen superadmin når migreringen kjører, blir det den som ble lagt til
+først. Passord lagres aldri, bare en argon2-hash.
+
+Navn, e-post og telefon fylles ut som ansvarlig på nye arrangementer, på nettsiden
+og i appen. Hver administrator endrer sine egne under **Mine opplysninger**
+(`/admin/meg`). Telefonnummeret til den ansvarlige sendes bare til admin og til dem
+som selv står på lista, i appen — det ligger derfor ikke i typen `Arrangement`.
 
 #### Om sikkerheten
 

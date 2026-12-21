@@ -8,6 +8,7 @@ import {
   slettGamleVarsler,
 } from "./data";
 import { varslePaaminnelse } from "./push";
+import { slettGamleInvitasjoner } from "./administratorer";
 import { slettUtgaatteNokler } from "./admininnlogging";
 import { TIMESJOBB, varsleOmNyeOppgaver, varsleOmNyeSvar, varsleOmNyeTestere } from "./varsling";
 
@@ -103,6 +104,12 @@ async function gjennomfor(): Promise<Timesjobbsvar> {
     slettUtgaatteNokler();
   } catch (feil) {
     console.error("[timesjobb] Kunne ikke slette utgåtte innlogginger fra appen", feil);
+  }
+
+  try {
+    slettGamleInvitasjoner();
+  } catch (feil) {
+    console.error("[timesjobb] Kunne ikke slette gamle invitasjoner", feil);
   }
 
   // Kvitteringen settes også når det ikke var noe å sende. Poenget er å

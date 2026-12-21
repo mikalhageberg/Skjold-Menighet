@@ -229,6 +229,8 @@ export type AdminSvarmelding = Svarmelding & { telefon: string | null };
 /** Alt admin i appen ser om ett arrangement. */
 export type AdminArrangement = {
   arrangement: ArrangementMedAntall;
+  /** Nummeret til den ansvarlige. Ligger ikke på arrangementet, som er åpent. */
+  ansvarlig_telefon: string | null;
   /** De påmeldte, med kontaktopplysninger og oppgavene de har tatt. */
   pameldte: PameldingMedOppgaver[];
   beskjeder: Beskjed[];
@@ -262,6 +264,8 @@ export type ArrangementSkjemaInn = {
   krev_epost: boolean;
   ansvarlig_navn: string;
   ansvarlig_epost: string;
+  /** Mangler feltet — en eldre versjon av appen — står nummeret urørt. */
+  ansvarlig_telefon?: string;
   publisert: boolean;
   gruppe_ider: string[];
   /** Bildet som data-URL. null fjerner det, og mangler feltet, står det urørt. */
@@ -271,6 +275,9 @@ export type ArrangementSkjemaInn = {
   /** Bare for nye arrangementer. `til` er «2026-12-24», og er med. */
   gjenta?: { hverUker: number; til: string } | null;
 };
+
+/** Det som fylles ut som ansvarlig når en administrator lager noe nytt. */
+export type Adminprofil = { navn: string; epost: string; telefon: string };
 
 /** Den ene gruppa eldre versjoner av appen får se — se `gruppe_id` over. */
 export function enesteGruppe(gruppeIder: string[]): string | null {

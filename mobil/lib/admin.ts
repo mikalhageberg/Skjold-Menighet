@@ -3,7 +3,7 @@ import { Platform } from "react-native";
 import * as Device from "expo-device";
 import * as SecureStore from "expo-secure-store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { AdminArrangement, ArrangementMedAntall, ArrangementSkjemaInn } from "@skjold/delt";
+import type { Adminprofil, AdminArrangement, ArrangementMedAntall, ArrangementSkjemaInn } from "@skjold/delt";
 import { API_BASE, ApiFeil } from "@/lib/api";
 
 /**
@@ -154,6 +154,12 @@ export async function loggUt() {
   await glem();
 }
 
+/** Navn, e-post og telefon til den som er logget inn, til nye arrangementer. */
+export async function hentAdminprofil(): Promise<Adminprofil | null> {
+  const svar = await hent<{ profil?: Adminprofil }>("/api/admin-app/meg");
+  return svar.profil ?? null;
+}
+
 export async function hentAdminArrangementer(): Promise<ArrangementMedAntall[]> {
   const { arrangementer } = await hent<{ arrangementer: ArrangementMedAntall[] }>(
     "/api/admin-app/arrangementer",
@@ -165,6 +171,7 @@ export async function hentAdminArrangement(id: string): Promise<AdminArrangement
   const svar = await hent<AdminArrangement>(`/api/admin-app/arrangementer/${encodeURIComponent(id)}`);
   return {
     ...svar,
+    ansvarlig_telefon: svar.ansvarlig_telefon ?? null,
     svar: svar.svar ?? [],
     beskjeder: svar.beskjeder ?? [],
     oppgaver: svar.oppgaver ?? [],
