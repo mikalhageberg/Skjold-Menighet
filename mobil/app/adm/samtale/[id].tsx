@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -317,11 +316,10 @@ function Boble({ melding }: { melding: Melding }) {
     );
   }
 
-  const fornavn = melding.navn.split(" ")[0];
   return (
     <View
       style={stil.rad}
-      accessible={!melding.telefon}
+      accessible
       accessibilityLabel={`${melding.navn} svarte ${tid}: ${melding.tekst}`}
     >
       <Tekst variant="liten" farget="myk" style={stil.avsender}>
@@ -332,24 +330,9 @@ function Boble({ melding }: { melding: Melding }) {
           <Tekst key={i}>{avsnitt}</Tekst>
         ))}
       </View>
-      <View style={stil.under}>
-        <Tekst variant="liten" farget="svak">
-          {tid} · de andre påmeldte ser det ikke
-        </Tekst>
-        {melding.telefon ? (
-          <Pressable
-            onPress={() => Linking.openURL(`tel:${melding.telefon}`).catch(() => {})}
-            accessibilityRole="button"
-            accessibilityLabel={`Ring ${melding.navn}`}
-            hitSlop={8}
-            style={stil.ring}
-          >
-            <Tekst variant="liten" farget="messing" halvfet>
-              Ring {fornavn}
-            </Tekst>
-          </Pressable>
-        ) : null}
-      </View>
+      <Tekst variant="liten" farget="svak">
+        {tid} · de andre påmeldte ser det ikke
+      </Tekst>
     </View>
   );
 }
@@ -394,8 +377,6 @@ const stil = StyleSheet.create({
     backgroundColor: farge.gran,
     borderBottomRightRadius: radius.liten,
   },
-  under: { flexDirection: "row", alignItems: "center", gap: rom.m, flexWrap: "wrap" },
-  ring: { minHeight: 32, justifyContent: "center" },
   skrivefelt: {
     gap: rom.s,
     paddingHorizontal: rom.m,
