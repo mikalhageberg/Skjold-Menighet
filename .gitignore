@@ -45,6 +45,7 @@ mobil/verktoy/butikk/
 verktoy/qr/
 verktoy/plakat/
 verktoy/flygeblad/
+verktoy/adminveiledning/
 __pycache__/
 
 # Tjenestekontonøkkelen fra Firebase er en hemmelighet — den kan sende

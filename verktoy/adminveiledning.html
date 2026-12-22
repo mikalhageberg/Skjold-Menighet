@@ -1,0 +1,231 @@
+<!doctype html>
+<!--
+  Veiledningen til nye administratorer: A4, stående. Lages om til PDF av
+  lag-adminveiledning.py; {{…}} fylles inn der. Skjermbildene ligger i
+  adminveiledning-bilder/ og er tatt av appen med oppdiktede navn.
+  Hver .side er nøyaktig én side. Renner noe over, sier skriptet fra.
+-->
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<title>Veiledning for administratorer – Skjold menighet</title>
+<style>
+  @font-face { font-family: Fraunces; font-weight: 500; src: url("{{FONTER}}/fraunces/500Medium/Fraunces_500Medium.ttf"); }
+  @font-face { font-family: Fraunces; font-weight: 600; src: url("{{FONTER}}/fraunces/600SemiBold/Fraunces_600SemiBold.ttf"); }
+  @font-face { font-family: Schibsted; font-weight: 400; src: url("{{FONTER}}/schibsted-grotesk/400Regular/SchibstedGrotesk_400Regular.ttf"); }
+  @font-face { font-family: Schibsted; font-weight: 600; src: url("{{FONTER}}/schibsted-grotesk/600SemiBold/SchibstedGrotesk_600SemiBold.ttf"); }
+  :root { --kalk:#EFF2EE; --papir:#FAFBF8; --gran:#16302A; --myk:#3F5B53; --strek:#D3DBD5; --messing:#8F6716; --rod:#99332A; }
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 10.8pt/1.5 Schibsted, sans-serif; color: var(--gran); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .side { width: 210mm; height: 297mm; padding: 20mm 19mm 20mm; position: relative; overflow: hidden; break-after: page; background: #fff; }
+  .side:last-child { break-after: auto; }
+  .stripe { position: absolute; top: 0; left: 0; right: 0; height: 3mm; display: flex; }
+  .stripe i { flex: 1; } .stripe i:nth-child(1) { background: #59468c; } .stripe i:nth-child(2) { background: #a07a1c; }
+  .stripe i:nth-child(3) { background: #99332a; } .stripe i:nth-child(4) { background: #3d6b55; }
+  .bunn { position: absolute; left: 19mm; right: 19mm; bottom: 10mm; display: flex; justify-content: space-between; font-size: 8.5pt; color: var(--myk); }
+  h1, h2, h3 { font-family: Fraunces, serif; font-weight: 600; line-height: 1.15; }
+  h2 { font-size: 23pt; margin-bottom: 3mm; }
+  h3 { font-size: 13.5pt; margin: 6mm 0 1.5mm; }
+  p + p { margin-top: 2mm; }
+  .ingress { font-size: 11.5pt; color: var(--myk); margin-bottom: 5mm; }
+  ul { padding-left: 5mm; } li + li { margin-top: 1.3mm; } li::marker { color: var(--messing); }
+  ol.steg { list-style: none; counter-reset: s; }
+  ol.steg > li { counter-increment: s; position: relative; padding-left: 10mm; }
+  ol.steg > li + li { margin-top: 3.2mm; }
+  ol.steg > li::before { content: counter(s); position: absolute; left: 0; top: -.6mm; font: 600 16pt/1.2 Fraunces, serif; color: var(--messing); }
+  .to { display: grid; grid-template-columns: 1fr 62mm; gap: 9mm; align-items: start; }
+  figure img { width: 100%; display: block; border: .3mm solid var(--strek); border-radius: 1.5mm; }
+  figcaption { font-size: 8.8pt; line-height: 1.35; color: var(--myk); margin-top: 1.5mm; }
+  figure + figure { margin-top: 5mm; }
+  .boks { background: var(--kalk); border-left: 1.2mm solid var(--messing); border-radius: 1mm; padding: 3.6mm 5mm; margin-top: 6mm; }
+  .boks.rod { border-color: var(--rod); }
+  .boks h3 { margin: 0 0 1mm; font-size: 12pt; }
+  table { width: 100%; border-collapse: collapse; margin-top: 2mm; font-size: 10pt; line-height: 1.4; }
+  th, td { text-align: left; vertical-align: top; padding: 2mm 3mm 2mm 0; border-bottom: .25mm solid var(--strek); }
+  th { font-weight: 600; } thead th { color: var(--myk); font-size: 9pt; }
+  td.m, th.m { text-align: center; width: 24mm; padding-right: 0; }
+  .topp { background: var(--gran); color: var(--kalk); margin: -20mm -19mm 9mm; padding: 19mm 19mm 12mm; display: flex; gap: 9mm; align-items: center; }
+  .topp .ikon { width: 24mm; height: 27mm; flex: none; }
+  .topp h1 { font-size: 29pt; } .topp p { color: #C9D4CE; font-size: 11.5pt; margin-top: 2mm; }
+  .lenke { font-weight: 600; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<div class="side">
+  <div class="topp">{{MERKE}}<div><h1>Veiledning for administratorer</h1><p>Frivilligappen i Skjold menighet</p></div></div>
+  <div class="stripe"><i></i><i></i><i></i><i></i></div>
+  <p class="ingress">Velkommen! Som administrator legger du ut det menigheten trenger hjelp til, ser hvem som har meldt seg, og sender beskjeder til dem. Det meste gjør du rett fra telefonen.</p>
+
+  <h2>Kom i gang</h2>
+  <ol class="steg">
+    <li><b>Opprett brukeren din.</b> Du får en e-post med knappen <b>Velg passord</b>. Skriv navn og telefonnummer, og velg et passord på minst 10 tegn. Lenken virker i 7 dager og kan brukes én gang. Brukernavnet er e-postadressen din.</li>
+    <li><b>Hent appen</b> på <span class="lenke">skjold.online/app</span>. Åpne den, skriv navnet ditt og velg grupper, slik alle andre gjør.</li>
+    <li><b>Logg inn som administrator.</b> Trykk på <b>Mine vakter</b> nederst, og så på <b>For administratorer: logg inn</b> helt nederst på siden. Bruk e-postadressen og passordet ditt.</li>
+    <li><b>Si ja til varsler</b> når telefonen spør. Da får du vite det når noen melder seg på, melder avbud eller skriver til deg.</li>
+  </ol>
+
+  <h3>App eller nettside?</h3>
+  <p>Du kan bruke begge, med samme brukernavn og passord. Endringer du gjør ett sted, vises også det andre. Nettsiden finner du på <span class="lenke">skjold.online/admin</span>. Noen ting går bare der:</p>
+  <table>
+    <thead><tr><th>Dette vil du gjøre</th><th class="m">Appen</th><th class="m">Nettsiden</th></tr></thead>
+    <tr><td>Lage, endre og avlyse arrangementer</td><td class="m">Ja</td><td class="m">Ja</td></tr>
+    <tr><td>Se påmeldte, sende beskjeder og varsler</td><td class="m">Ja</td><td class="m">Ja</td></tr>
+    <tr><td>Endre oppgavene på et arrangement som er opprettet</td><td class="m">–</td><td class="m">Ja</td></tr>
+    <tr><td>Melde av en påmeldt, laste ned lista, slette en beskjed</td><td class="m">–</td><td class="m">Ja</td></tr>
+    <tr><td>Endre ditt eget navn, telefonnummer og e-post</td><td class="m">–</td><td class="m">Ja</td></tr>
+  </table>
+  <div class="bunn"><span>Veiledning for administratorer</span><span>1</span></div>
+</div>
+
+<div class="side">
+  <div class="stripe"><i></i><i></i><i></i><i></i></div>
+  <h2>Admin-fanen i appen</h2>
+  <p class="ingress">Når du er logget inn, får appen en ekstra fane nederst til høyre: Admin. Resten av appen er som før, så du kan fortsatt melde deg som frivillig selv.</p>
+  <div class="to">
+    <div>
+      <h3 style="margin-top:0">Det du finner her</h3>
+      <ul>
+        <li><b>Nytt arrangement</b> åpner skjemaet for å legge ut noe nytt.</li>
+        <li><b>Send varsel til alle eller grupper</b> når du vil nå flere enn de påmeldte.</li>
+        <li><b>Lista</b> viser alt som kommer, og den siste uka. Trykk på et arrangement for å se de påmeldte, skrive til dem eller endre det.</li>
+        <li><b>Kladd</b> betyr at bare administratorer ser arrangementet.</li>
+        <li><b>Logg ut av admin</b> ligger helt nederst.</li>
+      </ul>
+      <p style="margin-top:3mm">Du ser alle arrangementene i menigheten, også dem andre har laget. Dra lista ned for å hente det nyeste.</p>
+
+      <h3>Varslene du får</h3>
+      <p>Du får varsel om arrangementer der <b>du står som ansvarlig</b>, når noen</p>
+      <ul style="margin-top:1mm">
+        <li>melder seg på</li>
+        <li>melder avbud</li>
+        <li>skriver til deg</li>
+      </ul>
+      <p style="margin-top:2mm">Appen kjenner deg igjen på e-postadressen. Den du skriver som ansvarlig, må derfor være den samme som på brukeren din.</p>
+
+      <h3>E-post eller bare varsel</h3>
+      <p>Når en frivillig skriver til deg, får du det også på e-post. Vil du slippe det, krysser du av for <b>Bare varsel i appen, ikke e-post</b> nederst på Admin-fanen.</p>
+    </div>
+    <figure><img src="{{BILDER}}/admin.png"><figcaption>Admin-fanen. Navnene i skjermbildene er oppdiktet.</figcaption></figure>
+  </div>
+  <div class="bunn"><span>Veiledning for administratorer</span><span>2</span></div>
+</div>
+
+<div class="side">
+  <div class="stripe"><i></i><i></i><i></i><i></i></div>
+  <h2>Lag et arrangement</h2>
+  <p class="ingress">Trykk på Nytt arrangement på Admin-fanen, og fyll ut skjemaet ovenfra og ned. Bare navn og starttid må være med.</p>
+  <div class="to">
+    <ol class="steg">
+      <li><b>Hva skjer.</b> Skriv navnet og en kort beskrivelse av hva de frivillige skal gjøre. Den korte teksten er ofte alt folk leser. Vil du ha et bilde, trykker du <b>Lag bilde med AI</b> og velger ett av tre forslag.</li>
+      <li><b>Når og hvor.</b> Velg dato, klokkeslett og sted. Sluttiden kan stå tom.</li>
+      <li><b>Gjentakelse.</b> Skjer det flere ganger, kryss av for <b>Gjenta dette arrangementet</b>. Velg antall uker mellom hver gang og siste dato. Du kan ikke gjøre det om til en serie senere.</li>
+      <li><b>Grupper.</b> Velg hvem det passer for. Bare de som følger minst én av gruppene, får varsel. Velger du ingen, går det til alle med appen.</li>
+      <li><b>Oppgaver.</b> Trykk <b>Legg til oppgave</b> for hver ting som skal gjøres. Trengs det to som baker, setter du antallet til 2.</li>
+      <li><b>Antall, frist og kontakt.</b> Uten oppgaver kan du skrive hvor mange som trengs. Krev telefon eller e-post bare når dere må kunne nå folk.</li>
+      <li><b>Ansvarlig.</b> Du er fylt ut fra før. Navn og e-post vises åpent på nettsiden. Telefonnummeret ser bare de påmeldte.</li>
+      <li><b>Publisering.</b> Kryss av for <b>Vis arrangementet for alle</b> når det er klart, og trykk <b>Opprett arrangement</b>. Uten kryss lagres det som en kladd.</li>
+    </ol>
+    <div>
+      <figure><img src="{{BILDER}}/skjema-topp.png"><figcaption>Øverst i skjemaet.</figcaption></figure>
+      <figure><img src="{{BILDER}}/skjema-oppgaver.png" style="height:70mm;object-fit:cover;object-position:top"><figcaption>En oppgave med to plasser.</figcaption></figure>
+    </div>
+  </div>
+  <div class="boks rod"><h3>Se over før du publiserer</h3><p>Første gang du publiserer, går det ut et varsel om at det trengs frivillige. Det kan ikke hentes tilbake. Er du usikker, lagre som kladd først.</p></div>
+  <div class="bunn"><span>Veiledning for administratorer</span><span>3</span></div>
+</div>
+
+<div class="side">
+  <div class="stripe"><i></i><i></i><i></i><i></i></div>
+  <h2>Se påmeldte og gjør endringer</h2>
+  <p class="ingress">Trykk på arrangementet på Admin-fanen. Der ser du hvem som har meldt seg, og hvilke oppgaver som er tatt.</p>
+  <div class="to">
+    <div>
+      <h3 style="margin-top:0">De påmeldte</h3>
+      <p>Har noen oppgitt telefon eller e-post, kan du trykke <b>Ring</b>, <b>SMS</b> eller <b>E-post</b> rett under navnet. Over lista står det om noen mangler appen eller varsler. De må få beskjed på en annen måte.</p>
+
+      <h3>Endre et arrangement</h3>
+      <ol class="steg">
+        <li>Trykk <b>Rediger arrangementet</b>. På en kladd heter knappen <b>Rediger eller publiser</b>.</li>
+        <li>Gjør endringene, og trykk <b>Lagre endringer</b> nederst.</li>
+      </ol>
+      <p style="margin-top:3mm">Er arrangementet del av en serie, endres bare den ene datoen.</p>
+
+      <div class="boks rod"><h3>Si fra når du endrer tid eller sted</h3><p>De påmeldte får ikke varsel av seg selv når du endrer noe. Send dem en beskjed etterpå.</p></div>
+
+      <h3>Endre oppgavene</h3>
+      <p>Det gjør du på nettsiden. Logg inn på <span class="lenke">skjold.online/admin</span>, velg <b>Alle arrangementer</b> og trykk <b>Åpne</b>. Der kan du legge til oppgaver, endre teksten og velge <b>Én plass til</b> eller <b>Én plass færre</b>.</p>
+      <p>En plass noen har tatt, kan ikke fjernes. Da må du først trykke <b>Meld av</b> ved navnet.</p>
+    </div>
+    <figure><img src="{{BILDER}}/arrangement.png" style="height:150mm;object-fit:cover;object-position:top"><figcaption>Arrangementet slik du ser det i appen.</figcaption></figure>
+  </div>
+  <figure style="margin-top:6mm"><img src="{{BILDER}}/nett-oppgaver.png" style="height:40mm;object-fit:cover;object-position:top"><figcaption>Oppgavene på nettsiden.</figcaption></figure>
+  <div class="bunn"><span>Veiledning for administratorer</span><span>4</span></div>
+</div>
+
+<div class="side">
+  <div class="stripe"><i></i><i></i><i></i><i></i></div>
+  <h2>Send meldinger</h2>
+  <p class="ingress">Det finnes to måter. En beskjed går til dem som har meldt seg på ett arrangement. Et varsel går til en gruppe eller til alle med appen.</p>
+  <div class="to">
+    <div>
+      <h3 style="margin-top:0">Beskjed til de påmeldte</h3>
+      <ol class="steg">
+        <li>Åpne arrangementet, og trykk på <b>Beskjeder</b>.</li>
+        <li>Skriv i feltet nederst. Trykk <b>Også på e-post</b> hvis noen mangler appen. Knappen vises bare når noen har oppgitt e-post.</li>
+        <li>Trykk <b>Send</b>, og bekreft.</li>
+      </ol>
+      <p style="margin-top:3mm">Alle påmeldte med varsler på får beskjed på telefonen, og finner meldingen på arrangementet i appen.</p>
+
+      <h3>Når noen svarer</h3>
+      <p>Svarene kommer i den samme samtalen. Bare du og de andre administratorene ser dem.</p>
+      <div class="boks"><h3>Det du skriver, går til alle</h3><p>Du kan ikke svare bare én person i samtalen. Gjelder det noe personlig, ring eller send SMS i stedet.</p></div>
+
+      <h3>Varsel til grupper eller alle</h3>
+      <ol class="steg">
+        <li>Trykk <b>Send varsel til alle eller grupper</b> på Admin-fanen.</li>
+        <li>Velg gruppene, eller <b>Alle med appen</b>.</li>
+        <li>Skriv en overskrift og en kort tekst. Trykk <b>Send varselet</b>, og bekreft.</li>
+      </ol>
+      <p style="margin-top:3mm">Bruk det sparsomt. Får folk for mange varsler, skrur de dem av. Når du publiserer et arrangement, går varselet ut av seg selv.</p>
+    </div>
+    <div>
+      <figure><img src="{{BILDER}}/samtale.png"><figcaption>Samtalen. Det du skriver, står til høyre.</figcaption></figure>
+      <figure><img src="{{BILDER}}/varsel.png" style="height:92mm;object-fit:cover;object-position:top"><figcaption>Varsel til grupper eller alle.</figcaption></figure>
+    </div>
+  </div>
+  <div class="bunn"><span>Veiledning for administratorer</span><span>5</span></div>
+</div>
+
+<div class="side">
+  <div class="stripe"><i></i><i></i><i></i><i></i></div>
+  <h2>Avlys eller slett</h2>
+  <ol class="steg">
+    <li>Åpne arrangementet, og bla helt ned.</li>
+    <li>Trykk <b>Avlys arrangementet</b>, og bekreft. Er det en serie, kan du også avlyse alle datoene samlet.</li>
+  </ol>
+  <p style="margin-top:3mm">De som meldte seg i appen og har varsler på, får beskjed om at det er avlyst. Er arrangementet over, heter knappen <b>Slett arrangementet</b>, og da får ingen varsel.</p>
+  <div class="boks rod"><h3>Avlysning kan ikke angres</h3><p>Lista over påmeldte forsvinner med en gang. Mangler noen appen, må du gi dem beskjed <b>før</b> du avlyser.</p></div>
+
+  <h2 style="margin-top:11mm">Ta vare på opplysningene</h2>
+  <ul>
+    <li>Du ser navn, telefonnummer og e-post til de frivillige. Bruk dem bare til det de har meldt seg på.</li>
+    <li>Ikke del passordet ditt. Trenger flere tilgang, kan en superadmin invitere dem.</li>
+    <li>Ikke skriv om helse eller andre private forhold i beskjeder.</li>
+    <li>Arrangementer og lister slettes av seg selv 30 dager etter at arrangementet er ferdig. Trenger dere lista lenger, trykk <b>Last ned liste</b> på nettsiden før det.</li>
+    <li>Får du ny telefon, logg ut av admin på den gamle først.</li>
+  </ul>
+
+  <h2 style="margin-top:11mm">Hvis noe ikke virker</h2>
+  <table>
+    <tr><th style="width:58mm">Jeg finner ikke Admin-fanen</th><td>Du er logget ut. Logg inn igjen nederst under <b>Mine vakter</b>. Det skjer av seg selv hvis du ikke har brukt den på 60 dager.</td></tr>
+    <tr><th>Jeg får ikke varsler</th><td>Se under <b>Varsler</b> om de er skrudd på. Sjekk også at du står som ansvarlig med riktig e-postadresse.</td></tr>
+    <tr><th>Jeg har glemt passordet</th><td>Ta kontakt med en superadmin. Du må fjernes og inviteres på nytt. Arrangementene dine blir stående.</td></tr>
+    <tr><th>Lenken i invitasjonen virker ikke</th><td>Den er brukt eller eldre enn 7 dager. Be om en ny.</td></tr>
+    <tr><th>Noe annet</th><td>Spør den som inviterte deg.</td></tr>
+  </table>
+  <div class="bunn"><span>Veiledning for administratorer</span><span>6</span></div>
+</div>
+</body>
+</html>
