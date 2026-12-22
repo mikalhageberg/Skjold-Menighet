@@ -72,7 +72,7 @@
   /* ── Innsiden ─────────────────────────────────────────────── */
   .inne { background: var(--kalk); }
   .inne .kirkeaar.topp { position: absolute; top: 0; left: 0; right: 0; height: 2.2mm; }
-  .steg { list-style: none; margin-top: 6mm; display: flex; flex-direction: column; gap: 4.4mm; flex: 1; }
+  .steg { list-style: none; margin-top: 5mm; display: flex; flex-direction: column; justify-content: space-between; gap: 3mm; flex: 1; }
   .steg > li { display: grid; grid-template-columns: 7.5mm 1fr 58mm; gap: 3mm; align-items: start; }
   .steg .nr { font-family: Fraunces, serif; font-weight: 600; font-size: 19pt; line-height: 1; color: var(--messing); padding-top: .4mm; }
   .steg h3 { font-size: 12pt; margin-bottom: 1mm; }
@@ -92,7 +92,7 @@
   .kort { display: flex; overflow: hidden; }
   .kort .kant { width: 1mm; flex: none; }
   .kort .innhold { flex: 1; padding: 2.4mm; display: flex; flex-direction: column; gap: 1.6mm; }
-  .kort img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: .5mm; display: block; }
+  .kort img { width: 100%; aspect-ratio: 16/6; object-fit: cover; border-radius: .5mm; display: block; }
   .kort .topp { display: flex; gap: 2.4mm; align-items: flex-start; }
   .kort .dato { text-align: center; min-width: 6mm; }
   .kort .dato b { display: block; font-family: Fraunces, serif; font-weight: 500; font-size: 13pt; line-height: 1; }
@@ -101,14 +101,38 @@
   .meg > div { flex: 1; }
   .endre { color: var(--messing); font-weight: 600; }
 
+  /* Avkrysning og oppgaver, som i påmeldingen */
+  .valgliste .rad { display: flex; align-items: center; gap: 2mm; padding: 1.3mm 2.2mm; }
+  .valgliste .rad + .rad { border-top: .25mm solid var(--strek); }
+  .valgliste .rad > div { flex: 1; }
+  .boks { width: 3.6mm; height: 3.6mm; flex: none; border: .35mm solid var(--gran-svak); border-radius: .6mm; display: grid; place-items: center; }
+  .boks.pa { background: var(--gran); border-color: var(--gran); }
+  .boks svg { width: 2.8mm; height: 2.8mm; display: none; }
+  .boks.pa svg { display: block; }
+  .ledig { color: var(--messing); font-weight: 600; font-size: 6.4pt; }
+  .tatt { color: var(--gran-svak); }
+  .tatt b { text-decoration: line-through; }
+
+  .velger { display: flex; gap: .6mm; padding: .6mm; margin-bottom: 1.6mm; }
+  .velger div { flex: 1; text-align: center; padding: 1.1mm 0; border-radius: .6mm; font-weight: 500; font-size: 7pt; }
+  .velger .aktiv { background: var(--gran); color: var(--papir); }
+
+  /* Beskjedene, satt opp som i en meldingsapp */
+  .samtale { display: flex; flex-direction: column; gap: 1.4mm; }
+  .boble { max-width: 90%; padding: 1.6mm 2.4mm; border-radius: 2.6mm; line-height: 1.35; }
+  .boble.fra { background: var(--papir); border: .25mm solid var(--strek); border-bottom-left-radius: .6mm; }
+  .boble.min { background: var(--gran); color: var(--papir); border-bottom-right-radius: .6mm; }
+  .samtale .hoyre { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; max-width: 90%; }
+  .samtale .hoyre .boble { max-width: none; }
+
   .kvittert { background: var(--papir); border: .25mm solid var(--strek); border-left: .8mm solid var(--gronn); border-radius: .9mm; padding: 3mm; text-align: center; }
   .hake { width: 7mm; height: 7mm; border-radius: 50%; background: var(--gronn); margin: 0 auto 1.4mm; display: grid; place-items: center; }
 
-  .faner { display: flex; background: var(--kalk); border-top: .25mm solid var(--strek); padding: 2.4mm 0 2.8mm; }
-  .faner > div { flex: 1; display: flex; align-items: center; justify-content: center; gap: 1.4mm; font-weight: 500; color: var(--gran-svak); }
+  .faner { display: flex; background: var(--kalk); border-top: .25mm solid var(--strek); padding: 2.4mm 1.6mm 2.8mm; }
+  .faner > div { flex: auto; display: flex; align-items: center; justify-content: center; gap: 1mm; font-weight: 500; font-size: 6.4pt; white-space: nowrap; color: var(--gran-svak); }
   .faner .aktiv { color: var(--gran); font-weight: 600; }
   .faner .aktiv span { border-bottom: .5mm solid var(--messing); padding-bottom: .3mm; }
-  .faner svg { width: 3.4mm; height: 3.4mm; }
+  .faner svg { width: 3mm; height: 3mm; flex: none; }
 
   .vakt .innhold { gap: .6mm; }
   .vakt .bidrag { margin-top: 1.2mm; padding-top: 1.2mm; border-top: .25mm solid var(--strek); }
@@ -122,7 +146,12 @@
   .dialog .valg div { flex: 1; padding: 2mm 0; font-size: 7.4pt; color: #2E6FB0; }
   .dialog .valg div + div { border-left: .25mm solid var(--strek); color: var(--rod); font-weight: 600; }
 
-  .notis + .notis { margin-top: 3.4mm; }
+  .beskjeder { margin-top: 5mm; padding-top: 4mm; border-top: .25mm solid var(--strek); }
+  .beskjeder h2 { font-size: 17pt; margin-top: 0; }
+  .beskjeder .to { display: grid; grid-template-columns: 1fr 58mm; gap: 4mm; margin-top: 3mm; align-items: start; }
+  .beskjeder .to > div:first-child p { font-size: 9.6pt; line-height: 1.42; color: var(--gran-myk); }
+  .beskjeder .to > div:first-child p + p { margin-top: 1.4mm; }
+  .beskjeder b { color: var(--gran); font-weight: 600; }
   .notis { margin-top: auto; background: var(--papir); border: .25mm solid var(--strek); border-left: 1mm solid var(--gronn); border-radius: .9mm; padding: 3.4mm 4mm; }
   .notis h3 { font-size: 11pt; margin-bottom: 1mm; }
   .notis p { font-size: 9.4pt; line-height: 1.42; color: var(--gran-myk); }
@@ -177,9 +206,9 @@
         <div class="innhold">
           <h3>Når du sier ja til en oppgave</h3>
           <ul>
-            <li><b>Navnet ditt</b> — det står på lista, slik at andre ser hvem som stiller.</li>
-            <li><b>Telefon eller e-post</b> — bare når oppgaven krever det.</li>
-            <li><b>Det du skriver</b> under «Jeg bidrar med», om du skriver noe.</li>
+            <li><b>Navnet ditt og oppgavene du tar</b> — det står åpent på lista.</li>
+            <li><b>Telefon og e-post</b> — når du velger å dele det, eller oppgaven krever det. De andre ser bare nummeret, og bare hvis du krysser av for det.</li>
+            <li><b>Svar du skriver</b> — bare den ansvarlige og administratorene ser dem.</li>
             <li><b>Når</b> du meldte deg, og eventuelt når du meldte avbud.</li>
           </ul>
         </div>
@@ -188,14 +217,14 @@
         <div class="kant" style="background: var(--fiolett)"></div>
         <div class="innhold">
           <h3>Varsler</h3>
-          <p>Sier du ja til varsler, lagres en kode for telefonen — ikke knyttet til navnet ditt.</p>
+          <p>Sier du ja til varsler, lagres en kode for telefonen og hvilke grupper du følger — ikke knyttet til navnet ditt.</p>
         </div>
       </section>
       <section>
         <div class="kant" style="background: var(--rodt)"></div>
         <div class="innhold">
-          <h3>Aldri</h3>
-          <p>Ingen reklame, ingen sporing, ingenting selges videre. Opplysningene ligger i Europa, og lista slettes kort tid etter at oppgaven har vært.</p>
+          <h3>Slettes etter 30 dager</h3>
+          <p>Arrangementet, lista og beskjedene slettes av seg selv 30 dager etterpå. Ingen reklame, ingen sporing, og ingenting selges videre.</p>
         </div>
       </section>
     </div>
@@ -244,41 +273,26 @@
         <span class="nr">1</span>
         <div>
           <h3>Skriv navnet ditt</h3>
-          <p>Første gang du åpner appen, skriver du navnet ditt og trykker <em class="knapp">Kom i gang</em>. Du trenger ikke passord.</p>
-          <p>Om du ønsker, kan du også legge inn telefonnummer og e-post. Det er frivillig, men da er det fylt ut når en oppgave trenger det.</p>
+          <p>Første gang du åpner appen, skriver du navnet ditt og trykker <em class="knapp">Neste</em>. Du trenger ikke passord. Telefon og e-post er valgfritt.</p>
         </div>
         <div class="app">
           <div class="etikett" style="margin-bottom:1mm">Hva heter du?</div>
           <div class="felt">Kari Nordmann</div>
-          <div class="etikett" style="margin:1.6mm 0 1mm">Telefon (valgfritt)</div>
-          <div class="felt" style="color: var(--gran-svak)">&nbsp;</div>
-          <div class="etikett" style="margin:1.6mm 0 1mm">E-post (valgfritt)</div>
-          <div class="felt" style="color: var(--gran-svak)">&nbsp;</div>
-          <div class="knapp fylt" style="margin-top:1.8mm">Kom i gang</div>
+          <div class="knapp fylt" style="margin-top:1.6mm">Neste</div>
         </div>
       </li>
 
       <li>
         <span class="nr">2</span>
         <div>
-          <h3>Finn noe som passer</h3>
-          <p>Under <em class="knapp">Vi trenger deg</em> ser du det menigheten trenger hjelp til. Trykk på et kort for å se mer.</p>
-          <p>Fargen langs kanten viser tiden i kirkeåret.</p>
+          <h3>Velg gruppene dine</h3>
+          <p>Kryss av for det du vil hjelpe til med, og trykk <em class="knapp">Kom i gang</em>. Du får bare varsel når det trengs folk i de gruppene.</p>
         </div>
         <div class="app">
-          <div class="papir kort">
-            <div class="kant" style="background: var(--gronn)"></div>
-            <div class="innhold">
-              <img src="{{ILLUSTRASJON}}" alt="">
-              <div class="topp">
-                <div class="dato"><b>18</b><span class="etikett">søn</span></div>
-                <div>
-                  <div class="tittel">Kirkekaffe etter gudstjenesten</div>
-                  <div class="liten">kl. 12.00–13.00 · Skjold kirke</div>
-                </div>
-              </div>
-              <div class="liten" style="color: var(--rod)">1 av 4 — mangler 3</div>
-            </div>
+          <div class="papir valgliste">
+            <div class="rad"><span class="boks pa"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#FAFBF8" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div>Kirkekaffe</div></div>
+            <div class="rad"><span class="boks"></span><div>Kirkeverter</div></div>
+            <div class="rad"><span class="boks pa"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#FAFBF8" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div>Seniortreff</div></div>
           </div>
         </div>
       </li>
@@ -286,31 +300,55 @@
       <li>
         <span class="nr">3</span>
         <div>
-          <h3>Trykk «Jeg kan hjelpe»</h3>
-          <p>Skriv gjerne hva du tar med — en kake, for eksempel. Så trykker du <em class="knapp">Jeg kan hjelpe</em>.</p>
+          <h3>Finn noe som passer</h3>
+          <p>Under <em class="knapp">Vi trenger deg</em> ser du hva det trengs hjelp til, i gruppene dine eller i alle. Trykk på et kort for å lese mer, og så på <em class="knapp">Meld meg på</em>.</p>
         </div>
         <div class="app">
-          <div class="papir meg">
-            <div><div class="etikett">Du melder deg som</div><div class="tittel" style="font-size:8.4pt">Kari Nordmann</div></div>
-            <span class="endre">Endre</span>
+          <div class="papir velger"><div class="aktiv">Mine grupper</div><div>Alle arrangement</div></div>
+          <div class="papir kort">
+            <div class="kant" style="background: var(--gronn)"></div>
+            <div class="innhold">
+              <img src="{{ILLUSTRASJON}}" alt="">
+              <div class="topp">
+                <div class="dato"><b>17</b><span class="etikett">jan</span></div>
+                <div>
+                  <div class="tittel">Kirkekaffe</div>
+                  <div class="liten">kl. 12.00–13.00 · Skjold kirke</div>
+                  <div class="liten">1 har meldt seg — 2 ledige plasser</div>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="etikett" style="margin:1.8mm 0 .8mm">Jeg bidrar med</div>
-          <div class="felt">Eplekake</div>
-          <div class="knapp fylt" style="margin-top:1.8mm">Jeg kan hjelpe</div>
         </div>
       </li>
 
       <li>
         <span class="nr">4</span>
         <div>
-          <h3>Du står på lista</h3>
-          <p>Vakta ligger nå under <em class="knapp">Mine vakter</em>, og du får en påminnelse dagen før.</p>
+          <h3>Velg oppgave</h3>
+          <p>Du velger selv om du vil dele telefon og e-post. Så krysser du av for oppgavene du tar, ser over, og trykker <em class="knapp">Jeg kan hjelpe</em>.</p>
         </div>
         <div class="app">
-          <div class="kvittert">
-            <div class="hake"><svg viewBox="0 0 24 24" width="4mm" height="4mm"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#FAFBF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="papir valgliste">
+            <div class="rad"><span class="boks pa"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#FAFBF8" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Bake kake</b></div><span class="ledig">Ledig</span></div>
+            <div class="rad"><span class="boks"></span><div><b>Rydde etterpå</b></div><span class="ledig">Ledig</span></div>
+            <div class="rad tatt"><span class="boks" style="border-color: var(--strek)"></span><div><b>Koke kaffe</b></div><span>Tatt</span></div>
+          </div>
+          <div class="knapp fylt" style="margin-top:1.6mm">Jeg kan hjelpe</div>
+        </div>
+      </li>
+
+      <li>
+        <span class="nr">5</span>
+        <div>
+          <h3>Du står på lista</h3>
+          <p>Vakta ligger nå under <em class="knapp">Mine vakter</em>. Har du sagt ja til varsler, får du en påminnelse dagen før.</p>
+        </div>
+        <div class="app">
+          <div class="kvittert" style="padding: 2mm 3mm">
             <div class="etikett">Du står på lista</div>
             <div class="tittel">Takk for at du stiller.</div>
+            <div style="margin-top:.8mm">Din oppgave: <b>Bake kake</b></div>
           </div>
         </div>
       </li>
@@ -323,7 +361,7 @@
     <p class="merke">Blir du forhindret?</p>
     <h2>Meld avbud</h2>
 
-    <ol class="steg" style="flex: none; gap: 8mm">
+    <ol class="steg" style="flex: none; gap: 3.6mm">
       <li>
         <span class="nr">1</span>
         <div>
@@ -335,6 +373,7 @@
             <div class="faner">
               <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Vi trenger deg</div>
               <div class="aktiv"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Mine vakter</span></div>
+              <div><svg viewBox="0 0 24 24"><path d="M5 17V11a7 7 0 0 1 14 0v6M3 17.5h18M10.5 21h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Varsler</div>
             </div>
           </div>
         </div>
@@ -350,10 +389,10 @@
           <div class="papir kort vakt">
             <div class="kant" style="background: var(--gronn)"></div>
             <div class="innhold">
-              <div class="etikett">om 3 uker</div>
-              <div class="tittel">Kirkekaffe etter gudstjenesten</div>
-              <div class="liten">søndag 18. oktober kl. 12.00 · Skjold kirke</div>
-              <div class="bidrag"><div class="etikett">Du bidrar med</div><div style="font-size:6.8pt">Eplekake</div></div>
+              <div class="etikett">om 4 uker</div>
+              <div class="tittel">Kirkekaffe</div>
+              <div class="liten">søndag 17. januar kl. 12.00 · Skjold kirke</div>
+              <div class="bidrag"><div class="etikett">Din oppgave</div><div style="font-size:6.8pt">Bake kake</div></div>
               <div><span class="avmeld">Meld avbud</span></div>
             </div>
           </div>
@@ -364,13 +403,13 @@
         <span class="nr">3</span>
         <div>
           <h3>Bekreft</h3>
-          <p>Appen spør om du er sikker. Trykk <em class="knapp">Meld avbud</em> en gang til, så er du tatt av lista.</p>
+          <p>Appen spør om du er sikker. Trykk <em class="knapp">Meld avbud</em> en gang til. Da får andre varsel om at det trengs en avløser, så du slipper å ringe rundt.</p>
         </div>
         <div class="app" style="padding: 0 3mm">
           <div class="dialog">
             <div class="tekst">
               <b>Melde avbud?</b>
-              <span>Du tas av lista til «Kirkekaffe etter gudstjenesten», og de andre med appen får beskjed om at det trengs en avløser.</span>
+              <span>Du tas av lista til «Kirkekaffe», og de andre med appen får beskjed om at det trengs en avløser. Du kan ikke angre selv i appen etterpå.</span>
             </div>
             <div class="valg"><div>Avbryt</div><div>Meld avbud</div></div>
           </div>
@@ -378,13 +417,29 @@
       </li>
     </ol>
 
-    <div class="notis">
-      <h3>Du slipper å ringe rundt</h3>
-      <p>Når du melder avbud, får de andre med appen beskjed om at det trengs en avløser.</p>
+    <div class="beskjeder">
+      <h2>Få og send beskjeder</h2>
+      <div class="to">
+        <div>
+          <p>Den ansvarlige kan skrive til alle som har meldt seg. Du får varsel, og finner det på arrangementet.</p>
+          <p>Du kan svare i appen. <b>Svaret går bare til den ansvarlige</b>, ikke til de andre.</p>
+        </div>
+        <div class="app samtale">
+          <div>
+            <div class="liten">Ola · til alle</div>
+            <div class="boble fra">Hei! Vi møtes på kjøkkenet kl. 11.30.</div>
+          </div>
+          <div class="hoyre">
+            <div class="boble min">Fint, jeg tar med kaka da.</div>
+            <div class="liten">bare til Ola</div>
+          </div>
+        </div>
+      </div>
     </div>
+
     <div class="notis" style="border-left-color: var(--messing)">
       <h3>Står du fast?</h3>
-      <p>Har du meldt avbud ved en feil, eller får du det ikke til? Ta kontakt med den som er ansvarlig for oppgaven — navnet står som regel på oppgaven i appen.</p>
+      <p>Har du meldt avbud ved en feil, eller får du det ikke til? Ta kontakt med den ansvarlige. Navnet står som regel på arrangementet i appen.</p>
     </div>
   </div>
 </div>
