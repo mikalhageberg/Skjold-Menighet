@@ -19,7 +19,8 @@ export type Hendelse =
  * Beskjeder til de påmeldte, og det de har svart, i én tidslinje.
  *
  * Beskjedene ser alle påmeldte i appen. Svarene ser bare den ansvarlige:
- * de står her, og går på e-post til den ansvarlige én gang i timen.
+ * de står her, og går på e-post til den ansvarlige én gang i timen, om hun
+ * ikke har valgt å bare få varsel i appen.
  */
 export function Beskjeder({
   arrangementId,

@@ -284,7 +284,9 @@ create table if not exists administratorer (
   epost          text,
   telefon        text,
   -- 1 = kan invitere nye administratorer.
-  superadmin     integer not null default 0
+  superadmin     integer not null default 0,
+  -- 1 = vil bare ha varsel i appen når noen skriver, ikke e-post.
+  kun_app        integer not null default 0
 );
 
 -- Invitasjoner som ikke er brukt ennå. Lenken i e-posten har en tilfeldig

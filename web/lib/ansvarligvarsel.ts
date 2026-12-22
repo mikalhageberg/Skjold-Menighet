@@ -1,8 +1,8 @@
 import "server-only";
 import { after } from "next/server";
 import { frivilligtekst, type ArrangementMedAntall } from "@skjold/delt";
-import { hentAdmintelefoner } from "./admininnlogging";
-import { hentArrangementMedId } from "./data";
+import { hentAdmintelefoner, type Admintelefon } from "./admininnlogging";
+import { hentArrangementMedId, merkSvarVarslet } from "./data";
 import { varsleAnsvarlig, type AnsvarligHendelse } from "./push";
 
 /**
@@ -30,22 +30,21 @@ type Unntatt = {
 const lik = (a: string | null | undefined, b: string | null | undefined) =>
   Boolean(a?.trim()) && a?.trim().toLowerCase() === b?.trim().toLowerCase();
 
-/** Push-kodene til telefonene der den ansvarlige er logget inn som admin. */
-export function hentAnsvarligesTokens(
-  arrangement: Pick<ArrangementMedAntall, "ansvarlig_navn" | "ansvarlig_epost">,
-  unntatt: Unntatt = {},
-): string[] {
+type Ansvarlig = Pick<ArrangementMedAntall, "ansvarlig_navn" | "ansvarlig_epost">;
+
+/** Telefonene der den ansvarlige er logget inn som admin. */
+function hentAnsvarligesTelefoner(arrangement: Ansvarlig, unntatt: Unntatt = {}): Admintelefon[] {
   const { ansvarlig_epost: epost, ansvarlig_navn: navn } = arrangement;
-  return [
-    ...new Set(
-      hentAdmintelefoner()
-        .filter((t) =>
-          epost?.trim() ? lik(t.epost, epost) || lik(t.brukernavn, epost) : lik(t.navn, navn),
-        )
-        .filter((t) => t.expo_token !== unntatt.token && t.id !== unntatt.adminId)
-        .map((t) => t.expo_token),
-    ),
-  ];
+  return hentAdmintelefoner()
+    .filter((t) =>
+      epost?.trim() ? lik(t.epost, epost) || lik(t.brukernavn, epost) : lik(t.navn, navn),
+    )
+    .filter((t) => t.expo_token !== unntatt.token && t.id !== unntatt.adminId);
+}
+
+/** Push-kodene til de samme telefonene. */
+export function hentAnsvarligesTokens(arrangement: Ansvarlig, unntatt: Unntatt = {}): string[] {
+  return [...new Set(hentAnsvarligesTelefoner(arrangement, unntatt).map((t) => t.expo_token))];
 }
 
 // Påmeldingen er åpen for alle. Uten et tak kunne noen fylt telefonen til
@@ -68,20 +67,28 @@ function harPlass(arrangementId: string) {
 /**
  * Sier fra til den ansvarlige. Sendes etter at svaret er gitt, så den som
  * melder seg på, ikke må vente på Expo — og en feil her velter ingenting.
+ *
+ * `svarId` er svaret en frivillig har skrevet. Har den ansvarlige valgt å
+ * bare få varsel i appen, merkes svaret som varslet her, så timesjobben
+ * ikke sender det på e-post også. Det skjer først når Expo har tatt imot
+ * varselet: er ingen telefon logget inn, eller går det galt, kommer
+ * e-posten likevel. Et svar skal ikke forsvinne uten at noen fikk vite det.
  */
 export function siFraTilAnsvarlig(
   hendelse: AnsvarligHendelse,
   arrangementId: string,
-  unntatt: Unntatt = {},
+  { svarId, ...unntatt }: Unntatt & { svarId?: string } = {},
 ) {
   after(async () => {
     try {
       // Hentes på nytt, så antallet i varselet er det som gjelder nå.
       const a = await hentArrangementMedId(arrangementId);
       if (!a || new Date(a.slutter ?? a.starter).getTime() < Date.now()) return;
-      const tokens = hentAnsvarligesTokens(a, unntatt);
-      if (tokens.length === 0 || !harPlass(a.id)) return;
-      await varsleAnsvarlig(hendelse, a, tokens, frivilligtekst(a));
+      const telefoner = hentAnsvarligesTelefoner(a, unntatt);
+      if (telefoner.length === 0 || !harPlass(a.id)) return;
+      const tokens = telefoner.map((t) => t.expo_token);
+      const { sendt } = await varsleAnsvarlig(hendelse, a, tokens, frivilligtekst(a));
+      if (svarId && sendt > 0 && telefoner.every((t) => t.kun_app)) await merkSvarVarslet([svarId]);
     } catch (feil) {
       console.error("[varsel] Varselet til den ansvarlige feilet", feil);
     }

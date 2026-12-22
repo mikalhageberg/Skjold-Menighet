@@ -2,8 +2,9 @@ import "server-only";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { hash } from "@node-rs/argon2";
 import { headers } from "next/headers";
-import type { Adminprofil } from "@skjold/delt";
+import type { Adminprofil, Adminvarsling } from "@skjold/delt";
 import type { Innlogget } from "./auth";
+import { hentAdmintelefoner } from "./admininnlogging";
 import { sendAdmininvitasjon } from "./brevo";
 import { harDatabase, hentDb } from "./db";
 import { nettstedUrl } from "./lenker";
@@ -273,4 +274,22 @@ export function lagreAdminprofil(id: string, inn: Adminprofil): Svar {
   return svar.changes === 1
     ? { ok: true, melding: "Opplysningene er lagret." }
     : { ok: false, melding: "Fant ikke brukeren din. Logg ut og inn igjen." };
+}
+
+/* ── Varsel når noen skriver ─────────────────────────────────────────── */
+
+export function hentAdminvarsling(id: string): Adminvarsling {
+  if (!harDatabase()) return { kun_app: false, har_telefon: false };
+  const rad = hentDb().prepare(`select kun_app from administratorer where id = ?`).get(id) as
+    | { kun_app: number }
+    | undefined;
+  return {
+    kun_app: rad?.kun_app === 1,
+    har_telefon: hentAdmintelefoner().some((t) => t.id === id),
+  };
+}
+
+export function settKunApp(id: string, kunApp: boolean) {
+  if (!harDatabase()) return;
+  hentDb().prepare(`update administratorer set kun_app = ? where id = ?`).run(kunApp ? 1 : 0, id);
 }

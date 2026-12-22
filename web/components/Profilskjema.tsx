@@ -2,11 +2,17 @@
 
 import { useActionState } from "react";
 import { lagreProfilAction, type Svar } from "@/app/admin/actions";
-import type { Adminprofil } from "@skjold/delt";
+import type { Adminprofil, Adminvarsling } from "@skjold/delt";
 
 const START: Svar = { ok: true };
 
-export function Profilskjema({ profil }: { profil: Adminprofil }) {
+export function Profilskjema({
+  profil,
+  varsling,
+}: {
+  profil: Adminprofil;
+  varsling: Adminvarsling;
+}) {
   const [svar, send, venter] = useActionState(lagreProfilAction, START);
   return (
     <form action={send} className="skjema">
@@ -60,6 +66,27 @@ export function Profilskjema({ profil }: { profil: Adminprofil }) {
           defaultValue={profil.epost}
           maxLength={254}
         />
+      </div>
+      <div className="valg__post">
+        <label className="avkryss">
+          <input
+            // Ny nøkkel når valget er lagret: skjemaet nullstilles etter
+            // lagring, og da må krysset følge det som faktisk ble lagret.
+            key={String(varsling.kun_app)}
+            type="checkbox"
+            className="avkryss__boks"
+            name="kun_app"
+            value="på"
+            defaultChecked={varsling.kun_app}
+          />
+          <span className="avkryss__tekst">Bare varsel i appen, ikke e-post</span>
+        </label>
+        <p className="felt__hjelp valg__hjelp">
+          Gjelder når en frivillig skriver til deg.{" "}
+          {varsling.har_telefon
+            ? "Kan ikke varselet sendes til telefonen din, får du e-post likevel."
+            : "Du er ikke logget inn i appen med varsler på, så foreløpig får du e-post uansett. Logg inn nederst under Mine vakter i appen."}
+        </p>
       </div>
       <button type="submit" className="knapp" disabled={venter}>
         {venter ? "Lagrer …" : "Lagre"}

@@ -182,6 +182,8 @@ export type Admintelefon = {
   brukernavn: string;
   navn: string | null;
   epost: string | null;
+  /** Vil ikke ha e-post når noen skriver. */
+  kun_app: boolean;
   expo_token: string;
 };
 
@@ -189,14 +191,15 @@ export type Admintelefon = {
 export function hentAdmintelefoner(): Admintelefon[] {
   if (!harDatabase()) return [];
   const grense = new Date(Date.now() - NOKKEL_DAGER * 86400_000).toISOString();
-  return hentDb()
+  const rader = hentDb()
     .prepare(
-      `select a.id, a.brukernavn, a.navn, a.epost, o.expo_token
+      `select a.id, a.brukernavn, a.navn, a.epost, a.kun_app, o.expo_token
          from admin_okter o
          join administratorer a on a.id = o.admin_id
         where o.expo_token is not null and o.sist_brukt >= ?`,
     )
-    .all(grense) as Admintelefon[];
+    .all(grense) as (Omit<Admintelefon, "kun_app"> & { kun_app: number })[];
+  return rader.map((r) => ({ ...r, kun_app: r.kun_app === 1 }));
 }
 
 /** Rydder bort nøkler som har gått ut. Kjøres av timesjobben. */

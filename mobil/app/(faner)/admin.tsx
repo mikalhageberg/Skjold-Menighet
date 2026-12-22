@@ -14,13 +14,14 @@ import {
   maned,
   sesongFor,
   ukedag,
+  type Adminvarsling,
   type ArrangementMedAntall,
 } from "@skjold/delt";
-import { Knapp, Notis, Tekst } from "@/design/Grunnelementer";
+import { Avkryss, Knapp, Notis, Tekst } from "@/design/Grunnelementer";
 import { farge, radius, rom, TREFF } from "@/design/tema";
 import { bekreft } from "@/design/bekreft";
 import { useInnboks } from "@/lib/innboks";
-import { hentAdminArrangementer, loggUt, useAdmin } from "@/lib/admin";
+import { hentAdminArrangementer, hentAdminvarsling, lagreKunApp, loggUt, useAdmin } from "@/lib/admin";
 
 /**
  * Admin-fanen. Vises bare når telefonen er logget inn som administrator.
@@ -36,8 +37,12 @@ export default function Admin() {
   const [arrangementer, settArrangementer] = useState<ArrangementMedAntall[] | null>(null);
   const [feil, settFeil] = useState<string | null>(null);
   const [oppdaterer, settOppdaterer] = useState(false);
+  const [varsling, settVarsling] = useState<Adminvarsling | null>(null);
+  const [varselfeil, settVarselfeil] = useState<string | null>(null);
 
   const last = useCallback(async () => {
+    // Feiler dette, vises bare ikke valget. Lista er viktigst.
+    hentAdminvarsling().then(settVarsling, () => {});
     try {
       settArrangementer(await hentAdminArrangementer());
       settFeil(null);
@@ -57,6 +62,19 @@ export default function Admin() {
     await last();
     settOppdaterer(false);
   }, [last]);
+
+  // Haken flyttes med en gang, og tilbake igjen om det ikke ble lagret.
+  async function velgKunApp(kunApp: boolean) {
+    if (!varsling) return;
+    settVarselfeil(null);
+    settVarsling({ ...varsling, kun_app: kunApp });
+    try {
+      settVarsling(await lagreKunApp(kunApp));
+    } catch (f) {
+      settVarsling(varsling);
+      settVarselfeil(f instanceof Error ? f.message : "Valget ble ikke lagret.");
+    }
+  }
 
   function sporUtlogging() {
     bekreft(
@@ -157,6 +175,31 @@ export default function Admin() {
         <Rad key={a.id} a={a} onPress={() => router.push(`/adm/${a.id}`)} />
       ))}
 
+      {varsling ? (
+        <View style={stil.varsling}>
+          <Tekst variant="etikett" farget="myk">
+            Når noen skriver til deg
+          </Tekst>
+          <Avkryss
+            merket={varsling.kun_app}
+            onEndre={velgKunApp}
+            tekst="Bare varsel i appen, ikke e-post"
+            hjelp={
+              harVarsler === false
+                ? "Varsler er ikke skrudd på for denne telefonen. Skru dem på under Varsler før du velger bort e-post, ellers kan du gå glipp av meldinger."
+                : !varsling.har_telefon
+                  ? "Telefonen er ikke koblet til varslene ennå, så foreløpig får du e-post uansett."
+                  : "Kan ikke varselet sendes til telefonen din, får du e-post likevel."
+            }
+          />
+          {varselfeil ? (
+            <Tekst variant="liten" farget="rod">
+              {varselfeil}
+            </Tekst>
+          ) : null}
+        </View>
+      ) : null}
+
       <Pressable
         onPress={sporUtlogging}
         accessibilityRole="button"
@@ -214,6 +257,7 @@ function Rad({ a, onPress }: { a: ArrangementMedAntall; onPress: () => void }) {
 }
 
 const stil = StyleSheet.create({
+  varsling: { marginTop: rom.xl, gap: rom.xs },
   innhold: { padding: rom.l, paddingBottom: rom.xxxl, gap: rom.m },
   midt: { flex: 1, alignItems: "center", justifyContent: "center" },
   kort: {

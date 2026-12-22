@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Profilskjema } from "@/components/Profilskjema";
-import { hentAdminprofil } from "@/lib/administratorer";
+import { hentAdminprofil, hentAdminvarsling } from "@/lib/administratorer";
 import { krevAdmin } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +21,10 @@ export default async function MineOpplysninger() {
           Fylles ut som ansvarlig når du lager et nytt arrangement. Arrangementer som alt er
           laget, endres ikke, og heller ikke brukernavnet ditt.
         </p>
-        <Profilskjema profil={hentAdminprofil(admin.id)} />
+        <Profilskjema
+          profil={hentAdminprofil(admin.id)}
+          varsling={hentAdminvarsling(admin.id)}
+        />
       </div>
     </section>
   );

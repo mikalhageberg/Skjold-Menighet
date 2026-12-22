@@ -99,8 +99,8 @@ export default function Personvern() {
           Du kan svare den ansvarlige fra appen. Da lagrer vi det du skriver, navnet fra
           påmeldingen din og når du skrev det. <strong>Svaret ser bare den ansvarlige og
           administratorene i menigheten</strong>, ikke de andre frivillige. Den ansvarlige
-          får det også på e-post. Det er ingen gruppechat: de frivillige kan ikke skrive til
-          hverandre gjennom appen.
+          får det også på e-post, om hun ikke har valgt å bare få varsel i appen. Det er ingen
+          gruppechat: de frivillige kan ikke skrive til hverandre gjennom appen.
         </p>
         <p>
           Skriv ikke mer om deg selv eller andre enn det som trengs for oppgaven. Det gjelder
@@ -187,7 +187,8 @@ export default function Personvern() {
         </p>
         <p>
           Om administratorene selv lagrer vi navn, e-post og telefonnummer, som de oppgir når
-          de oppretter brukeren sin, og når de sist logget inn. Navnet og e-postadressen til
+          de oppretter brukeren sin, når de sist logget inn, og om de vil ha svar fra de
+          frivillige på e-post eller bare som varsel. Navnet og e-postadressen til
           den ansvarlige står åpent på arrangementet. Telefonnummeret vises bare i appen, for
           dem som har meldt seg på. En invitasjon som ikke blir brukt, slettes senest 30 dager
           etter at den har gått ut.

@@ -3,7 +3,7 @@ import { Platform } from "react-native";
 import * as Device from "expo-device";
 import * as SecureStore from "expo-secure-store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { Adminprofil, AdminArrangement, ArrangementMedAntall, ArrangementSkjemaInn } from "@skjold/delt";
+import type { Adminprofil, Adminvarsling, AdminArrangement, ArrangementMedAntall, ArrangementSkjemaInn } from "@skjold/delt";
 import { API_BASE, ApiFeil } from "@/lib/api";
 
 /**
@@ -183,6 +183,21 @@ export async function meldInnAdmintelefon(token: string): Promise<void> {
 export async function hentAdminprofil(): Promise<Adminprofil | null> {
   const svar = await hent<{ profil?: Adminprofil }>("/api/admin-app/meg");
   return svar.profil ?? null;
+}
+
+/** null når serveren er eldre enn valget. */
+export async function hentAdminvarsling(): Promise<Adminvarsling | null> {
+  const svar = await hent<{ varsling?: Adminvarsling }>("/api/admin-app/meg");
+  return svar.varsling ?? null;
+}
+
+/** Velger bort (eller til) e-post når en frivillig skriver. */
+export async function lagreKunApp(kunApp: boolean): Promise<Adminvarsling> {
+  const svar = await hent<{ varsling: Adminvarsling }>("/api/admin-app/meg", {
+    method: "POST",
+    body: JSON.stringify({ kun_app: kunApp }),
+  });
+  return svar.varsling;
 }
 
 export async function hentAdminArrangementer(): Promise<ArrangementMedAntall[]> {

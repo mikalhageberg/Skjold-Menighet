@@ -193,6 +193,9 @@ export async function varsleOmNyeTestere(): Promise<number> {
  * arrangementet ikke har noen ansvarlig med e-post. Uten noen adresse blir
  * svarene liggende i admin, og sendes ikke.
  *
+ * Har den ansvarlige valgt å bare få varsel i appen, er svarene alt merket
+ * da varselet gikk (se ansvarligvarsel.ts), og kommer ikke hit.
+ *
  * Som med testerne merkes de bare når e-posten faktisk gikk.
  */
 export async function varsleOmNyeSvar(): Promise<number> {

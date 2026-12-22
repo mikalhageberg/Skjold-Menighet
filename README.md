@@ -489,6 +489,12 @@ står i admin, den ansvarlige får et pushvarsel om det, og timesjobben sender a
 én e-post til `ansvarlig_epost` (eller `VARSEL_EPOST` når den mangler). Uten
 Brevo blir svarene bare liggende i admin.
 
+Vil hun ikke ha e-posten, krysser hun av for **Bare varsel i appen, ikke e-post**,
+under **Mine opplysninger** på nettsiden eller nederst på Admin-fanen i appen
+(`kun_app` i `administratorer`). Svaret merkes da som varslet idet Expo har tatt imot
+pushvarselet, så timesjobben lar det ligge. Er ingen telefon logget inn, eller
+feiler varselet, går e-posten likevel. Påmeldinger og avbud har aldri gitt e-post.
+
 Tilgangen styres på samme måte som telefonnumrene: beskjedene følger med
 API-svaret, og svar kan sendes, bare med en gyldig påmeldings-id i
 `x-pamelding-id`. Navnet på et svar hentes fra påmeldingen, ikke fra appen, og

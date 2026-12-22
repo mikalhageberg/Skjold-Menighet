@@ -22,6 +22,7 @@ import {
   fullforInvitasjon,
   inviterAdmin,
   lagreAdminprofil,
+  settKunApp,
   sendInvitasjonPaaNytt,
   trekkInvitasjon,
 } from "@/lib/administratorer";
@@ -133,6 +134,7 @@ export async function lagreProfilAction(_forrige: Svar, data: FormData): Promise
     epost: String(data.get("epost") ?? ""),
     telefon: String(data.get("telefon") ?? ""),
   });
+  if (svar.ok) settKunApp(admin.id, data.get("kun_app") === "på");
   revalidatePath("/admin/meg");
   return svar;
 }

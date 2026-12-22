@@ -287,6 +287,14 @@ export type ArrangementSkjemaInn = {
 /** Det som fylles ut som ansvarlig når en administrator lager noe nytt. */
 export type Adminprofil = { navn: string; epost: string; telefon: string };
 
+/** Hvordan en administrator får vite at noen har skrevet til henne. */
+export type Adminvarsling = {
+  /** Bare varsel i appen, ingen e-post. */
+  kun_app: boolean;
+  /** Om en telefon med varsler på er logget inn. Uten den kommer e-posten likevel. */
+  har_telefon: boolean;
+};
+
 /** Den ene gruppa eldre versjoner av appen får se — se `gruppe_id` over. */
 export function enesteGruppe(gruppeIder: string[]): string | null {
   return gruppeIder.length === 1 ? gruppeIder[0] : null;

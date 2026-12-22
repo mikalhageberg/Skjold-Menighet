@@ -16,7 +16,8 @@ const MAKS_PER_DOGN = 20;
  * påmeldingen, så ingen kan skrive i et annet navn.
  *
  * Svaret går ikke til de andre på lista. Den ansvarlige ser det i admin,
- * får et pushvarsel om at det er kommet, og får det på e-post med timesjobben.
+ * får et pushvarsel om at det er kommet, og får det på e-post med timesjobben
+ * — med mindre hun har valgt å bare få varsel i appen.
  */
 export async function POST(
   forespørsel: Request,
@@ -56,7 +57,7 @@ export async function POST(
 
     const lagret = await lagreSvar(pameldingId, tekst);
     if (!lagret) return svar({ ok: false, feil: "Fant ikke påmeldingen din." }, 404);
-    siFraTilAnsvarlig("svar", arrangement.id);
+    siFraTilAnsvarlig("svar", arrangement.id, { svarId: lagret.id });
     return svar({ ok: true, svar: lagret }, 201);
   } catch (feil) {
     console.error("[api] Kunne ikke lagre svar", feil);
