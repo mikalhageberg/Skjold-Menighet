@@ -1,4 +1,6 @@
 import "server-only";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import type { ArrangementMedAntall } from "@skjold/delt";
 
 /**
@@ -28,11 +30,15 @@ type Grunn =
   | "avvist av brevo"
   | "nettverksfeil";
 
+/** `content` er base64, slik Brevo vil ha det. */
+type Vedlegg = { name: string; content: string };
+
 type Utsending = {
   til: Mottaker;
   emne: string;
   html: string;
   svarTil?: Mottaker;
+  vedlegg?: Vedlegg[];
 };
 
 /**
@@ -62,6 +68,7 @@ export async function sendEpost({
   emne,
   html,
   svarTil,
+  vedlegg,
 }: Utsending): Promise<{ sendt: true } | { sendt: false; grunn: Grunn }> {
   if (!til.email || !til.email.includes("@"))
     return { sendt: false, grunn: "ugyldig adresse" as const };
@@ -85,6 +92,7 @@ export async function sendEpost({
         subject: emne,
         htmlContent: html,
         ...(svarTil ? { replyTo: svarTil } : {}),
+        ...(vedlegg?.length ? { attachment: vedlegg } : {}),
       }),
     });
 
@@ -183,7 +191,32 @@ export async function sendTilFrivillige(
   });
 }
 
-/** Invitasjonen til en ny administrator, med lenken der hun lager brukeren. */
+const VEILEDNING = "skjold-veiledning-administratorer.pdf";
+
+/**
+ * Veiledningen til nye administratorer. Lages av verktoy/lag-adminveiledning.py.
+ *
+ * Railway starter serveren fra roten av repoet, `npm run dev` fra web/, så
+ * begge steder prøves. Mangler fila, går invitasjonen uten: lenken er
+ * viktigere enn vedlegget.
+ */
+async function lesVeiledning(): Promise<Vedlegg[]> {
+  for (const mappe of ["vedlegg", "web/vedlegg"]) {
+    try {
+      const fil = await readFile(path.join(process.cwd(), mappe, VEILEDNING));
+      return [{ name: VEILEDNING, content: fil.toString("base64") }];
+    } catch {
+      // Prøv neste sted.
+    }
+  }
+  console.error(`[brevo] Fant ikke ${VEILEDNING}. Invitasjonen går uten vedlegg.`);
+  return [];
+}
+
+/**
+ * Invitasjonen til en ny administrator, med lenken der hun lager brukeren,
+ * og veiledningen vedlagt.
+ */
 export async function sendAdmininvitasjon(
   epost: string,
   lenke: string,
@@ -192,9 +225,11 @@ export async function sendAdmininvitasjon(
   superadmin: boolean,
 ) {
   const trygg = esc(lenke);
+  const vedlegg = await lesVeiledning();
 
   return sendEpost({
     til: { email: epost },
+    vedlegg,
     emne: "Du er invitert som administrator i Skjold menighet",
     html: ramme(
       `
@@ -211,6 +246,11 @@ export async function sendAdmininvitasjon(
       <p style="margin:0 0 14px;line-height:1.6">Brukernavnet ditt blir <strong>${esc(
         epost,
       )}</strong>. Lenken virker i ${dager} dager og kan brukes én gang. Ikke send den videre.</p>
+      ${
+        vedlegg.length > 0
+          ? `<p style="margin:0 0 14px;line-height:1.6">Veiledningen som ligger ved, viser hvordan du lager arrangementer, sender beskjeder og bruker appen som administrator.</p>`
+          : ""
+      }
       <p style="margin:0;line-height:1.6;font-size:14px;color:#3E5B53">Virker ikke knappen, kan du kopiere denne adressen inn i nettleseren:<br><span style="word-break:break-all">${trygg}</span></p>
     `,
       "Kjenner du ikke til dette, kan du se bort fra e-posten.",

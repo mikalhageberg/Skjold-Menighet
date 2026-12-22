@@ -419,6 +419,10 @@ velge passord. E-postadressen blir brukernavnet. Lenken virker i sju dager og ba
 e-posten, vises lenken for superadmin, så den kan sendes for hånd. Koden ligger i
 `web/lib/administratorer.ts`.
 
+Veiledningen til nye administratorer ligger ved e-posten, fra `web/vedlegg/`.
+Endres teksten i `verktoy/adminveiledning.html`, lages PDF-en på nytt med
+`python3 verktoy/lag-adminveiledning.py`, og fila i `web/vedlegg/` committes.
+
 Superadmin fjerner administratorer fra den samme siden, men ikke seg selv. Den som
 fjernes, er ute med en gang, både på nettsiden og i appen; arrangementene blir
 stående.

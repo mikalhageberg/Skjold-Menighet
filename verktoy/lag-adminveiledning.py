@@ -4,13 +4,16 @@ Lager veiledningen til nye administratorer: A4, seks sider, som PDF.
 
     python3 verktoy/lag-adminveiledning.py
 
-Havner i verktoy/adminveiledning/. Innholdet står i
+Havner i verktoy/adminveiledning/, og kopieres til web/vedlegg/, der
+nettsiden henter den og legger den ved invitasjonen til nye administratorer.
+Kopien må committes for at en ny utgave skal gå ut. Innholdet står i
 verktoy/adminveiledning.html — endres appen, må teksten der følge med.
 
 Krever det samme som lag-flygeblad.py: Google Chrome, segno, Pillow og pymupdf.
 """
 
 import importlib.util
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +23,7 @@ import pymupdf
 HER = Path(__file__).resolve().parent
 ROT = HER.parent
 UT = HER / "adminveiledning"
+VEDLEGG = ROT / "web" / "vedlegg"
 SIDER = 6
 
 # Måler i nettleseren om noe går ned i bunnteksten eller ut av siden. .side
@@ -61,6 +65,9 @@ def main() -> None:
     print(f"{pdf.relative_to(ROT)}  ({pdf.stat().st_size // 1024} kB, {dok.page_count} sider)")
     if feil != "ingen" or dok.page_count != SIDER:
         sys.exit(f"Noe renner over: {feil}")
+    VEDLEGG.mkdir(exist_ok=True)
+    shutil.copy(pdf, VEDLEGG / pdf.name)
+    print(f"Kopiert til {VEDLEGG.relative_to(ROT)}/")
 
 
 if __name__ == "__main__":
