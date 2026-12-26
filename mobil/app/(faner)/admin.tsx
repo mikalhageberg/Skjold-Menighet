@@ -17,7 +17,7 @@ import {
   type Adminvarsling,
   type ArrangementMedAntall,
 } from "@skjold/delt";
-import { Avkryss, Knapp, Notis, Tekst } from "@/design/Grunnelementer";
+import { Bryter, Knapp, Notis, Tekst } from "@/design/Grunnelementer";
 import { farge, radius, rom, TREFF } from "@/design/tema";
 import { bekreft } from "@/design/bekreft";
 import { useInnboks } from "@/lib/innboks";
@@ -63,7 +63,7 @@ export default function Admin() {
     settOppdaterer(false);
   }, [last]);
 
-  // Haken flyttes med en gang, og tilbake igjen om det ikke ble lagret.
+  // Bryteren flyttes med en gang, og tilbake igjen om det ikke ble lagret.
   async function velgKunApp(kunApp: boolean) {
     if (!varsling) return;
     settVarselfeil(null);
@@ -180,16 +180,18 @@ export default function Admin() {
           <Tekst variant="etikett" farget="myk">
             Når noen skriver til deg
           </Tekst>
-          <Avkryss
-            merket={varsling.kun_app}
+          <Bryter
+            pa={varsling.kun_app}
             onEndre={velgKunApp}
-            tekst="Bare varsel i appen, ikke e-post"
+            tekst="Bare varsel i appen"
             hjelp={
               harVarsler === false
                 ? "Varsler er ikke skrudd på for denne telefonen. Skru dem på under Varsler før du velger bort e-post, ellers kan du gå glipp av meldinger."
                 : !varsling.har_telefon
                   ? "Telefonen er ikke koblet til varslene ennå, så foreløpig får du e-post uansett."
-                  : "Kan ikke varselet sendes til telefonen din, får du e-post likevel."
+                  : varsling.kun_app
+                    ? "Når en frivillig skriver til deg, får du et varsel på telefonen, men ingen e-post. Kan ikke varselet sendes, får du e-post likevel, så du ikke går glipp av noe."
+                    : "Når en frivillig skriver til deg, får du både et varsel på telefonen og en e-post. Skru på bryteren hvis du bare vil ha varselet."
             }
           />
           {varselfeil ? (

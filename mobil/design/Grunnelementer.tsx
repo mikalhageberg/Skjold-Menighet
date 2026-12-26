@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
+  Switch,
   Text,
   type TextProps,
   View,
@@ -205,6 +206,56 @@ export function Avkryss({
   );
 }
 
+/* ── Bryter ──────────────────────────────────────────────────────────── */
+
+/** For innstillinger som gjelder med en gang, uten en lagreknapp. */
+export function Bryter({
+  pa,
+  onEndre,
+  tekst,
+  hjelp,
+}: {
+  pa: boolean;
+  onEndre: (verdi: boolean) => void;
+  tekst: string;
+  hjelp?: string;
+}) {
+  return (
+    <Pressable
+      onPress={() => onEndre(!pa)}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: pa }}
+      accessibilityLabel={tekst}
+      accessibilityHint={hjelp}
+      style={stil.bryter}
+    >
+      <View style={stil.bryterrad}>
+        <Tekst halvfet style={{ flex: 1 }}>
+          {tekst}
+        </Tekst>
+        {/* Hele raden er trykkflaten. Selve bryteren viser bare tilstanden. */}
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <Switch
+            value={pa}
+            trackColor={{ false: farge.granSvak, true: farge.gran }}
+            thumbColor={farge.papir}
+            ios_backgroundColor={farge.granSvak}
+          />
+        </View>
+      </View>
+      {hjelp ? (
+        <Tekst variant="liten" farget="myk">
+          {hjelp}
+        </Tekst>
+      ) : null}
+    </Pressable>
+  );
+}
+
 /* ── Beskjeder ───────────────────────────────────────────────────────── */
 
 export function Notis({
@@ -276,6 +327,8 @@ const stil = StyleSheet.create({
     paddingVertical: rom.s,
     minHeight: TREFF,
   },
+  bryter: { gap: rom.xs, paddingVertical: rom.s, minHeight: TREFF },
+  bryterrad: { flexDirection: "row", alignItems: "center", gap: rom.m },
   boks: {
     width: 26,
     height: 26,
