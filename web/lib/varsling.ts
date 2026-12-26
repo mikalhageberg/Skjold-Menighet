@@ -61,7 +61,7 @@ export function varselEpost() {
  *
  * Det sendes med én gang den ansvarlige publiserer, og cron-jobben tar
  * igjen det som eventuelt ikke kom av gårde. Hvert arrangement merkes når
- * det er forsøkt sendt, så ingen får den samme beskjeden to ganger.
+ * varselet er sendt, så ingen får den samme beskjeden to ganger.
  *
  * En hel serie deler ett varsel. Tolv formiddagstreff lagt inn på én gang
  * skal gi én beskjed, ikke tolv.
@@ -95,8 +95,10 @@ export async function varsleOmNyeOppgaver(
           antallISerie: sortert.length,
         });
         sendt += resultat.sendt;
+        // Expo var nede, og ingen fikk noe. Timesjobben prøver igjen.
+        if (resultat.sendt === 0 && resultat.forbigaaende > 0) continue;
       }
-      // Merkes uansett utfall. Ellers ville et arrangement uten mottakere,
+      // Ellers merkes det uansett utfall. Hvis ikke ville et arrangement uten mottakere,
       // eller ett Expo avviste, ligge og bli forsøkt på nytt i det uendelige.
       await merkNyhetsvarselSendt(sortert.map((a) => a.id));
     } catch (feil) {

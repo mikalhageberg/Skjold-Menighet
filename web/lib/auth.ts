@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { oktmerke } from "./admininnlogging";
 import { harDatabase, hentDb } from "./db";
 
 /** Sant når databasen ikke er satt opp – da er admin åpen, med tydelig varsel i grensesnittet. */
@@ -30,18 +31,21 @@ export async function krevSuperadmin(): Promise<Innlogget> {
  * Hvem som er logget inn på nettsiden, eller null.
  *
  * Økten ligger i en informasjonskapsel som varer i tolv timer, så brukeren
- * slås opp hver gang: er hun fjernet i mellomtiden, er hun ute med en gang.
+ * slås opp hver gang: er hun fjernet i mellomtiden, eller er passordet
+ * byttet, er hun ute med en gang.
  * Bruk denne og ikke auth() direkte.
  */
 export async function hentInnlogget(): Promise<Innlogget | null> {
   if (demomodus()) return { id: "demo", navn: "Demovisning" };
 
-  const id = (await auth())?.user?.id;
+  const bruker = (await auth())?.user as { id?: string; merke?: string } | undefined;
+  const id = bruker?.id;
   if (!id) return null;
-  const rad = hentDb().prepare(`select brukernavn, navn from administratorer where id = ?`).get(id) as
-    | { brukernavn: string; navn: string | null }
+  const rad = hentDb().prepare(`select brukernavn, navn, passord_hash from administratorer where id = ?`).get(id) as
+    | { brukernavn: string; navn: string | null; passord_hash: string }
     | undefined;
-  return rad ? { id, navn: rad.navn ?? rad.brukernavn } : null;
+  if (!rad || bruker.merke !== oktmerke(rad.passord_hash)) return null;
+  return { id, navn: rad.navn ?? rad.brukernavn };
 }
 
 /** Krever innlogget administrator. Sender til innlogging hvis ikke. */

@@ -854,6 +854,24 @@ export async function lagreEnhet(
   return rad.id;
 }
 
+/**
+ * Glemmer telefoner Expo sier ikke finnes lenger, eller som hører til en
+ * annen app. Påmeldingene deres blir stående. Er appen der likevel, melder
+ * den seg inn igjen neste gang den åpnes.
+ */
+export async function slettEnheter(tokens: string[]) {
+  if (!harDatabase() || tokens.length === 0) return;
+  const db = hentDb();
+  const slett = db.prepare(`delete from enheter where expo_token = ?`);
+  const glemAdmin = db.prepare(`update admin_okter set expo_token = null where expo_token = ?`);
+  db.transaction(() => {
+    for (const t of tokens) {
+      slett.run(t);
+      glemAdmin.run(t);
+    }
+  })();
+}
+
 export type Paaminnelse = {
   pamelding_id: string;
   expo_token: string;

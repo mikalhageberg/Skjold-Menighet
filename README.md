@@ -304,7 +304,8 @@ Serveren lagrer bare en sha256-hash av den, i `admin_okter`. Rutene ligger under
 `/api/admin-app/` og krever `authorization: Bearer <nøkkel>`. En nøkkel som står
 ubrukt i 60 dager, går ut; logger man ut, slettes den med en gang. Svarer
 serveren 401, logger appen seg selv ut. Etter åtte feil passord på samme
-brukernavn stenges innloggingen fra appen i et kvarter. I demomodus er admin i
+brukernavn fra samme adresse stenges innloggingen i et kvarter, både i appen og på
+nettsiden. I demomodus er admin i
 appen åpen, som på nettsiden.
 
 `expo-secure-store` er native kode, så dette krever nye bygg gjennom butikkene —
@@ -410,7 +411,8 @@ npm run ny-admin
 
 Legger til den **første** administratoren, som blir superadmin. Den spør om
 brukernavn, navn og passord. Kjører du den med et brukernavn som finnes, settes
-nytt passord i stedet, og du kan gjøre personen til superadmin.
+nytt passord i stedet, og du kan gjøre personen til superadmin. Et nytt passord
+logger personen ut overalt, både på nettsiden og i appen.
 
 Resten inviteres på nettsiden: en superadmin skriver e-postadressen på
 `/admin/administratorer`, velger om den nye også skal være superadmin, og den nye får en lenke for å oppgi navn og telefon og
@@ -424,8 +426,8 @@ Endres teksten i `verktoy/adminveiledning.html`, lages PDF-en på nytt med
 `python3 verktoy/lag-adminveiledning.py`, og fila i `web/vedlegg/` committes.
 
 Superadmin fjerner administratorer fra den samme siden, men ikke seg selv. Den som
-fjernes, er ute med en gang, både på nettsiden og i appen; arrangementene blir
-stående.
+fjernes, er ute med en gang, både på nettsiden og i appen, og ubrukte invitasjoner hun har
+sendt, trekkes tilbake; arrangementene blir stående.
 
 Finnes det ingen superadmin når migreringen kjører, blir det den som ble lagt til
 først. Passord lagres aldri, bare en argon2-hash.

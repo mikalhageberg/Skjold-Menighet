@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { verify } from "@node-rs/argon2";
+import { hash as hashPassord, verify } from "@node-rs/argon2";
 import { harDatabase, hentDb } from "./db";
 import type { Innlogget } from "./auth";
 
@@ -22,22 +22,104 @@ const NOKKEL_DAGER = 60;
 
 type AdminRad = { id: string; brukernavn: string; navn: string | null; passord_hash: string };
 
+/* ── For mange forsøk ────────────────────────────────────────────────── */
+
+// Innloggingen er åpen for alle, på nettsiden og i appen. Uten en grense
+// kunne hvem som helst prøvd passord etter passord. Telleren ligger i
+// minnet: den nullstilles når serveren starter på nytt, og det holder for å
+// gjøre gjetting håpløst tregt. På globalThis, for Next kan laste denne
+// modulen én gang per rute, og da hadde hver fått sin egen teller.
+//
+// Det telles per adresse og brukernavn, ikke bare per brukernavn. Ellers
+// kunne hvem som helst stengt en administrator ute ved å skrive feil
+// passord for henne. Det høye taket per brukernavn stopper den som gjetter
+// fra mange adresser.
+const FORSOK_VINDU = 15 * 60 * 1000;
+const MAKS_PER_PAR = 8;
+const MAKS_PER_ADRESSE = 40;
+const MAKS_PER_BRUKERNAVN = 100;
+
+const globalt = globalThis as unknown as { __innloggingsforsok?: Map<string, number[]> };
+const forsok = (globalt.__innloggingsforsok ??= new Map<string, number[]>());
+
+/**
+ * Noterer et forsøk, eller gir null når det er prøvd for mange ganger.
+ * Noteres før passordet sjekkes, så mange forsøk på én gang ikke slipper
+ * forbi. Funksjonen man får tilbake, stryker forsøket når passordet stemte.
+ */
+function reserverForsok(brukernavn: string, adresse: string): (() => void) | null {
+  const na = Date.now();
+  for (const [nokkel, tider] of forsok) {
+    const nylige = tider.filter((t) => na - t < FORSOK_VINDU);
+    if (nylige.length === 0) forsok.delete(nokkel);
+    else if (nylige.length !== tider.length) forsok.set(nokkel, nylige);
+  }
+
+  const par = `p:${adresse} ${brukernavn}`;
+  const tak: [string, number][] = [
+    [par, MAKS_PER_PAR],
+    [`a:${adresse}`, MAKS_PER_ADRESSE],
+    [`b:${brukernavn}`, MAKS_PER_BRUKERNAVN],
+  ];
+  if (tak.some(([nokkel, maks]) => (forsok.get(nokkel)?.length ?? 0) >= maks)) return null;
+  for (const [nokkel] of tak) forsok.set(nokkel, [...(forsok.get(nokkel) ?? []), na]);
+
+  return () => {
+    forsok.delete(par);
+    for (const [nokkel] of tak.slice(1)) {
+      const tider = [...(forsok.get(nokkel) ?? [])];
+      const i = tider.indexOf(na);
+      if (i >= 0) tider.splice(i, 1);
+      if (tider.length > 0) forsok.set(nokkel, tider);
+      else forsok.delete(nokkel);
+    }
+  };
+}
+
+/** Adressen forespørselen kom fra. Railway setter x-real-ip selv. */
+export function adresseFra(hoder: Headers): string {
+  return (hoder.get("x-real-ip") ?? "").trim().slice(0, 64) || "ukjent";
+}
+
 /* ── Passordet ───────────────────────────────────────────────────────── */
 
 /**
- * Sjekker brukernavn og passord. Gir administratoren når de stemmer, og
- * null ellers — uten å si hva som var feil, så ingen kan prøve seg fram
- * til hvilke brukernavn som finnes.
+ * Et merke for passordet økten på nettsiden ble laget med. Byttes
+ * passordet, stemmer det ikke lenger, og økten slutter å virke.
+ */
+export function oktmerke(passordHash: string) {
+  return createHash("sha256").update(`okt:${passordHash}`).digest("base64url").slice(0, 22);
+}
+
+// Sjekkes når brukernavnet ikke finnes, så svaret tar like lang tid.
+let blindHash: Promise<string> | null = null;
+
+export type Passordsvar =
+  | { ok: true; admin: Innlogget; merke: string }
+  | { ok: false; grunn: "feil" | "for mange" };
+
+/**
+ * Sjekker brukernavn og passord, med den samme grensen for nettsiden og
+ * appen. Sier ikke hva som var feil, og bruker like lang tid enten
+ * brukernavnet finnes eller ikke, så ingen kan prøve seg fram til hvilke
+ * som finnes.
  */
 export async function sjekkPassord(
   oppgittBrukernavn: string,
   passord: string,
-): Promise<Innlogget | null> {
-  if (!harDatabase()) return null;
+  adresse: string,
+): Promise<Passordsvar> {
+  const feil = { ok: false, grunn: "feil" } as const;
+  if (!harDatabase()) return feil;
 
   const brukernavn = oppgittBrukernavn.trim().toLowerCase();
-  if (!brukernavn || !passord) return null;
+  if (!brukernavn || !passord) return feil;
+  if (brukernavn.length > 254 || passord.length > 1000) return feil;
 
+  const strykForsoket = reserverForsok(brukernavn, adresse);
+  if (!strykForsoket) return { ok: false, grunn: "for mange" };
+
+  const blind = await (blindHash ??= hashPassord(randomBytes(32).toString("hex")));
   const admin = hentDb()
     .prepare(
       `select id, brukernavn, navn, passord_hash
@@ -46,53 +128,27 @@ export async function sjekkPassord(
         limit 1`,
     )
     .get(brukernavn) as AdminRad | undefined;
-  if (!admin) return null;
 
   let riktig = false;
   try {
-    riktig = await verify(admin.passord_hash, passord);
+    riktig = await verify(admin?.passord_hash ?? blind, passord);
   } catch {
-    return null;
+    return feil;
   }
-  if (!riktig) return null;
+  if (!admin || !riktig) return feil;
 
+  strykForsoket();
   hentDb()
     .prepare(`update administratorer set sist_innlogget = ? where id = ?`)
     .run(new Date().toISOString(), admin.id);
 
   // Navnet er det eneste vi viser, så brukernavnet trer inn når personen
   // ikke har oppgitt noe navn.
-  return { id: admin.id, navn: admin.navn ?? admin.brukernavn };
-}
-
-/* ── For mange forsøk ────────────────────────────────────────────────── */
-
-// Innloggingen i appen er en åpen rute. Uten en grense kunne hvem som helst
-// prøve passord etter passord. Telleren ligger i minnet: den nullstilles
-// når serveren starter på nytt, og det holder for å gjøre gjetting
-// håpløst tregt.
-const MAKS_FORSOK = 8;
-const FORSOK_VINDU = 15 * 60 * 1000;
-const forsok = new Map<string, number[]>();
-
-/** Sant når det er prøvd for mange ganger med dette brukernavnet nylig. */
-export function forMangeForsok(brukernavn: string): boolean {
-  const na = Date.now();
-  const nylige = (forsok.get(brukernavn.trim().toLowerCase()) ?? []).filter(
-    (t) => na - t < FORSOK_VINDU,
-  );
-  return nylige.length >= MAKS_FORSOK;
-}
-
-export function noterMislyktForsok(brukernavn: string) {
-  const nokkel = brukernavn.trim().toLowerCase();
-  const na = Date.now();
-  const nylige = (forsok.get(nokkel) ?? []).filter((t) => na - t < FORSOK_VINDU);
-  forsok.set(nokkel, [...nylige, na]);
-}
-
-export function nullstillForsok(brukernavn: string) {
-  forsok.delete(brukernavn.trim().toLowerCase());
+  return {
+    ok: true,
+    admin: { id: admin.id, navn: admin.navn ?? admin.brukernavn },
+    merke: oktmerke(admin.passord_hash),
+  };
 }
 
 /* ── Nøkkelen til appen ──────────────────────────────────────────────── */

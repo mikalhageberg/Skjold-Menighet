@@ -28,8 +28,8 @@ import {
 } from "@/lib/administratorer";
 import { krevAdmin, krevSuperadmin, demomodus } from "@/lib/auth";
 import { sendBeskjed, sendVarsel } from "@/lib/meldinger";
-import { signIn, signOut } from "@/auth";
-import { AuthError } from "next-auth";
+import { FOR_MANGE_FORSOK, signIn, signOut } from "@/auth";
+import { AuthError, CredentialsSignin } from "next-auth";
 import { MAKS_PLASSER, type ArrangementSkjemaInn } from "@skjold/delt";
 
 export type Svar = { ok: boolean; melding?: string };
@@ -48,6 +48,9 @@ export async function loggInn(_forrige: Svar, data: FormData): Promise<Svar> {
     await signIn("credentials", { brukernavn, passord, redirectTo: "/admin" });
   } catch (feil) {
     // signIn kaster en omdirigering ved suksess — den skal boble videre.
+    if (feil instanceof CredentialsSignin && feil.code === FOR_MANGE_FORSOK) {
+      return { ok: false, melding: "For mange forsøk. Vent et kvarter og prøv igjen." };
+    }
     if (feil instanceof AuthError) {
       return { ok: false, melding: "Feil brukernavn eller passord." };
     }

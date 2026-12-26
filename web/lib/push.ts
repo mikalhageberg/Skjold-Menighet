@@ -1,6 +1,6 @@
 import "server-only";
 import { klokka, langDato, ukedag } from "@skjold/delt";
-import { lagreSendtVarsel } from "./data";
+import { lagreSendtVarsel, slettEnheter } from "./data";
 
 /**
  * Push-varsler via Expo. Vi sender til Expos tjeneste, som videresender til
@@ -25,57 +25,151 @@ export type Varsel = {
 };
 
 export function gyldigToken(token: string) {
-  return /^Expo(nent)?PushToken\[[^\]]+\]$/.test(token);
+  // Ekte koder er rundt 40 tegn. Uten et tak kunne én kjempelang kode gjort
+  // hele utsendingen for stor for Expo.
+  return token.length <= 200 && /^Expo(nent)?PushToken\[[^\]]+\]$/.test(token);
 }
 
+/** Appen vår hos Expo: «owner» og «slug» fra mobil/app.json. */
+const EXPO_PROSJEKT = "@mikalhageberg/skjold-menighet";
+
+/** Så lenge venter vi på Expo før vi gir opp ett kall. */
+const TIDSFRIST_MS = 20_000;
+
+type Melding = { to: string; title: string; body: string } & Record<string, unknown>;
+
+type Bolksvar = {
+  /** Kodene Expo tok imot. */
+  kom: string[];
+  /** Koder som aldri kan virke hos oss, og som skal ut av databasen. */
+  ugyldige: string[];
+  /** Hvor mange som feilet av noe forbigående, og kan prøves på nytt. */
+  forbigaaende: number;
+};
+
+type Expofeil = { code?: string; details?: unknown };
+
+/** Kodene fra andre Expo-prosjekter, når Expo sier hvilke det er. */
+function fremmedeKoder(feil: Expofeil[], bolk: Melding[]): string[] {
+  const detaljer = feil.find((f) => f.code === "PUSH_TOO_MANY_EXPERIENCE_IDS")?.details;
+  if (!detaljer || typeof detaljer !== "object") return [];
+  const perProsjekt = detaljer as Record<string, unknown>;
+  // Står ikke vårt eget prosjekt der, vet vi ikke hvem som er de fremmede.
+  if (!Array.isArray(perProsjekt[EXPO_PROSJEKT])) return [];
+  const egne = new Set<unknown>(perProsjekt[EXPO_PROSJEKT]);
+  const andre = new Set<unknown>(
+    Object.entries(perProsjekt).flatMap(([prosjekt, koder]) =>
+      prosjekt !== EXPO_PROSJEKT && Array.isArray(koder) ? koder : [],
+    ),
+  );
+  return bolk.map((m) => m.to).filter((to) => andre.has(to) && !egne.has(to));
+}
+
+/**
+ * Sender én bolk. Avviser Expo hele bolken, er det ofte bare én kode som er
+ * gal: hvem som helst kan melde inn en, og en kode fra et annet
+ * Expo-prosjekt velter alle de andre i samme kall. Da tas de fremmede ut,
+ * eller bolken deles i to, til resten er kommet fram.
+ */
+async function sendBolk(bolk: Melding[]): Promise<Bolksvar> {
+  const ut: Bolksvar = { kom: [], ugyldige: [], forbigaaende: 0 };
+  if (bolk.length === 0) return ut;
+
+  let status: number;
+  let kropp: {
+    data?: { status: string; message?: string; details?: { error?: string } }[];
+    errors?: Expofeil[];
+  } | null;
+  try {
+    const svar = await fetch(API, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify(bolk),
+      signal: AbortSignal.timeout(TIDSFRIST_MS),
+    });
+    status = svar.status;
+    kropp = await svar.json().catch(() => null);
+  } catch (feil) {
+    console.error("[push] Nettverksfeil", feil);
+    return { ...ut, forbigaaende: bolk.length };
+  }
+
+  if (Array.isArray(kropp?.data)) {
+    // Kvitteringene kommer i samme rekkefølge som meldingene.
+    for (const [n, melding] of bolk.entries()) {
+      const kvittering = kropp.data[n];
+      if (kvittering?.status === "ok") {
+        ut.kom.push(melding.to);
+        continue;
+      }
+      // Appen er slettet fra telefonen, eller koden har aldri vært ekte.
+      if (kvittering?.details?.error === "DeviceNotRegistered") ut.ugyldige.push(melding.to);
+      console.warn(`[push] avvist: ${kvittering?.details?.error ?? "ukjent grunn"}`);
+    }
+    return ut;
+  }
+
+  const feil = Array.isArray(kropp?.errors) ? kropp.errors : [];
+  console.error(`[push] ${status}: ${feil.map((f) => f.code).join(", ") || "ukjent feil"}`);
+
+  // Bare disse handler om innholdet. Alt annet er noe forbigående, eller noe
+  // galt med tilgangen, og blir ikke bedre av å sende det i mindre biter.
+  const innholdet =
+    status === 400 || status === 413 || feil.some((f) => f.code === "PUSH_TOO_MANY_EXPERIENCE_IDS");
+  if (!innholdet) return { ...ut, forbigaaende: bolk.length };
+
+  const fremmede = new Set(fremmedeKoder(feil, bolk));
+  if (fremmede.size > 0) {
+    const resten = await sendBolk(bolk.filter((m) => !fremmede.has(m.to)));
+    return { ...resten, ugyldige: [...resten.ugyldige, ...fremmede] };
+  }
+
+  // Avvist helt alene. Vi sletter den ikke: det kan være noe annet enn
+  // koden som er galt, og da ville vi mistet telefonene til alle.
+  if (bolk.length === 1) return ut;
+
+  const midt = Math.ceil(bolk.length / 2);
+  const a = await sendBolk(bolk.slice(0, midt));
+  const b = await sendBolk(bolk.slice(midt));
+  return {
+    kom: [...a.kom, ...b.kom],
+    ugyldige: [...a.ugyldige, ...b.ugyldige],
+    forbigaaende: a.forbigaaende + b.forbigaaende,
+  };
+}
+
+/**
+ * `forbigaaende` er den delen av `feilet` som kan komme fram senere, fordi
+ * Expo var nede, travel eller ikke slapp oss til.
+ */
 export async function sendVarsel({ til, tittel, tekst, data }: Varsel) {
   const tokens = [...new Set(til)].filter(gyldigToken);
-  if (tokens.length === 0) return { sendt: 0, feilet: 0 };
-
-  let sendt = 0;
-  let feilet = 0;
   const kom: string[] = [];
+  const ugyldige: string[] = [];
+  let forbigaaende = 0;
 
   // Expo tar imot inntil 100 meldinger per kall.
   for (let i = 0; i < tokens.length; i += 100) {
-    const bolk = tokens.slice(i, i + 100).map((to) => ({
-      to,
-      title: tittel,
-      body: tekst,
-      sound: "default",
-      priority: "high",
-      ...(data ? { data } : {}),
-    }));
+    const svar = await sendBolk(
+      tokens.slice(i, i + 100).map((to) => ({
+        to,
+        title: tittel,
+        body: tekst,
+        sound: "default",
+        priority: "high",
+        ...(data ? { data } : {}),
+      })),
+    );
+    kom.push(...svar.kom);
+    ugyldige.push(...svar.ugyldige);
+    forbigaaende += svar.forbigaaende;
+  }
 
+  if (ugyldige.length > 0) {
     try {
-      const svar = await fetch(API, {
-        method: "POST",
-        headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify(bolk),
-      });
-
-      if (!svar.ok) {
-        console.error(`[push] ${svar.status}: ${await svar.text()}`);
-        feilet += bolk.length;
-        continue;
-      }
-
-      const kropp = (await svar.json()) as {
-        data?: { status: string; message?: string }[];
-      };
-      // Kvitteringene kommer i samme rekkefølge som meldingene.
-      for (const [n, kvittering] of (kropp.data ?? []).entries()) {
-        if (kvittering.status === "ok") {
-          sendt++;
-          if (bolk[n]) kom.push(bolk[n].to);
-        } else {
-          feilet++;
-          console.warn(`[push] avvist: ${kvittering.message ?? "ukjent grunn"}`);
-        }
-      }
+      await slettEnheter(ugyldige);
     } catch (feil) {
-      console.error("[push] Nettverksfeil", feil);
-      feilet += bolk.length;
+      console.error("[push] Kunne ikke slette ugyldige koder", feil);
     }
   }
 
@@ -92,7 +186,7 @@ export async function sendVarsel({ til, tittel, tekst, data }: Varsel) {
     }
   }
 
-  return { sendt, feilet };
+  return { sendt: kom.length, feilet: tokens.length - kom.length, forbigaaende };
 }
 
 /* ── Varslene ──────────────────────────────────────────────────── */

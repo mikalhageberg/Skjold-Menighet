@@ -1,11 +1,5 @@
 import { demomodus } from "@/lib/auth";
-import {
-  forMangeForsok,
-  lagAppNokkel,
-  noterMislyktForsok,
-  nullstillForsok,
-  sjekkPassord,
-} from "@/lib/admininnlogging";
+import { adresseFra, lagAppNokkel, sjekkPassord } from "@/lib/admininnlogging";
 import { apiSvar, forhandsvarsel } from "../../offentlig/felles";
 import { lesKropp } from "../felles";
 
@@ -31,19 +25,13 @@ export async function POST(foresporsel: Request) {
     return apiSvar({ ok: true, nokkel: "demo", navn: "Demovisning" });
   }
 
-  if (forMangeForsok(brukernavn)) {
-    return apiSvar(
-      { ok: false, feil: "For mange forsøk. Vent et kvarter og prøv igjen." },
-      429,
-    );
+  const svar = await sjekkPassord(brukernavn, passord, adresseFra(foresporsel.headers));
+  if (!svar.ok) {
+    return svar.grunn === "for mange"
+      ? apiSvar({ ok: false, feil: "For mange forsøk. Vent et kvarter og prøv igjen." }, 429)
+      : apiSvar({ ok: false, feil: "Feil brukernavn eller passord." }, 401);
   }
-
-  const admin = await sjekkPassord(brukernavn, passord);
-  if (!admin) {
-    noterMislyktForsok(brukernavn);
-    return apiSvar({ ok: false, feil: "Feil brukernavn eller passord." }, 401);
-  }
-  nullstillForsok(brukernavn);
+  const { admin } = svar;
 
   const enhet = typeof kropp?.enhet === "string" ? kropp.enhet : null;
   const nokkel = lagAppNokkel(admin.id, enhet);

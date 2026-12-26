@@ -28,7 +28,7 @@ export function FjernAdministrator({ id, navn }: { id: string; navn: string }) {
       <input type="hidden" name="id" value={id} />
       <p className="bekreft__sporsmal">
         Fjerne {navn}? Tilgangen til admin forsvinner med en gang, både her og i appen.
-        Arrangementene blir stående.
+        Ubrukte invitasjoner fra {navn} trekkes tilbake. Arrangementene blir stående.
       </p>
       {!svar.ok && svar.melding && (
         <p className="notis notis--fare" role="alert">

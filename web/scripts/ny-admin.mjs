@@ -4,6 +4,8 @@
  *
  * Kjør:  npm run ny-admin
  *
+ * Et nytt passord logger personen ut overalt, både på nettsiden og i appen.
+ *
  * Passordet skrives inn skjult og lagres aldri — bare en argon2-hash.
  *
  * Den første administratoren legges til her og blir superadmin. Resten kan
@@ -85,17 +87,22 @@ try {
     .get(brukernavn);
 
   if (eksisterende) {
-    db.prepare(
-      `update administratorer set passord_hash = ?, navn = coalesce(?, navn),
-              superadmin = max(superadmin, ?)
-        where brukernavn = ?`,
-    ).run(
-      passordHash,
-      navn || null,
-      superadmin ? 1 : 0,
-      brukernavn,
-    );
-    console.log(`\nPassordet til ${brukernavn} er endret.`);
+    // Økten på nettsiden følger passordet og slutter å virke av seg selv.
+    // Nøklene til appen må slettes her.
+    db.transaction(() => {
+      db.prepare(
+        `update administratorer set passord_hash = ?, navn = coalesce(?, navn),
+                superadmin = max(superadmin, ?)
+          where brukernavn = ?`,
+      ).run(
+        passordHash,
+        navn || null,
+        superadmin ? 1 : 0,
+        brukernavn,
+      );
+      db.prepare(`delete from admin_okter where admin_id = ?`).run(eksisterende.id);
+    })();
+    console.log(`\nPassordet til ${brukernavn} er endret, og personen er logget ut overalt.`);
   } else {
     db.prepare(
       `insert into administratorer (id, brukernavn, navn, passord_hash, opprettet, superadmin)
