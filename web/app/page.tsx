@@ -1,5 +1,7 @@
+import { sesongFor } from "@skjold/delt";
 import { hentKommende } from "@/lib/data";
 import { Arrangementsliste, Neste } from "@/components/Arrangementsliste";
+import { glassFor } from "@/lib/glass";
 
 // Ikke statisk/ISR: forsiden viser hvor mange frivillige som mangler, og det
 // endrer seg fortløpende. Statisk bygging ville dessuten prøvd å lese
@@ -9,6 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function Forside() {
   const arrangementer = await hentKommende();
   const [neste, ...resten] = arrangementer;
+  const sesong = sesongFor(new Date());
 
   if (!neste) {
     return (
@@ -27,7 +30,13 @@ export default async function Forside() {
 
   return (
     <div className="side forside">
-      <h1 className="skjult">Dette trenger frivillige i Skjold menighet</h1>
+      <header className="forside__hode inn" style={glassFor(sesong.farge)}>
+        <h1 className="forside__tittel">Vi trenger deg</h1>
+        <p className="forside__under">
+          <span className="prikk" aria-hidden="true" />
+          Skjold menighet · {sesong.navn}
+        </p>
+      </header>
       <Neste arrangement={neste} />
 
       {resten.length > 0 && (

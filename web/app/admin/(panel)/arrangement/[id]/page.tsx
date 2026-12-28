@@ -12,6 +12,7 @@ import {
   hentSvar,
   hentTokensFor,
 } from "@/lib/data";
+import { glassFor } from "@/lib/glass";
 import { krevAdmin } from "@/lib/auth";
 import { harBrevo } from "@/lib/brevo";
 import { pameldingsstatus, sesongFor } from "@skjold/delt";
@@ -66,7 +67,7 @@ export default async function AdminArrangement({ params, searchParams }: Props) 
       <header className="adm__hode">
         <div>
           <p className="merke">
-            <span className="prikk" style={{ ["--f" as string]: s.farge }} aria-hidden="true" />
+            <span className="prikk" style={glassFor(s.farge)} aria-hidden="true" />
             {langDato(start)} · {s.navn}
             {a.gruppe_navn ? ` · ${a.gruppe_navn}` : ""}
           </p>

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  dag,
   klokka,
   maned,
   frivilligtekst,
@@ -10,12 +9,14 @@ import {
   ukedag,
   type ArrangementMedAntall,
 } from "@skjold/delt";
+import { Datorute, Ruter } from "@/components/Glass";
+import { glassFor, nr } from "@/lib/glass";
 
 /**
- * Én oppgave er ett kort. Kanten til venstre har den liturgiske fargen
- * for tiden i kirkeåret arrangementet faller i — grønn i treenighetstiden,
- * fiolett i advent og faste. Det er eneste stedet farge brukes, så lista
- * blir rolig samtidig som året merkes. Samme oppsett som i appen.
+ * Én oppgave er ett kort. Datoen står i ei glassrute med den liturgiske
+ * fargen for tiden i kirkeåret arrangementet faller i — grønn i
+ * treenighetstiden, fiolett i advent og faste. Nederst er det ei rute for
+ * hver plass, og de som er tatt har lys i seg. Samme oppsett som i appen.
  */
 export function Arrangementsliste({
   arrangementer,
@@ -26,15 +27,15 @@ export function Arrangementsliste({
 
   return (
     <div className="liste">
-      {arrangementer.map((a) => {
+      {arrangementer.map((a, i) => {
         const start = new Date(a.starter);
         const denne = maned(start);
         const nyManed = denne !== forrigeManed;
         forrigeManed = denne;
 
         return (
-          <div key={a.id} className="liste__post">
-            {nyManed && <p className="liste__maned merke">{denne}</p>}
+          <div key={a.id} className="liste__post inn" style={nr(i + 2)}>
+            {nyManed && <p className="liste__maned">{denne}</p>}
             <Arrangementskort arrangement={a} />
           </div>
         );
@@ -63,11 +64,8 @@ export function Arrangementskort({
   return (
     <article
       className={`kort kort--arrangement${stort ? " kort--stort" : ""}`}
-      style={{ ["--f" as string]: s.farge }}
+      style={glassFor(s.farge)}
     >
-      <div className="kort__kant" aria-hidden="true" />
-
-      <div className="kort__innhold">
         {arrangement.bilde_generert && (
           <img
             src={`/api/offentlig/bilde/${arrangement.id}?v=${encodeURIComponent(arrangement.bilde_generert)}`}
@@ -76,11 +74,10 @@ export function Arrangementskort({
           />
         )}
 
+      <div className="kort__innhold">
+
         <div className="kort__topp">
-          <p className="kort__dato">
-            <span className="kort__dag">{dag(start)}</span>
-            <span className="kort__ukedag">{ukedag(start).slice(0, 3)}</span>
-          </p>
+          <Datorute start={start} />
 
           <div className="kort__tittelfelt">
             <h3 className="kort__tittel">
@@ -99,6 +96,7 @@ export function Arrangementskort({
 
         <div className="kort__bunn">
           <p className={`kort__dekning${haster ? " kort__dekning--haster" : ""}`}>
+            <Ruter arrangement={arrangement} />
             {frivilligtekst(arrangement)}
           </p>
           <Handling arrangement={arrangement} stort={stort} />
@@ -138,8 +136,8 @@ export function Neste({ arrangement }: { arrangement: ArrangementMedAntall }) {
   const start = new Date(arrangement.starter);
 
   return (
-    <section className="neste">
-      <p className="merke">
+    <section className="neste inn" style={nr(1)}>
+      <p className="liste__maned">
         Først ut · {ukedag(start)} kl. {klokka(start).replace(":", ".")}
       </p>
       <Arrangementskort arrangement={arrangement} stort />

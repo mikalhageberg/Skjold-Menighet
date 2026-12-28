@@ -10,7 +10,8 @@ export type Skjemastatus =
       /** En oppgave ble tatt mens man valgte; siden må lastes på nytt. */
       oppgaverEndret?: boolean;
     }
-  | { steg: "kvittert" };
+  /** `plasser` er hvor mange plasser man tok, til å tenne like mange ruter. */
+  | { steg: "kvittert"; plasser: number };
 
 export async function meldPa(
   _forrige: Skjemastatus,
@@ -31,5 +32,5 @@ export async function meldPa(
       : { steg: "skjema", feil: svar.feil, oppgaverEndret: svar.oppgaverEndret };
   }
 
-  return { steg: "kvittert" };
+  return { steg: "kvittert", plasser: Math.max(1, data.getAll("oppgaver").length) };
 }

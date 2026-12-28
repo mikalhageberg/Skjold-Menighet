@@ -672,6 +672,10 @@ Bevegelsene ligger i `mobil/design/Bevegelse.tsx` og bruker bare det som følger
 med React Native, så de kan sendes ut med `npm run oppdater`. De slås av når
 telefonen er stilt inn på å redusere bevegelse.
 
+Nettsiden har samme uttrykk. Glassrutene ligger i `web/components/Glass.tsx`, og
+bevegelsene er ren CSS i `web/app/globals.css`, så de virker uten JavaScript og
+slås av på samme måte.
+
 ## Neste steg
 
 Ting som bevisst er utelatt i første versjon:

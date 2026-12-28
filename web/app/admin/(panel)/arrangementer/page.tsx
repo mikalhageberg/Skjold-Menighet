@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { glassFor } from "@/lib/glass";
 import { hentAlle } from "@/lib/data";
 import { krevAdmin } from "@/lib/auth";
 import { ARRANGEMENT_DAGER, pameldingsstatus, sesongFor } from "@skjold/delt";
@@ -78,7 +79,7 @@ function Liste({
                 <td className="tabell__navn">
                   <span
                     className="prikk"
-                    style={{ ["--f" as string]: s.farge }}
+                    style={glassFor(s.farge)}
                     aria-hidden="true"
                   />
                   {a.tittel}

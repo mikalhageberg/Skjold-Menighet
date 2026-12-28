@@ -2,8 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { hentArrangement, hentFrivillige, hentOppgaveValg } from "@/lib/data";
-import { frivilligtekst, pameldingsstatus, sesongFor, type Frivillig } from "@skjold/delt";
+import { frivilligtekst, pameldingsstatus, sesongFor } from "@skjold/delt";
 import { dato, klokka, nartid, tidsrom, ukedag } from "@skjold/delt";
+import type { ArrangementMedAntall, Frivillig } from "@skjold/delt";
+import { Ruter, Vindu } from "@/components/Glass";
+import { Meldknapp } from "@/components/Meldknapp";
+import { glassFor } from "@/lib/glass";
 import { Pameldingsskjema } from "@/components/Pameldingsskjema";
 
 // Ikke statisk/ISR: siden viser hvem som har meldt seg, og det endrer seg
@@ -52,13 +56,24 @@ export default async function Arrangementsside({ params }: Props) {
   const status = pameldingsstatus(a);
 
   return (
-    <div className="side">
-      <Link href="/" className="tilbake">
-        ← Alt som trenger folk
-      </Link>
+    <div style={glassFor(s.farge)}>
+      <header className="glasstopp">
+        <div className="glasstopp__rad">
+          <Vindu />
+          <Link href="/" className="tilbake">
+            <span className="tilbake__pil" aria-hidden="true" />
+            Vi trenger deg
+          </Link>
+          <p className="glasstopp__nar">
+            {ukedag(start)} {dato(start)} · {nartid(start)}
+          </p>
+          <h1 className="glasstopp__tittel">{a.tittel}</h1>
+        </div>
+      </header>
 
-      <article className="detalj">
-        <div className="detalj__hovud">
+      <div className="ark">
+      <article className="side detalj">
+        <div className="detalj__hovud inn">
           {a.bilde_generert && (
             <img
               src={bildeUrl(a.id, a.bilde_generert)}
@@ -66,17 +81,7 @@ export default async function Arrangementsside({ params }: Props) {
               className="detalj__bilde"
             />
           )}
-
-          <header className="detalj__hode" style={{ ["--f" as string]: s.farge }}>
-            <span className="detalj__trad" aria-hidden="true" />
-            <div>
-              <p className="merke">
-                {ukedag(start)} {dato(start)} · {nartid(start)}
-              </p>
-              <h1 className="detalj__tittel">{a.tittel}</h1>
-              {a.ingress && <p className="detalj__ingress">{a.ingress}</p>}
-            </div>
-          </header>
+          {a.ingress && <p className="detalj__ingress">{a.ingress}</p>}
 
           <ul className="detalj__fakta">
             <li>
@@ -106,10 +111,6 @@ export default async function Arrangementsside({ params }: Props) {
                 <span>{a.gruppe_navn}</span>
               </li>
             )}
-            <li>
-              <span className="detalj__navn">Frivillige</span>
-              <span>{frivilligtekst(a)}</span>
-            </li>
             {a.ansvarlig_navn && (
               <li>
                 <span className="detalj__navn">Ansvarlig</span>
@@ -127,27 +128,26 @@ export default async function Arrangementsside({ params }: Props) {
             <li>
               <span className="detalj__navn">I kirkeåret</span>
               <span>
-                <span className="prikk" style={{ ["--f" as string]: s.farge }} aria-hidden="true" />
+                <span className="prikk" aria-hidden="true" />
                 {s.navn} — {s.fargenavn} parament
               </span>
             </li>
           </ul>
 
-          <Frivilligliste frivillige={frivillige} />
+          <Frivilligliste arrangement={a} frivillige={frivillige} />
         </div>
 
         {/* Skjemaet er et eget rutenettsbarn, så det havner over teksten på
             mobil. Den som bare skal si ja, slipper å bla gjennom hele
             beskrivelsen for å finne knappen. */}
-        <aside className="kort detalj__meldpa" id="meld-pa">
-          {status.apen ? (
-            <>
-              <h2 className="kort__tittel">Jeg kan hjelpe</h2>
-              <Pameldingsskjema arrangement={a} oppgaver={oppgaver} />
-            </>
-          ) : (
-            <Stengt grunn={status.grunn} />
-          )}
+        <aside className="kort detalj__meldpa inn" id="meld-pa">
+          {/* Tar man den siste plassen, lastes siden på nytt som stengt.
+              Skjemaet står der likevel, så man får takken sin først. */}
+          <Pameldingsskjema
+            arrangement={a}
+            oppgaver={oppgaver}
+            stengt={status.apen ? null : <Stengt grunn={status.grunn} />}
+          />
         </aside>
 
         {a.beskrivelse && (
@@ -158,6 +158,9 @@ export default async function Arrangementsside({ params }: Props) {
           </div>
         )}
       </article>
+      </div>
+
+      {status.apen && <Meldknapp />}
     </div>
   );
 }
@@ -171,11 +174,25 @@ export default async function Arrangementsside({ params }: Props) {
  * står på lista — de har ingenting å gjøre på en side hvem som helst kan
  * åpne, og som ellers ville havnet i søkemotorer.
  */
-function Frivilligliste({ frivillige }: { frivillige: Frivillig[] }) {
+function Frivilligliste({
+  arrangement,
+  frivillige,
+}: {
+  arrangement: ArrangementMedAntall;
+  frivillige: Frivillig[];
+}) {
+  const dekning = (
+    <p className="frivillige__dekning">
+      <Ruter arrangement={arrangement} store />
+      {frivilligtekst(arrangement)}
+    </p>
+  );
+
   if (frivillige.length === 0) {
     return (
       <div className="frivillige">
         <h2 className="frivillige__tittel">Hvem har meldt seg</h2>
+        {dekning}
         <p className="stille">Ingen ennå. Du kan bli den første.</p>
       </div>
     );
@@ -184,6 +201,7 @@ function Frivilligliste({ frivillige }: { frivillige: Frivillig[] }) {
   return (
     <div className="frivillige">
       <h2 className="frivillige__tittel">Hvem har meldt seg</h2>
+        {dekning}
       <ul className="frivillige__liste">
         {frivillige.map((f, i) => (
           <li key={i} className="frivillige__post">
@@ -217,7 +235,7 @@ function Stengt({ grunn }: { grunn: "stengt" | "nok" | "over" }) {
 
   return (
     <div>
-      <h2 className="kort__tittel">{tekst.tittel}</h2>
+      <h2 className="bolk__tittel">{tekst.tittel}</h2>
       <p className="stille">{tekst.brod}</p>
     </div>
   );

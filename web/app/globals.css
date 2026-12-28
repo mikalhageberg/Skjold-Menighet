@@ -10,18 +10,21 @@
 :root {
   --kalk: #eff2ee;
   --kalk-dyp: #e5eae5;
-  --papir: #fafbf8;
+  --papir: #ffffff;
   --gran: #16302a;
   --gran-myk: #3f5b53;
-  --gran-svak: #748982;
+  /* Den svakeste teksten vi har, men fortsatt over 4,5:1 mot kalken. */
+  --gran-svak: #586c65;
   --strek: #d3dbd5;
   --strek-svak: #e3e9e4;
-  --messing: #8f6716;
-  --messing-lys: #ecdfc2;
+  --messing: #7d590f;
+  --messing-lys: #f3ead3;
+  --rod-lys: #f6e4e0;
+  --gronn-lys: #dde9e1;
+  /* Lyset i ei rute som nettopp er tent */
+  --lys: #e3b64c;
 
-  /* Liturgiske farger — brukes kun i kirkeårstråden */
-  --fiolett: #59468c;
-  --gull: #a07a1c;
+  /* Liturgiske farger. Glasset ellers får fargen fra lib/glass.ts. */
   --rod: #99332a;
   --gronn: #3d6b55;
 
@@ -33,9 +36,18 @@
   --t-etikett: 0.8125rem;
 
   --spalte: 70rem;
-  --rail: 4.25rem;
   --gutter: 1.5rem;
-  --radius: 3px;
+  --radius: 14px;
+  --radius-kort: 18px;
+  --ark: 22px;
+  --radius-liten: 7px;
+  --skygge: 0 1px 2px rgb(22 48 42 / 0.05), 0 6px 18px rgb(22 48 42 / 0.07);
+  --skygge-opp: 0 2px 4px rgb(22 48 42 / 0.06), 0 14px 32px rgb(22 48 42 / 0.12);
+
+  /* Bevegelsene: rask ut og myk landing, som i appen. */
+  --ut: cubic-bezier(0.22, 1, 0.36, 1);
+  --kvikk: 160ms;
+  --rolig: 420ms;
 }
 
 *,
@@ -61,7 +73,7 @@ body {
 
 /* Tabellsifre kun der tall skal stå i kolonner — ellers blir punktum
    og komma like brede som et siffer, og teksten faller fra hverandre. */
-.kort__dag,
+.datorute__dag,
 .kort__dekning,
 .adm__verdi {
   font-variant-numeric: tabular-nums;
@@ -71,10 +83,10 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display), Georgia, serif;
-  font-weight: 500;
-  font-variation-settings: "SOFT" 40, "WONK" 1, "opsz" 96;
-  line-height: 1.06;
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  font-variation-settings: "SOFT" 0, "WONK" 0, "opsz" 36;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
   margin: 0;
   text-wrap: balance;
   overflow-wrap: break-word;
@@ -96,7 +108,8 @@ img {
 :focus-visible {
   outline: 2px solid var(--messing);
   outline-offset: 3px;
-  border-radius: 2px;
+  border-radius: 4px;
+
 }
 
 /* ── Sidestruktur ────────────────────────────────────────────────────── */
@@ -142,6 +155,7 @@ img {
   text-decoration: none;
   padding: 0.5rem 0;
   border-bottom: 1px solid transparent;
+  transition: color var(--kvikk), border-color var(--kvikk);
 }
 
 .topp__lenke:hover {
@@ -152,69 +166,229 @@ img {
 /* ── Merkelapper og småtekst ─────────────────────────────────────────── */
 
 .merke {
-  font-size: var(--t-etikett);
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
+  font-size: var(--t-liten);
   color: var(--gran-myk);
-  font-weight: 500;
 }
 
 .stille {
   color: var(--gran-myk);
 }
 
+/* ── Bevegelse ───────────────────────────────────────────────────────── */
+
+/* Glir på plass når siden åpnes. --nr er plassen i rekka. */
+.inn {
+  animation: inn var(--rolig) var(--ut) calc(var(--nr, 0) * 55ms) backwards;
+}
+
+@keyframes inn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes tenn {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes tenn-din {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+}
+
+@keyframes ton-inn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ── Glasset ─────────────────────────────────────────────────────────
+   Vinduet i Skjold kirke er satt sammen av små, fargede ruter. Kirkeårets
+   farge vises som slikt glass: datoen på kortene, toppen av arrangementet
+   og rutene som tennes når noen sier ja. Samme som i appen.            */
+
+.datorute {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 4rem;
+  padding: 0.5rem 0;
+  border-radius: var(--radius-liten);
+  /* Høyre halvdel får litt mer lys, som to ruter ved siden av hverandre. */
+  background: linear-gradient(90deg, transparent 50%, rgb(255 255 255 / 0.05) 50%),
+    var(--glass, var(--gronn));
+  color: #fff;
+  font-size: var(--t-etikett);
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.datorute__dag {
+  font-family: var(--font-display), Georgia, serif;
+  font-variation-settings: "SOFT" 0, "WONK" 0, "opsz" 36;
+  font-size: 1.9rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+
+.ruter {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.rute {
+  position: relative;
+  width: 20px;
+  height: 14px;
+  border: 1px solid var(--glass-kant);
+  border-radius: 3px;
+  background: var(--glass-svak);
+}
+
+.ruter--store {
+  gap: 6px;
+}
+
+.ruter--store .rute {
+  width: 34px;
+  height: 24px;
+}
+
+.rute--tent::after,
+.rute--din::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 3px;
+  background: var(--glass);
+  animation: tenn var(--rolig) var(--ut) calc(200ms + var(--nr) * 70ms) backwards;
+}
+
+.rute--tent:nth-child(even)::after {
+  background: linear-gradient(rgb(255 255 255 / 0.16) 0 0), var(--glass);
+}
+
+.rute--din::after {
+  background: var(--lys);
+  animation: tenn-din 700ms var(--ut) 700ms backwards;
+}
+
+.glasstopp {
+  background: var(--glass);
+  color: #fff;
+  overflow: hidden;
+}
+
+.glasstopp__rad {
+  position: relative;
+  max-width: var(--spalte);
+  margin: 0 auto;
+  /* Nederst er det plass til arket som legger seg over. */
+  padding: 1rem var(--gutter) calc(var(--ark) + clamp(1.5rem, 4vw, 2.75rem));
+}
+
+.glasstopp__rad > :not(.vindu) {
+  position: relative;
+}
+
+.glasstopp__nar::first-letter {
+  text-transform: uppercase;
+}
+
+.glasstopp__tittel {
+  font-size: var(--t-stor);
+  margin-top: 0.35rem;
+}
+
+.vindu {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(2, clamp(4.25rem, 10vw, 7rem));
+  grid-auto-rows: clamp(3rem, 6vw, 4.5rem);
+  gap: 6px;
+}
+
+.vindu > span {
+  border-radius: 3px;
+  animation: ton-inn 600ms var(--ut) calc(120ms + var(--nr) * 90ms) backwards;
+}
+
 /* ── Arrangementskort ────────────────────────────────────────────────
-   Ett arrangement er ett kort. Kanten til venstre bærer den liturgiske
-   fargen for tiden i kirkeåret — eneste stedet farge brukes i lista.
-   Samme oppsett som i appen, så nettsiden og appen ser like ut.        */
+   Ett arrangement er ett kort. Samme oppsett som i appen, så nettsiden og
+   appen ser like ut.                                                   */
 
 /* Kortene er kompakte — en smalere spalte gir kortere linjer og roligere
    rytme enn å strekke dem over hele bredden. */
 .forside {
-  max-width: 54rem;
-  padding-top: clamp(2rem, 6vw, 3.5rem);
+  max-width: 48rem;
+  padding-top: clamp(1.75rem, 5vw, 3rem);
+}
+
+.forside__hode {
+  margin-bottom: clamp(1.75rem, 4vw, 2.5rem);
+}
+
+.forside__tittel {
+  font-size: clamp(2.125rem, 1.6rem + 2.2vw, 3rem);
+}
+
+.forside__under {
+  margin-top: 0.4rem;
+  color: var(--gran-myk);
 }
 
 .neste {
   display: grid;
   gap: 0.85rem;
-  margin-bottom: clamp(2rem, 5vw, 3rem);
+  margin-bottom: 1rem;
 }
 
-.liste {
-  display: grid;
-  gap: 1rem;
-}
-
+.liste,
 .liste__post {
   display: grid;
   gap: 1rem;
 }
 
 .liste__maned {
-  padding-top: 1.5rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-variation-settings: "SOFT" 0, "WONK" 0, "opsz" 36;
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+
+.liste__maned::first-letter {
+  text-transform: uppercase;
+}
+
+.liste .liste__maned {
+  padding-top: 1.25rem;
 }
 
 .kort--arrangement {
-  display: grid;
-  grid-template-columns: 4px 1fr;
-  padding: 0;
+  position: relative;
   overflow: hidden;
-  transition: border-color 0.18s ease;
-}
-
-.kort--arrangement:hover {
-  border-color: var(--gran-svak);
-}
-
-.kort__kant {
-  background: var(--f, var(--gronn));
+  transition: transform 0.25s var(--ut), box-shadow 0.25s var(--ut);
 }
 
 .kort__innhold {
   display: grid;
-  gap: 0.85rem;
-  padding: clamp(1.125rem, 3vw, 1.75rem);
+  gap: 0.9rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
 }
 
 .kort__bilde {
@@ -222,36 +396,14 @@ img {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  border-radius: var(--radius);
+  background: var(--kalk-dyp);
 }
 
 .kort__topp {
   display: grid;
-  grid-template-columns: 3rem 1fr;
-  gap: 1.25rem;
-  align-items: start;
-}
-
-.kort__dato {
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.kort__dag {
-  display: block;
-  font-family: var(--font-display), Georgia, serif;
-  font-variation-settings: "SOFT" 0, "WONK" 0, "opsz" 40;
-  font-size: 1.75rem;
-  line-height: 1;
-}
-
-.kort__ukedag {
-  display: block;
-  margin-top: 0.3rem;
-  font-size: var(--t-etikett);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gran-myk);
+  grid-template-columns: auto 1fr;
+  gap: 1.1rem;
+  align-items: center;
 }
 
 .kort__tittelfelt {
@@ -261,31 +413,28 @@ img {
 }
 
 .kort__tittel {
-  font-size: clamp(1.3rem, 1.1rem + 0.9vw, 1.75rem);
+  font-size: clamp(1.3rem, 1.15rem + 0.7vw, 1.6rem);
 }
 
 .kort__lenke {
   text-decoration: none;
-  background-image: linear-gradient(var(--messing), var(--messing));
-  background-size: 0 1px;
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  transition: background-size 0.3s ease;
 }
 
-.kort__lenke:hover {
-  background-size: 100% 1px;
-}
-
-/* Hele kortet er klikkbart, men lenketeksten beholder fokusrammen. */
+/* Hele kortet er klikkbart, og fokusrammen følger kortet. */
 .kort__lenke::after {
   content: "";
   position: absolute;
   inset: 0;
+  border-radius: var(--radius-kort);
 }
 
-.kort--arrangement {
-  position: relative;
+.kort__lenke:focus-visible {
+  outline: none;
+}
+
+.kort__lenke:focus-visible::after {
+  outline: 2px solid var(--messing);
+  outline-offset: -4px;
 }
 
 .kort__meta {
@@ -307,9 +456,12 @@ img {
 }
 
 .kort__dekning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
   font-size: var(--t-liten);
   color: var(--gran-myk);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Rødt bare når det haster: oppgaven mangler folk og er nær i tid.
@@ -317,6 +469,7 @@ img {
    da sier fargen ingenting. */
 .kort__dekning--haster {
   color: var(--rod);
+  font-weight: 500;
 }
 
 /* Knapper og lenker må ligge over flaten som gjør kortet klikkbart. */
@@ -326,25 +479,19 @@ img {
   z-index: 1;
 }
 
-.kort--stort .kort__innhold {
-  gap: 1.1rem;
-  padding: clamp(1.5rem, 4vw, 2.5rem);
-}
-
-.kort--stort .kort__topp {
-  grid-template-columns: 4rem 1fr;
-}
-
-.kort--stort .kort__dag {
-  font-size: 2.5rem;
-}
-
 .kort--stort .kort__tittel {
-  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3rem);
+  font-size: clamp(1.5rem, 1.2rem + 1.5vw, 2.1rem);
 }
 
-.kort--stort .kort__ingress {
-  font-size: 1.1875rem;
+@media (hover: hover) {
+  .kort--arrangement:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--skygge-opp);
+  }
+}
+
+.kort--arrangement:active {
+  transform: scale(0.99);
 }
 
 /* ── Knapper ─────────────────────────────────────────────────────────── */
@@ -366,7 +513,13 @@ img {
   letter-spacing: 0.005em;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease;
+  transition: background-color var(--kvikk), border-color var(--kvikk), color var(--kvikk),
+    transform 0.25s var(--ut);
+}
+
+/* Gir etter under fingeren, som i appen. */
+.knapp:active:not([disabled]) {
+  transform: scale(0.97);
 }
 
 .knapp:hover {
@@ -382,7 +535,7 @@ img {
 }
 
 .knapp--stille {
-  background: transparent;
+  background: var(--papir);
   color: var(--gran);
   border-color: var(--strek);
 }
@@ -394,13 +547,14 @@ img {
 }
 
 .knapp--liten {
-  min-height: 2.5rem;
-  padding: 0 0.9rem;
+  min-height: 2.75rem;
+  padding: 0 1.05rem;
   font-size: var(--t-liten);
+  border-radius: 11px;
 }
 
 .knapp--fare {
-  background: transparent;
+  background: var(--papir);
   border-color: var(--strek);
   color: var(--rod);
 }
@@ -456,20 +610,20 @@ img {
   border: 1px solid var(--strek);
   border-radius: var(--radius);
   min-height: 3.25rem;
-  padding: 0.6rem 0.85rem;
+  padding: 0.6rem 1rem;
   width: 100%;
+  transition: border-color var(--kvikk), box-shadow var(--kvikk);
 }
 
 .felt__inn:hover {
   border-color: var(--gran-svak);
 }
 
-/* Samme tydelige messingring som alt annet — en svak skygge er ikke nok
-   til å se hvor du er når du bruker tastatur. */
+/* Kanten blir tykk og mørk, som i appen, så det er lett å se hvor du er. */
 .felt__inn:focus-visible {
-  outline: 2px solid var(--messing);
-  outline-offset: 2px;
+  outline: none;
   border-color: var(--gran);
+  box-shadow: 0 0 0 1px var(--gran);
 }
 
 .felt__inn--omrade {
@@ -570,12 +724,13 @@ img {
 
 .avkryss__boks {
   appearance: none;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.6rem;
+  height: 1.6rem;
   flex: none;
-  margin: 0.15rem 0 0;
-  border: 1px solid var(--gran-svak);
-  border-radius: 2px;
+  margin: 0.1rem 0 0;
+  border: 1.5px solid var(--gran-myk);
+  border-radius: 7px;
+  transition: background-color var(--kvikk), border-color var(--kvikk);
   background: var(--papir);
   cursor: pointer;
   position: relative;
@@ -586,16 +741,21 @@ img {
   border-color: var(--gran);
 }
 
-.avkryss__boks:checked::after {
+.avkryss__boks::after {
   content: "";
   position: absolute;
-  left: 0.45rem;
-  top: 0.15rem;
+  left: 0.5rem;
+  top: 0.2rem;
   width: 0.35rem;
   height: 0.7rem;
   border: solid var(--papir);
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.avkryss__boks:checked::after {
+  transform: rotate(45deg) scale(1);
 }
 
 .avkryss__tekst {
@@ -628,14 +788,9 @@ img {
 
 .bolk__tittel {
   font-family: var(--font-display), Georgia, serif;
-  font-variation-settings: "SOFT" 20, "WONK" 1, "opsz" 40;
+  font-variation-settings: "SOFT" 0, "WONK" 0, "opsz" 36;
   font-size: var(--t-mellom);
-  font-weight: 500;
-}
-
-.kort__tittel {
-  font-size: var(--t-mellom);
-  margin-bottom: 1.5rem;
+  font-weight: 600;
 }
 
 .bolk > .felt__hjelp {
@@ -655,26 +810,30 @@ img {
 
 .kort {
   background: var(--papir);
-  border: 1px solid var(--strek);
-  border-radius: var(--radius);
-  padding: clamp(1.5rem, 4vw, 2.25rem);
+  border-radius: var(--radius-kort);
+  box-shadow: var(--skygge);
   scroll-margin-top: 1.5rem;
 }
 
+.kort:not(.kort--arrangement) {
+  padding: clamp(1.25rem, 4vw, 2rem);
+}
+
 .notis {
-  border-left: 3px solid var(--messing);
-  background: var(--papir);
+  background: var(--messing-lys);
+  border-radius: var(--radius);
   padding: 1rem 1.25rem;
   font-size: var(--t-liten);
+  animation: ton-inn var(--rolig) var(--ut);
 }
 
 .notis--fare {
-  border-left-color: var(--rod);
-  color: var(--rod);
+  background: var(--rod-lys);
+  color: var(--gran);
 }
 
 .notis--klar {
-  border-left-color: var(--gronn);
+  background: var(--gronn-lys);
 }
 
 /* Bekreftelsen når et arrangement er opprettet for første gang — tydelig
@@ -685,9 +844,8 @@ img {
   align-items: center;
   gap: 1rem;
   padding: 1.25rem 1.5rem;
-  background: var(--papir);
-  border: 1px solid var(--gronn);
-  border-radius: var(--radius);
+  background: var(--gronn-lys);
+  border-radius: var(--radius-kort);
   animation: bekreftelse-inn 0.4s ease-out;
 }
 
@@ -742,14 +900,22 @@ img {
    påmeldingen i egen spalte til høyre; på mobil faller den mellom fakta og
    beskrivelse, så knappen er nær toppen. */
 .detalj {
-  padding-top: clamp(2.5rem, 6vw, 4rem);
   display: grid;
-  gap: clamp(2rem, 4vw, 3rem) clamp(2.5rem, 5vw, 4rem);
+  gap: clamp(1.75rem, 4vw, 2.5rem) clamp(2.5rem, 5vw, 4rem);
   grid-template-columns: minmax(0, 1.15fr) minmax(20rem, 0.85fr);
   /* Skjemaet spenner over begge radene. Uten fr-raden fordeler nettleseren
      overskuddshøyden på begge, og beskrivelsen blir dyttet nedover. */
   grid-template-rows: min-content 1fr;
   align-items: start;
+}
+
+/* Arket legger seg over glasset med runde hjørner, som i appen. */
+.ark {
+  position: relative;
+  margin-top: calc(var(--ark) * -1);
+  padding-top: clamp(1.25rem, 3vw, 2.25rem);
+  background: var(--kalk);
+  border-radius: var(--ark) var(--ark) 0 0;
 }
 
 .detalj__hovud {
@@ -772,39 +938,36 @@ img {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  border-radius: var(--radius);
-  margin-bottom: 1.75rem;
+  border-radius: var(--radius-kort);
+  margin-bottom: 1.5rem;
 }
 
-.detalj__hode {
-  display: grid;
-  grid-template-columns: 2px 1fr;
-  column-gap: var(--gutter);
-}
 
-.detalj__trad {
-  background: var(--f, var(--gronn));
-}
 
-.detalj__tittel {
-  font-size: var(--t-stor);
-  margin: 0.4rem 0 1rem;
-}
 
 .detalj__fakta {
   list-style: none;
-  margin: 1.75rem 0 0;
-  padding: 0;
-  border-top: 1px solid var(--strek);
+  margin: 1.25rem 0 0;
+  padding: 0.35rem 1.25rem;
+  background: var(--papir);
+  border-radius: var(--radius-kort);
+  box-shadow: var(--skygge);
 }
 
 .detalj__fakta li {
   display: grid;
-  grid-template-columns: 8.5rem 1fr;
+  grid-template-columns: 7rem 1fr;
   gap: 1rem;
   padding: 0.85rem 0;
-  border-bottom: 1px solid var(--strek-svak);
-  font-size: var(--t-liten);
+  overflow-wrap: anywhere;
+}
+
+.detalj__fakta li + li {
+  border-top: 1px solid var(--strek-svak);
+}
+
+.detalj__fakta li > :last-child {
+  font-weight: 500;
 }
 
 .detalj__navn {
@@ -822,28 +985,97 @@ img {
 .tilbake {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: var(--t-liten);
-  color: var(--gran-myk);
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
   text-decoration: none;
-  padding: 1.5rem 0 0;
 }
 
-.tilbake:hover {
-  color: var(--gran);
+
+.tilbake__pil {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.18);
+  transition: background-color var(--kvikk), transform 0.25s var(--ut);
+}
+
+.tilbake__pil::before {
+  content: "";
+  width: 0.65rem;
+  height: 0.65rem;
+  margin-left: 0.25rem;
+  border: solid currentColor;
+  border-width: 0 0 2.5px 2.5px;
+  transform: rotate(45deg);
+}
+
+.tilbake:hover .tilbake__pil {
+  background: rgb(255 255 255 / 0.28);
+  transform: translateX(-3px);
+}
+
+.glasstopp :focus-visible {
+  outline-color: #fff;
+}
+
+/* Påmeldingen skal være synlig uten å bla. På bred skjerm står skjemaet
+   ved siden av, så der trengs ikke knappen. */
+.meldknapp {
+  display: none;
+}
+
+@media (max-width: 60rem) {
+  .meldknapp {
+    display: block;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    padding: 0.75rem var(--gutter) max(0.75rem, env(safe-area-inset-bottom));
+    background: var(--papir);
+    box-shadow: 0 -4px 18px rgb(22 48 42 / 0.09);
+    transition: transform var(--rolig) var(--ut), visibility var(--rolig);
+  }
+
+  .meldknapp[data-borte] {
+    transform: translateY(110%);
+    visibility: hidden;
+  }
+
+  .meldknapp .knapp {
+    width: 100%;
+  }
+
+  /* Den som nettopp har meldt seg, skal ikke bli spurt en gang til. */
+  body:has(.kvittert) .meldknapp {
+    display: none;
+  }
+
+  /* Bunnteksten skal kunne rulles fri fra knappen. */
+  body:has(.meldknapp) .bunn {
+    padding-bottom: 6.5rem;
+  }
 }
 
 /* ── Hvem har meldt seg ──────────────────────────────────────────────── */
 
 .frivillige {
-  border-top: 1px solid var(--strek);
-  padding-top: 1.5rem;
-  margin-top: 0.5rem;
+  margin-top: 2rem;
 }
 
 .frivillige__tittel {
-  font-size: 1.0625rem;
-  margin-bottom: 0.85rem;
+  font-size: 1.375rem;
+  margin-bottom: 0.75rem;
+}
+
+.frivillige__dekning {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  color: var(--gran-myk);
 }
 
 .frivillige__liste {
@@ -856,9 +1088,7 @@ img {
 
 .frivillige__post {
   display: grid;
-  gap: 0.15rem;
-  padding-inline-start: 0.9rem;
-  border-inline-start: 2px solid var(--strek);
+  gap: 0.1rem;
 }
 
 .frivillige__navn {
@@ -868,6 +1098,15 @@ img {
 .frivillige__bidrag {
   font-size: var(--t-liten);
   color: var(--gran-myk);
+}
+
+.kvittert {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.kvittert .ruter {
+  margin-bottom: 0.75rem;
 }
 
 /* ── Kvittering ──────────────────────────────────────────────────────── */
@@ -894,8 +1133,7 @@ img {
   justify-content: space-between;
   gap: 1.5rem;
   flex-wrap: wrap;
-  padding-bottom: 1.5rem;
-  border-bottom: 1px solid var(--strek);
+  margin-bottom: 1.5rem;
 }
 
 .adm__tittel {
@@ -904,22 +1142,27 @@ img {
 }
 
 .adm__tall {
-  display: flex;
-  gap: clamp(1.5rem, 5vw, 3.5rem);
-  flex-wrap: wrap;
-  padding: 1.75rem 0;
-  border-bottom: 1px solid var(--strek);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 40%), 1fr));
+  gap: 0.85rem;
+  margin: 1.5rem 0;
 }
 
 .adm__tall-post {
   display: grid;
-  gap: 0.2rem;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 1rem 1.15rem;
+  background: var(--papir);
+  border-radius: var(--radius-kort);
+  box-shadow: var(--skygge);
 }
 
 .adm__verdi {
   font-family: var(--font-display), Georgia, serif;
   font-variation-settings: "SOFT" 0, "WONK" 0, "opsz" 40;
   font-size: 2rem;
+  font-weight: 600;
   line-height: 1;
 }
 
@@ -932,9 +1175,6 @@ img {
 .tabell th {
   text-align: left;
   font-weight: 500;
-  font-size: var(--t-etikett);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: var(--gran-myk);
   padding: 1rem 1rem 0.6rem 0;
   border-bottom: 1px solid var(--strek);
@@ -947,8 +1187,16 @@ img {
   vertical-align: top;
 }
 
+.tabell tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.tabell td {
+  transition: background-color var(--kvikk);
+}
+
 .tabell tr:hover td {
-  background: var(--papir);
+  background: var(--kalk);
 }
 
 .tabell__navn {
@@ -956,62 +1204,81 @@ img {
 }
 
 .rull {
+  /* Uten dette stikker skjult tekst i tabellen ut og gjør siden for bred. */
+  position: relative;
   overflow-x: auto;
-  margin: 0 calc(var(--gutter) * -1);
-  padding: 0 var(--gutter);
+  margin-top: 1.25rem;
+  padding: 0.5rem 1.25rem 0.75rem;
+  background: var(--papir);
+  border-radius: var(--radius-kort);
+  box-shadow: var(--skygge);
 }
 
 .prikk {
   display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--f, var(--gronn));
-  margin-inline-end: 0.5rem;
-  vertical-align: 0.05em;
+  width: 1.1rem;
+  height: 0.8rem;
+  border-radius: 3px;
+  background: var(--glass, var(--gronn));
+  margin-inline-end: 0.55rem;
+  vertical-align: -0.03em;
+}
+
+/* Tabeller som alt står i et kort, skal ikke få et til. */
+.kort .rull {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .stempel {
   display: inline-block;
   font-size: var(--t-etikett);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 0.2rem 0.5rem;
-  border: 1px solid var(--strek);
-  border-radius: 2px;
+  font-weight: 500;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-liten);
+  background: var(--kalk-dyp);
   color: var(--gran-myk);
   white-space: nowrap;
 }
 
 .stempel--kladd {
-  border-color: var(--messing);
+  background: var(--messing-lys);
   color: var(--messing);
 }
 
 .stempel--full {
-  border-color: var(--rod);
-  color: var(--rod);
+  background: var(--gronn-lys);
+  color: var(--gran);
 }
 
 .admnav {
   display: flex;
   align-items: center;
-  gap: 1.75rem;
+  gap: 0.25rem;
   flex-wrap: wrap;
-  padding: 1.5rem 0 0;
+  padding: 1.25rem 0 0;
   font-size: var(--t-liten);
 }
 
 .admnav__lenke {
   color: var(--gran-myk);
   text-decoration: none;
-  border-bottom: 1px solid transparent;
-  padding-bottom: 0.15rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 11px;
+  transition: background-color var(--kvikk), color var(--kvikk);
 }
 
 .admnav__lenke:hover {
   color: var(--gran);
-  border-bottom-color: var(--messing);
+  background: var(--kalk-dyp);
+}
+
+.admnav__lenke[aria-current] {
+  color: var(--gran);
+  background: var(--gronn-lys);
+  font-weight: 500;
 }
 
 .admnav__ut {
@@ -1027,18 +1294,16 @@ img {
 
 .adm__bolk {
   font-size: var(--t-mellom);
-  margin: 3.5rem 0 1.25rem;
-  padding-top: 2rem;
-  border-top: 1px solid var(--strek);
+  margin: 3rem 0 1.25rem;
 }
 
 .tabell__tittel {
   text-align: left;
-  font-size: var(--t-etikett);
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  color: var(--gran-myk);
-  padding-top: 2.5rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-variation-settings: "SOFT" 0, "WONK" 0, "opsz" 36;
+  font-size: 1.375rem;
+  font-weight: 600;
+  padding-top: 0.75rem;
 }
 
 .tabell__merknad {
@@ -1067,10 +1332,8 @@ img {
 .fareombraade {
   margin-top: 3.5rem;
   padding: 1.75rem;
-  border: 1px solid var(--strek);
-  border-inline-start: 3px solid var(--rod);
-  border-radius: var(--radius);
-  background: var(--papir);
+  border-radius: var(--radius-kort);
+  background: var(--rod-lys);
   display: flex;
   gap: 1.5rem;
   align-items: center;
@@ -1086,10 +1349,8 @@ img {
 .serie-boks {
   margin-top: 1.5rem;
   padding: 1.25rem 1.5rem;
-  border: 1px solid var(--strek);
-  border-inline-start: 3px solid var(--messing);
-  border-radius: var(--radius);
-  background: var(--papir);
+  border-radius: var(--radius-kort);
+  background: var(--messing-lys);
 }
 
 .serie-boks__tittel {
@@ -1209,10 +1470,8 @@ img {
 
 .nedlast__for {
   font-size: var(--t-etikett);
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
   font-weight: 500;
-  opacity: 0.75;
+  opacity: 0.85;
 }
 
 .nedlast__hva {
@@ -1244,7 +1503,7 @@ img {
 
 .nedlast__tittel {
   font-family: var(--font-display), Georgia, serif;
-  font-variation-settings: "SOFT" 20, "WONK" 1, "opsz" 40;
+  font-variation-settings: "SOFT" 0, "WONK" 0, "opsz" 36;
   font-size: var(--t-mellom);
 }
 
@@ -1289,8 +1548,6 @@ img {
   display: grid;
   gap: 0.85rem;
   padding: 1rem 1.1rem;
-  border: 1px solid var(--strek);
-  border-inline-start: 3px solid var(--messing);
   border-radius: var(--radius);
   background: var(--kalk);
 }
@@ -1386,7 +1643,7 @@ img {
   border-radius: 50%;
 }
 
-.avkryss__boks--rund:checked::after {
+.avkryss__boks--rund::after {
   left: 50%;
   top: 50%;
   width: 0.55rem;
@@ -1394,7 +1651,11 @@ img {
   border: none;
   border-radius: 50%;
   background: var(--papir);
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(0);
+}
+
+.avkryss__boks--rund:checked::after {
+  transform: translate(-50%, -50%) scale(1);
 }
 
 .varsel__grupper {
@@ -1600,9 +1861,11 @@ img {
   border-radius: var(--radius);
   background: var(--papir);
   cursor: pointer;
+  transition: background-color var(--kvikk), border-color var(--kvikk), box-shadow var(--kvikk);
 }
 
 .oppgavevalg__post:has(:checked) {
+  background: var(--gronn-lys);
   border-color: var(--gran);
   box-shadow: inset 0 0 0 1px var(--gran);
 }
@@ -1639,7 +1902,6 @@ img {
 
 @media (max-width: 40rem) {
   :root {
-    --rail: 2rem;
     --gutter: 1rem;
   }
 
@@ -1647,23 +1909,18 @@ img {
     white-space: nowrap;
   }
 
-  .kort__topp,
-  .kort--stort .kort__topp {
-    grid-template-columns: 2.5rem 1fr;
-    gap: 0.9rem;
-  }
-
-  .kort--stort .kort__dag {
-    font-size: 1.9rem;
-  }
-
   .rad2 {
     grid-template-columns: 1fr;
   }
 
   .detalj__fakta li {
-    grid-template-columns: 1fr;
-    gap: 0.15rem;
+    grid-template-columns: 5.5rem 1fr;
+    gap: 0.75rem;
+  }
+
+  /* Her står teksten oppå rutene, så de dempes for at den skal være lett å lese. */
+  .vindu {
+    opacity: 0.45;
   }
 
   .topp__rad {
@@ -1680,6 +1937,7 @@ img {
   *::before,
   *::after {
     animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
@@ -1785,7 +2043,8 @@ img {
   .topp,
   .bunn,
   .knapp,
-  .tekstknapp {
+  .tekstknapp,
+  .meldknapp {
     display: none;
   }
 

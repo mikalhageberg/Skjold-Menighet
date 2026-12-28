@@ -82,7 +82,8 @@ function sisteBygg(plattform) {
     "--json",
     "--non-interactive",
   ]);
-  return JSON.parse(ut).find((b) => b.runtimeVersion === versjon);
+  // Nyere eas-cli legger versjonen i «runtime», eldre rett på bygget.
+  return JSON.parse(ut).find((b) => (b.runtime?.version ?? b.runtimeVersion) === versjon);
 }
 
 console.log(

@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { meldPa, type Skjemastatus } from "@/app/arrangement/[slug]/actions";
+import { Ruter } from "@/components/Glass";
 import type { ArrangementMedAntall, OppgaveValg } from "@skjold/delt";
 
 const START: Skjemastatus = { steg: "skjema" };
@@ -15,21 +16,27 @@ const START: Skjemastatus = { steg: "skjema" };
 export function Pameldingsskjema({
   arrangement,
   oppgaver,
+  stengt,
 }: {
   arrangement: ArrangementMedAntall;
   oppgaver: OppgaveValg[];
+  /** Vises i stedet for skjemaet når man ikke kan melde seg. */
+  stengt: ReactNode;
 }) {
   const [status, send] = useActionState(meldPa, START);
 
   if (status.steg === "kvittert") {
-    return <Kvittering arrangement={arrangement} />;
+    return <Kvittering arrangement={arrangement} plasser={status.plasser} />;
   }
+
+  if (stengt) return stengt;
 
   const feltfeil = status.feltfeil ?? {};
 
   return (
     <form action={send} className="skjema" noValidate>
       <input type="hidden" name="slug" value={arrangement.slug} />
+      <h2 className="bolk__tittel">Jeg kan hjelpe</h2>
 
       {status.feil && (
         <p className="notis notis--fare" role="alert">
@@ -177,11 +184,18 @@ function Send() {
   );
 }
 
-function Kvittering({ arrangement }: { arrangement: ArrangementMedAntall }) {
+function Kvittering({
+  arrangement,
+  plasser,
+}: {
+  arrangement: ArrangementMedAntall;
+  plasser: number;
+}) {
   return (
-    <div className="notis notis--klar" role="status">
+    <div className="kvittert inn" role="status">
+      <Ruter arrangement={arrangement} mine={plasser} store />
       <p className="merke">Du står på lista</p>
-      <h3 className="kvittering__tittel">Takk for at du stiller.</h3>
+      <h2 className="kvittering__tittel">Takk for at du stiller.</h2>
       <p>
         {arrangement.ansvarlig_navn
           ? `${arrangement.ansvarlig_navn} tar kontakt hvis noe endrer seg.`

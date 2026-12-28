@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Adminnav } from "@/components/Adminnav";
 import { demomodus, erSuperadmin, hentInnlogget } from "@/lib/auth";
 import { loggUt } from "@/app/admin/actions";
 
@@ -14,29 +14,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       )}
 
       <nav className="admnav">
-        <Link href="/admin" className="admnav__lenke">
-          Oversikt
-        </Link>
-        <Link href="/admin/arrangementer" className="admnav__lenke">
-          Alle arrangementer
-        </Link>
-        <Link href="/admin/arrangement/nytt" className="admnav__lenke">
-          Nytt arrangement
-        </Link>
-        <Link href="/admin/varsler" className="admnav__lenke">
-          Varslingssenter
-        </Link>
-        <Link href="/android" className="admnav__lenke">
-          Android-testere
-        </Link>
-        {kanInvitere && (
-          <Link href="/admin/administratorer" className="admnav__lenke">
-            Administratorer
-          </Link>
-        )}
-        <Link href="/admin/meg" className="admnav__lenke">
-          Mine opplysninger
-        </Link>
+        <Adminnav
+          lenker={[
+            { til: "/admin", navn: "Oversikt" },
+            { til: "/admin/arrangementer", navn: "Alle arrangementer" },
+            { til: "/admin/arrangement/nytt", navn: "Nytt arrangement" },
+            { til: "/admin/varsler", navn: "Varslingssenter" },
+            { til: "/android", navn: "Android-testere" },
+            ...(kanInvitere ? [{ til: "/admin/administratorer", navn: "Administratorer" }] : []),
+            { til: "/admin/meg", navn: "Mine opplysninger" },
+          ]}
+        />
         <form action={loggUt} className="admnav__ut">
           <button type="submit" className="tekstknapp">
             Logg ut

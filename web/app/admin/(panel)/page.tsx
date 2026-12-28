@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { hentKommende } from "@/lib/data";
+import { glassFor } from "@/lib/glass";
 import { krevAdmin } from "@/lib/auth";
 import { Driftsvarsel } from "@/components/Driftsvarsel";
 import { pameldingsstatus, sesongFor } from "@skjold/delt";
@@ -49,7 +50,7 @@ export default async function AdminOversikt() {
         </p>
         {dekket.length > 0 && (
           <p className="adm__tall-post">
-            <span className="adm__verdi" style={{ color: "var(--rod)" }}>
+            <span className="adm__verdi" style={{ color: "var(--gronn)" }}>
               {dekket.length}
             </span>
             <span className="merke">Har nok folk</span>
@@ -95,7 +96,7 @@ export default async function AdminOversikt() {
                     <td className="tabell__navn">
                       <span
                         className="prikk"
-                        style={{ ["--f" as string]: s.farge }}
+                        style={glassFor(s.farge)}
                         aria-hidden="true"
                       />
                       {a.tittel}
