@@ -46,7 +46,7 @@ export default async function AdminOversikt() {
         </p>
         <p className="adm__tall-post">
           <span className="adm__verdi">{denneUka.length}</span>
-          <span className="merke">Innen sju dager</span>
+          <span className="merke">De neste sju dagene</span>
         </p>
         {dekket.length > 0 && (
           <p className="adm__tall-post">
