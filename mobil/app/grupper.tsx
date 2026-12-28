@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import type { Gruppe } from "@skjold/delt";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Inn, Skimmer, Trykk } from "@/design/Bevegelse";
+import { Bunnlinje } from "@/design/Bunnlinje";
 import { Avkryss, Knapp, Notis, Tekst } from "@/design/Grunnelementer";
 import { TastaturRulle } from "@/design/Tastatur";
-import { farge, radius, rom, TREFF } from "@/design/tema";
+import { farge, radius, rom, skygge, TREFF } from "@/design/tema";
 import { hentGrupper } from "@/lib/api";
 import { hentMineGrupper, lagreMineGrupper } from "@/lib/grupper";
+import { Topplinje } from "@/komponenter/Tilbakeknapp";
 import { meldInnEnhet } from "@/lib/varsler";
 
 /**
@@ -24,6 +28,7 @@ export default function Grupper() {
   const router = useRouter();
   const { forste } = useLocalSearchParams<{ forste?: string }>();
   const erForste = forste === "1";
+  const insets = useSafeAreaInsets();
 
   const [grupper, settGrupper] = useState<Gruppe[] | null>(null);
   const [valgt, settValgt] = useState<Set<string>>(new Set());
@@ -78,25 +83,29 @@ export default function Grupper() {
       <Stack.Screen
         options={{
           title: "Grupper",
-          headerShown: !erForste,
+          headerShown: false,
           gestureEnabled: !erForste,
         }}
       />
-      <TastaturRulle style={{ backgroundColor: farge.kalk }} contentContainerStyle={stil.innhold}>
-        <View style={{ gap: rom.s }}>
+      {!erForste && <Topplinje />}
+      <TastaturRulle
+        style={{ backgroundColor: farge.kalk }}
+        contentContainerStyle={[stil.innhold, erForste && { paddingTop: insets.top + rom.xl }]}
+      >
+        <Inn style={{ gap: rom.s }}>
           {erForste && (
-            <Tekst variant="etikett" farget="myk">
+            <Tekst variant="liten" farget="myk">
               Steg 2 av 2
             </Tekst>
           )}
-          <Tekst variant="stor" halvfet>
+          <Tekst variant="mega" halvfet accessibilityRole="header">
             Hva vil du hjelpe til med?
           </Tekst>
           <Tekst farget="myk">
             Velg så mange du vil. Du får bare varsel når det trengs folk i gruppene du har
             valgt — og alltid om det du selv har sagt ja til.
           </Tekst>
-        </View>
+        </Inn>
 
         {feil ? (
           <Notis tone="fare">
@@ -110,9 +119,13 @@ export default function Grupper() {
             </View>
           </Notis>
         ) : grupper === null ? (
-          <ActivityIndicator color={farge.granMyk} />
+          <View style={{ gap: rom.m }} accessible accessibilityLabel="Henter gruppene">
+            {[0, 1, 2, 3].map((i) => (
+              <Skimmer key={i} style={{ height: 60, borderRadius: radius.kort }} />
+            ))}
+          </View>
         ) : (
-          <View style={stil.liste}>
+          <Inn nr={2} style={stil.liste}>
             {grupper.map((g, i) => (
               <View key={g.id} style={[stil.rad, i > 0 && stil.skille]}>
                 <Avkryss
@@ -122,11 +135,11 @@ export default function Grupper() {
                 />
               </View>
             ))}
-          </View>
+          </Inn>
         )}
 
         {grupper && grupper.length > 1 ? (
-          <Pressable
+          <Trykk
             onPress={() => settValgt(alleValgt ? new Set() : new Set(grupper.map((g) => g.id)))}
             accessibilityRole="button"
             style={stil.alle}
@@ -134,17 +147,9 @@ export default function Grupper() {
             <Tekst farget="messing" halvfet>
               {alleValgt ? "Fjern alle" : "Velg alle"}
             </Tekst>
-          </Pressable>
+          </Trykk>
         ) : null}
 
-        <View style={{ gap: rom.m }}>
-          <Knapp
-            tittel={erForste ? "Kom i gang" : "Lagre"}
-            onPress={lagre}
-            travel={lagrer}
-            deaktivert={grupper === null}
-            fyllBredde
-          />
           <Tekst variant="liten" farget="svak">
             {erForste
               ? "Etterpå spør telefonen om appen får sende deg varsler. Du kan si nei og likevel bruke appen, og du kan endre gruppene under Mine vakter."
@@ -152,8 +157,16 @@ export default function Grupper() {
                 ? "Velger du ingen, får du bare påminnelser om det du selv har sagt ja til."
                 : "Du kan endre dette når du vil."}
           </Tekst>
-        </View>
       </TastaturRulle>
+      <Bunnlinje>
+        <Knapp
+          tittel={erForste ? "Kom i gang" : "Lagre"}
+          onPress={lagre}
+          travel={lagrer}
+          deaktivert={grupper === null}
+          fyllBredde
+        />
+      </Bunnlinje>
     </>
   );
 }
@@ -161,15 +174,14 @@ export default function Grupper() {
 const stil = StyleSheet.create({
   innhold: {
     padding: rom.xl,
-    paddingTop: rom.xxl,
-    paddingBottom: rom.xxxl * 2,
+    paddingTop: rom.m,
+    paddingBottom: rom.xxl,
     gap: rom.xl,
   },
   liste: {
     backgroundColor: farge.papir,
-    borderWidth: 1,
-    borderColor: farge.strek,
     borderRadius: radius.kort,
+    ...skygge.kort,
   },
   rad: { paddingHorizontal: rom.l, paddingVertical: rom.xs },
   skille: { borderTopWidth: 1, borderTopColor: farge.strekSvak },

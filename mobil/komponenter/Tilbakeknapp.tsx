@@ -1,8 +1,10 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import type { ReactNode } from "react";
+import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tekst } from "@/design/Grunnelementer";
-import { farge, rom, TREFF } from "@/design/tema";
+import { Trykk } from "@/design/Bevegelse";
+import { farge, MAKS_TITTELSKALA, rom, skygge, TREFF } from "@/design/tema";
 
 /**
  * Vår egen tilbakeknapp, i stedet for den iOS lager selv.
@@ -19,10 +21,16 @@ import { farge, rom, TREFF } from "@/design/tema";
 export function Tilbakeknapp({
   fra = "Tilbake",
   forTilbake,
+  paGlass,
+  toning,
 }: {
   fra?: string;
   /** Får gå tilbake når den kaller `ga` — til å spørre først i et skjema. */
   forTilbake?: (ga: () => void) => void;
+  /** Hvit pil og tekst, når den står på farget glass. */
+  paGlass?: boolean;
+  /** Stil på teksten, så den kan tones bort når tittelen tar plassen. */
+  toning?: Animated.WithAnimatedValue<StyleProp<ViewStyle>>;
 }) {
   const router = useRouter();
 
@@ -32,20 +40,27 @@ export function Tilbakeknapp({
   }
 
   return (
-    <Pressable
+    <Trykk
       onPress={() => (forTilbake ? forTilbake(tilbake) : tilbake())}
       accessibilityRole="button"
-      accessibilityLabel={`Tilbake til ${fra}`}
+      accessibilityLabel={fra === "Tilbake" ? fra : `Tilbake til ${fra}`}
       hitSlop={8}
-      style={({ pressed }) => [stil.knapp, pressed && stil.trykket]}
+      style={stil.knapp}
     >
-      <View style={stil.pil}>
-        <View style={stil.pilspiss} />
+      <View style={[stil.pil, paGlass && stil.pilGlass]}>
+        <View style={[stil.pilspiss, paGlass && { borderColor: farge.papir }]} />
       </View>
-      <Tekst variant="mellom" farget="messing" halvfet numberOfLines={1}>
-        {fra}
-      </Tekst>
-    </Pressable>
+      <Animated.View style={[{ flexShrink: 1 }, toning]}>
+        <Tekst
+          farget={paGlass ? "papir" : "gran"}
+          halvfet
+          numberOfLines={1}
+          maxFontSizeMultiplier={MAKS_TITTELSKALA}
+        >
+          {fra}
+        </Tekst>
+      </Animated.View>
+    </Trykk>
   );
 }
 
@@ -54,11 +69,18 @@ export function Tilbakeknapp({
  * i innholdet. Den brukes i stedet for systemets topplinje, som på iOS 26
  * tegner tilbakeknappen som en glassknapp. Fra fanene virket den ikke.
  */
-export function Topplinje(props: Parameters<typeof Tilbakeknapp>[0]) {
+export function Topplinje({
+  children,
+  ...props
+}: Parameters<typeof Tilbakeknapp>[0] & {
+  /** Tittel som skal stå fast under knappen, som i samtalene. */
+  children?: ReactNode;
+}) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[stil.topplinje, { paddingTop: insets.top }]}>
       <Tilbakeknapp {...props} />
+      {children}
     </View>
   );
 }
@@ -66,8 +88,6 @@ export function Topplinje(props: Parameters<typeof Tilbakeknapp>[0]) {
 const stil = StyleSheet.create({
   topplinje: {
     backgroundColor: farge.kalk,
-    borderBottomWidth: 1,
-    borderBottomColor: farge.strekSvak,
     paddingHorizontal: rom.m,
     paddingBottom: rom.xs,
   },
@@ -77,20 +97,27 @@ const stil = StyleSheet.create({
     gap: rom.s,
     minHeight: TREFF,
     paddingRight: rom.l,
-    paddingLeft: rom.s,
+    paddingLeft: rom.xs,
     alignSelf: "flex-start",
-    borderRadius: 4,
   },
-  trykket: { backgroundColor: farge.kalkDyp },
   // Pila tegnes for hånd. Et ikonbibliotek for én strek ville vært å dra
   // inn et helt lass med SVG for ingenting.
-  pil: { width: 18, height: 18, alignItems: "center", justifyContent: "center" },
+  pil: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: farge.papir,
+    ...skygge.kort,
+  },
+  pilGlass: { backgroundColor: "rgba(255,255,255,0.18)", boxShadow: undefined },
   pilspiss: {
     width: 11,
     height: 11,
     borderLeftWidth: 2.5,
     borderBottomWidth: 2.5,
-    borderColor: farge.messing,
+    borderColor: farge.gran,
     transform: [{ rotate: "45deg" }],
     marginLeft: 4,
   },

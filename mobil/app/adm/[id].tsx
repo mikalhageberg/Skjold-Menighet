@@ -2,7 +2,6 @@ import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Linking,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -19,7 +18,8 @@ import { Knapp, Notis, Tekst } from "@/design/Grunnelementer";
 import { Topplinje } from "@/komponenter/Tilbakeknapp";
 import { bekreft } from "@/design/bekreft";
 import { dagtekst } from "@/design/samtale";
-import { farge, radius, rom, TREFF } from "@/design/tema";
+import { Inn, Trykk } from "@/design/Bevegelse";
+import { farge, radius, rom, skygge, TREFF } from "@/design/tema";
 import { hentAdminArrangement, slettAdminArrangement } from "@/lib/admin";
 
 /**
@@ -116,7 +116,9 @@ export default function AdminArrangementSkjerm() {
           <Tekst variant="liten" farget="myk">
             {langDato(start)} · {a.sted}
           </Tekst>
-          <Tekst variant="stor">{a.tittel}</Tekst>
+          <Tekst variant="mega" halvfet accessibilityRole="header">
+            {a.tittel}
+          </Tekst>
           {!a.publisert ? (
             <Tekst variant="liten" farget="messing">
               Kladd — ikke publisert
@@ -169,7 +171,7 @@ export default function AdminArrangementSkjerm() {
         {pameldte.length === 0 ? (
           <Tekst farget="myk">Ingen har meldt seg ennå.</Tekst>
         ) : (
-          pameldte.map((p) => <Pameldt key={p.id} p={p} />)
+          pameldte.map((p, i) => <Pameldt key={p.id} nr={i} p={p} />)
         )}
 
         <Sletting data={data} />
@@ -291,11 +293,11 @@ function BeskjedInngang({ data }: { data: AdminArrangement }) {
       : "Ingen har meldt seg ennå";
 
   return (
-    <Pressable
+    <Trykk
       onPress={() => router.push(`/adm/samtale/${data.arrangement.id}`)}
       accessibilityRole="button"
       accessibilityLabel={`Beskjeder${svar > 0 ? `, ${svar} svar` : ""}. ${undertekst}. Åpner samtalen.`}
-      style={({ pressed }) => [stil.inngang, pressed && { opacity: 0.85 }]}
+      style={stil.inngang}
     >
       <View style={stil.inngangTopp}>
         <Tekst variant="mellom" halvfet>
@@ -320,15 +322,15 @@ function BeskjedInngang({ data }: { data: AdminArrangement }) {
       <Tekst variant="liten" farget="messing" halvfet style={{ marginTop: rom.xs }}>
         Åpne samtalen
       </Tekst>
-    </Pressable>
+    </Trykk>
   );
 }
 
 /* ── Én påmeldt ──────────────────────────────────────────────────────── */
 
-function Pameldt({ p }: { p: PameldingMedOppgaver }) {
+function Pameldt({ p, nr }: { p: PameldingMedOppgaver; nr: number }) {
   return (
-    <View style={stil.kort}>
+    <Inn nr={nr} style={stil.kort}>
       <Tekst halvfet>{p.navn}</Tekst>
       {p.oppgaver.length > 0 ? (
         <Tekst variant="liten" farget="myk">
@@ -365,20 +367,20 @@ function Pameldt({ p }: { p: PameldingMedOppgaver }) {
           ) : null}
         </View>
       ) : null}
-    </View>
+    </Inn>
   );
 }
 
 function Handling({ tekst, etikett, url }: { tekst: string; etikett: string; url: string }) {
   return (
-    <Pressable
+    <Trykk
       onPress={() => Linking.openURL(url).catch(() => {})}
       accessibilityRole="button"
       accessibilityLabel={etikett}
-      style={({ pressed }) => [stil.handling, pressed && { backgroundColor: farge.kalkDyp }]}
+      style={stil.handling}
     >
       <Tekst halvfet>{tekst}</Tekst>
-    </Pressable>
+    </Trykk>
   );
 }
 
@@ -387,20 +389,18 @@ const stil = StyleSheet.create({
   midt: { flex: 1, alignItems: "center", justifyContent: "center", padding: rom.l },
   kort: {
     backgroundColor: farge.papir,
-    borderWidth: 1,
-    borderColor: farge.strek,
     borderRadius: radius.kort,
+    ...skygge.kort,
     padding: rom.l,
     gap: 2,
   },
   handlinger: { flexDirection: "row", flexWrap: "wrap", gap: rom.s, marginTop: rom.s },
   handling: {
-    minHeight: TREFF - 8,
-    minWidth: 72,
+    minHeight: TREFF,
+    minWidth: 80,
     paddingHorizontal: rom.l,
-    borderWidth: 1,
-    borderColor: farge.strek,
     borderRadius: radius.knapp,
+    backgroundColor: farge.kalk,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -413,9 +413,8 @@ const stil = StyleSheet.create({
   },
   inngang: {
     backgroundColor: farge.papir,
-    borderWidth: 1,
-    borderColor: farge.strek,
     borderRadius: radius.kort,
+    ...skygge.kort,
     padding: rom.l,
     gap: rom.xs,
     marginTop: rom.s,

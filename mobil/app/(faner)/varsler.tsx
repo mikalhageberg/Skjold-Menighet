@@ -1,11 +1,13 @@
 import { useCallback, useState } from "react";
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Linking, StyleSheet, View } from "react-native";
 import { useFocusEffect, useRouter, type Href } from "expo-router";
 import { dato, klokka, ukedag, VARSEL_DAGER, type MottattVarsel } from "@skjold/delt";
 import { erUlest, merkAlleLest, oppdaterInnboks, useInnboks } from "@/lib/innboks";
 import { meldInnEnhet, varselrute } from "@/lib/varsler";
+import { Faneside } from "@/komponenter/Faneside";
+import { Inn, Trykk } from "@/design/Bevegelse";
 import { Knapp, Notis, Tekst } from "@/design/Grunnelementer";
-import { farge, radius, rom } from "@/design/tema";
+import { farge, radius, rom, skygge } from "@/design/tema";
 
 /**
  * Varslingssenteret: alle varsler telefonen har fått de siste 30 dagene,
@@ -44,15 +46,10 @@ export default function Varsler() {
   const lest = lestVedInngang === undefined ? innboks.lest : lestVedInngang;
 
   return (
-    <ScrollView
-      contentContainerStyle={stil.innhold}
-      refreshControl={
-        <RefreshControl
-          refreshing={innboks.laster && innboks.varsler.length > 0}
-          onRefresh={oppdaterInnboks}
-          tintColor={farge.granMyk}
-        />
-      }
+    <Faneside
+      tittel="Varsler"
+      oppdaterer={innboks.laster && innboks.varsler.length > 0}
+      onOppdater={oppdaterInnboks}
     >
       {innboks.harVarsler === false ? (
         <Notis>
@@ -93,20 +90,21 @@ export default function Varsler() {
             </View>
           </Notis>
         ) : innboks.harVarsler ? (
-          <View style={stil.tom}>
+          <Inn style={stil.tom}>
             <Tekst variant="mellom" halvfet style={{ textAlign: "center" }}>
               Ingen varsler
             </Tekst>
             <Tekst farget="myk" style={{ textAlign: "center" }}>
               Når menigheten sender deg noe, finner du det her.
             </Tekst>
-          </View>
+          </Inn>
         ) : null
       ) : (
         <View style={stil.liste}>
-          {innboks.varsler.map((v) => (
+          {innboks.varsler.map((v, i) => (
             <Varselrad
               key={v.id}
+              nr={i}
               varsel={v}
               ny={erUlest(v, lest)}
               onTrykk={
@@ -129,7 +127,7 @@ export default function Varsler() {
         Varsler om et arrangement slettes {VARSEL_DAGER} dager etter arrangementet. Andre
         varsler slettes etter {VARSEL_DAGER} dager.
       </Tekst>
-    </ScrollView>
+    </Faneside>
   );
 }
 
@@ -145,27 +143,31 @@ function nar(sendt: string) {
 }
 
 function Varselrad({
+  nr,
   varsel,
   ny,
   onTrykk,
 }: {
+  nr: number;
   varsel: MottattVarsel;
   ny: boolean;
   onTrykk?: () => void;
 }) {
   const tid = nar(varsel.sendt);
   return (
-    <Pressable
+    <Inn nr={nr}>
+    <Trykk
+      dypde={0.98}
       onPress={onTrykk}
       disabled={!onTrykk}
       accessibilityRole={onTrykk ? "button" : "text"}
       accessibilityLabel={`${ny ? "Nytt. " : ""}${varsel.tittel}. ${varsel.tekst} ${tid}.`}
       accessibilityHint={onTrykk ? "Åpner arrangementet" : undefined}
-      style={({ pressed }) => [stil.rad, ny && stil.radNy, pressed && { opacity: 0.8 }]}
+      style={[stil.rad, ny && stil.radNy]}
     >
       <View style={stil.prikkfelt}>{ny ? <View style={stil.prikk} /> : null}</View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Tekst variant="etikett" farget="myk">
+        <Tekst variant="liten" farget="myk">
           {tid}
         </Tekst>
         <Tekst halvfet>{varsel.tittel}</Tekst>
@@ -178,25 +180,24 @@ function Varselrad({
           </Tekst>
         ) : null}
       </View>
-    </Pressable>
+    </Trykk>
+    </Inn>
   );
 }
 
 const stil = StyleSheet.create({
-  innhold: { padding: rom.l, paddingBottom: rom.xxxl, gap: rom.l },
   liste: { gap: rom.m },
   tom: { gap: rom.s, paddingVertical: rom.xxl, paddingHorizontal: rom.l },
   rad: {
     flexDirection: "row",
     gap: rom.s,
-    padding: rom.m,
-    paddingLeft: rom.s,
+    padding: rom.l,
+    paddingLeft: rom.m,
     backgroundColor: farge.papir,
-    borderWidth: 1,
-    borderColor: farge.strek,
     borderRadius: radius.kort,
+    ...skygge.kort,
   },
-  radNy: { borderColor: farge.messing },
+  radNy: { backgroundColor: farge.messingLys },
   prikkfelt: { width: 12, alignItems: "center", paddingTop: 6 },
   prikk: { width: 9, height: 9, borderRadius: 5, backgroundColor: farge.messing },
 });

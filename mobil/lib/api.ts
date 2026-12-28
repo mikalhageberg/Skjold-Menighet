@@ -65,7 +65,19 @@ export async function hentArrangementer(): Promise<ArrangementMedAntall[]> {
   const { arrangementer } = await hent<{ arrangementer: ArrangementMedAntall[] }>(
     "/api/offentlig/arrangementer",
   );
+  for (const a of arrangementer) kjente.set(a.slug, a);
   return arrangementer;
+}
+
+/**
+ * Arrangementene appen alt har sett siden den ble åpnet. Trykker man på et
+ * kort, kan siden vises med én gang, i stedet for en tom skjerm som venter
+ * på det den nettopp viste. Det ferske hentes uansett.
+ */
+const kjente = new Map<string, ArrangementMedAntall>();
+
+export function kjentArrangement(slug: string): ArrangementMedAntall | null {
+  return kjente.get(slug) ?? null;
 }
 
 /**

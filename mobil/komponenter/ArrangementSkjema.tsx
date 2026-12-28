@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   BackHandler,
   Image,
-  Pressable,
   StyleSheet,
   View,
 } from "react-native";
@@ -21,7 +20,8 @@ import { Avkryss, Felt, Knapp, Notis, Tekst } from "@/design/Grunnelementer";
 import { DatoKlokkeFelt, DatoVelger, tolkKlokke } from "@/design/DatoKlokke";
 import { TastaturRulle } from "@/design/Tastatur";
 import { bekreft } from "@/design/bekreft";
-import { farge, radius, rom, TREFF } from "@/design/tema";
+import { mykOvergang, Trykk } from "@/design/Bevegelse";
+import { farge, radius, rom, skygge, TREFF } from "@/design/tema";
 import { API_BASE, hentGrupper } from "@/lib/api";
 import { hentAdminprofil, hentBildeforslag, lagreAdminArrangement } from "@/lib/admin";
 
@@ -263,7 +263,7 @@ export function ArrangementSkjema({
     <View style={{ flex: 1 }}>
       <Topplinje fra={fra} forTilbake={forTilbake} />
       <TastaturRulle contentContainerStyle={stil.innhold}>
-        <Tekst variant="stor" accessibilityRole="header">
+        <Tekst variant="mega" halvfet accessibilityRole="header">
           {nytt ? "Nytt arrangement" : "Rediger arrangementet"}
         </Tekst>
 
@@ -324,7 +324,10 @@ export function ArrangementSkjema({
           <Bolk tittel="Gjentakelse">
             <Avkryss
               merket={gjenta}
-              onEndre={settGjenta}
+              onEndre={(v) => {
+                mykOvergang();
+                settGjenta(v);
+              }}
               tekst="Gjenta dette arrangementet"
               hjelp="Lager flere like arrangementer på rad. Hvert av dem kan endres for seg etterpå."
             />
@@ -429,25 +432,29 @@ export function ArrangementSkjema({
                     placeholder="F.eks. Én langpanne holder"
                     maxLength={500}
                   />
-                  <Pressable
-                    onPress={() => settOppgaver((r) => r.filter((x) => x.nokkel !== o.nokkel))}
+                  <Trykk
+                    onPress={() => {
+                      mykOvergang();
+                      settOppgaver((r) => r.filter((x) => x.nokkel !== o.nokkel));
+                    }}
                     accessibilityRole="button"
                     accessibilityLabel={`Fjern oppgave ${i + 1}${o.tittel ? `, ${o.tittel}` : ""}`}
                     style={stil.fjern}
                   >
                     <Tekst farget="rod">Fjern oppgaven</Tekst>
-                  </Pressable>
+                  </Trykk>
                 </View>
               ))}
               <Knapp
                 tittel="Legg til oppgave"
                 variant="stille"
-                onPress={() =>
+                onPress={() => {
+                  mykOvergang();
                   settOppgaver((r) => [
                     ...r,
                     { nokkel: nesteNokkel.current++, tittel: "", beskrivelse: "", plasser: "1" },
-                  ])
-                }
+                  ]);
+                }}
               />
             </View>
           ) : (
@@ -606,7 +613,7 @@ function Bildevelger({
       {forslag.length > 0 ? (
         <View style={stil.forslag} accessibilityRole="radiogroup">
           {forslag.map((url, i) => (
-            <Pressable
+            <Trykk
               key={i}
               onPress={() => onEndre(url)}
               accessibilityRole="radio"
@@ -615,7 +622,7 @@ function Bildevelger({
               style={[stil.valg, bilde === url && { borderColor: farge.gran }]}
             >
               <Image source={{ uri: url }} style={stil.smatt} />
-            </Pressable>
+            </Trykk>
           ))}
         </View>
       ) : null}
@@ -642,7 +649,7 @@ function Bildevelger({
         </Tekst>
       ) : null}
       {vist && !lager ? (
-        <Pressable
+        <Trykk
           onPress={() => {
             settForslag([]);
             onEndre(eksisterende ? null : undefined);
@@ -651,7 +658,7 @@ function Bildevelger({
           style={stil.fjern}
         >
           <Tekst farget="rod">Fjern bildet</Tekst>
-        </Pressable>
+        </Trykk>
       ) : null}
     </View>
   );
@@ -667,10 +674,10 @@ const stil = StyleSheet.create({
   },
   oppgave: {
     gap: rom.m,
-    padding: rom.m,
-    borderWidth: 1,
-    borderColor: farge.strek,
+    padding: rom.l,
     borderRadius: radius.kort,
+    backgroundColor: farge.papir,
+    ...skygge.kort,
   },
   fjern: { minHeight: TREFF, justifyContent: "center", alignSelf: "flex-start" },
   bilde: { width: "100%", aspectRatio: 16 / 9, borderRadius: radius.kort },

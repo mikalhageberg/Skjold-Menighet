@@ -1,24 +1,19 @@
 import { useCallback, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
 import {
-  dag,
   klokka,
-  maned,
   sesongFor,
-  ukedag,
+  langDato,
   type Adminvarsling,
   type ArrangementMedAntall,
 } from "@skjold/delt";
 import { Bryter, Knapp, Notis, Tekst } from "@/design/Grunnelementer";
-import { farge, radius, rom, TREFF } from "@/design/tema";
+import { Faneside } from "@/komponenter/Faneside";
+import { Datorute, Kortskjelett } from "@/komponenter/Glass";
+import { Inn, Trykk } from "@/design/Bevegelse";
+import { useTekstskala } from "@/design/tekstskala";
+import { farge, radius, rom, skygge, TREFF } from "@/design/tema";
 import { bekreft } from "@/design/bekreft";
 import { useInnboks } from "@/lib/innboks";
 import { hentAdminArrangementer, hentAdminvarsling, lagreKunApp, loggUt, useAdmin } from "@/lib/admin";
@@ -94,9 +89,12 @@ export default function Admin() {
 
   if (arrangementer === null && !feil) {
     return (
-      <View style={stil.midt}>
-        <ActivityIndicator color={farge.granMyk} />
-      </View>
+      <Faneside tittel="Admin">
+        <View style={{ gap: rom.m }} accessible accessibilityLabel="Henter arrangementene">
+          <Kortskjelett />
+          <Kortskjelett />
+        </View>
+      </Faneside>
     );
   }
 
@@ -109,16 +107,13 @@ export default function Admin() {
   );
 
   return (
-    <ScrollView
-      contentContainerStyle={stil.innhold}
-      refreshControl={
-        <RefreshControl refreshing={oppdaterer} onRefresh={oppdater} tintColor={farge.granMyk} />
-      }
+    <Faneside
+      tittel="Admin"
+      under={<Tekst farget="myk">Logget inn som {navn ?? "administrator"}</Tekst>}
+      oppdaterer={oppdaterer}
+      onOppdater={oppdater}
     >
       <View style={{ gap: rom.xs }}>
-        <Tekst variant="liten" farget="myk">
-          Logget inn som {navn ?? "administrator"}
-        </Tekst>
         <Tekst farget="myk">
           Trykk på et arrangement for å se alle påmeldte og sende beskjed til dem.
         </Tekst>
@@ -158,26 +153,26 @@ export default function Admin() {
       ) : null}
 
       {kommende.length > 0 ? (
-        <Tekst variant="etikett" farget="myk" style={{ marginTop: rom.s }}>
+        <Tekst variant="mellom" accessibilityRole="header" style={{ marginTop: rom.s }}>
           Kommer
         </Tekst>
       ) : null}
-      {kommende.map((a) => (
-        <Rad key={a.id} a={a} onPress={() => router.push(`/adm/${a.id}`)} />
+      {kommende.map((a, i) => (
+        <Rad key={a.id} nr={i} a={a} onPress={() => router.push(`/adm/${a.id}`)} />
       ))}
 
       {tidligere.length > 0 ? (
-        <Tekst variant="etikett" farget="myk" style={{ marginTop: rom.l }}>
+        <Tekst variant="mellom" accessibilityRole="header" style={{ marginTop: rom.l }}>
           Den siste uka
         </Tekst>
       ) : null}
-      {tidligere.map((a) => (
-        <Rad key={a.id} a={a} onPress={() => router.push(`/adm/${a.id}`)} />
+      {tidligere.map((a, i) => (
+        <Rad key={a.id} nr={i} a={a} onPress={() => router.push(`/adm/${a.id}`)} />
       ))}
 
       {varsling ? (
         <View style={stil.varsling}>
-          <Tekst variant="etikett" farget="myk">
+          <Tekst variant="mellom" accessibilityRole="header">
             Når noen skriver til deg
           </Tekst>
           <Bryter
@@ -202,7 +197,7 @@ export default function Admin() {
         </View>
       ) : null}
 
-      <Pressable
+      <Trykk
         onPress={sporUtlogging}
         accessibilityRole="button"
         accessibilityLabel="Logg ut av admin"
@@ -211,74 +206,88 @@ export default function Admin() {
         <Tekst variant="liten" farget="rod">
           Logg ut av admin
         </Tekst>
-      </Pressable>
-    </ScrollView>
+      </Trykk>
+    </Faneside>
   );
 }
 
 /** Ett arrangement i lista: når, hva og hvor mange som har meldt seg. */
-function Rad({ a, onPress }: { a: ArrangementMedAntall; onPress: () => void }) {
+function Rad({
+  a,
+  nr,
+  onPress,
+}: {
+  a: ArrangementMedAntall;
+  nr: number;
+  onPress: () => void;
+}) {
+  const { stor } = useTekstskala();
   const start = new Date(a.starter);
-  const s = sesongFor(start);
-  const nar = `${ukedag(start)} ${dag(start)}. ${maned(start).split(" ")[0]} kl. ${klokka(start).replace(":", ".")}`;
   const antall =
     a.antall_frivillige === 0
       ? "Ingen påmeldte ennå"
       : `${a.antall_frivillige} ${a.antall_frivillige === 1 ? "påmeldt" : "påmeldte"}`;
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${a.tittel}, ${nar}. ${antall}.${a.publisert ? "" : " Kladd, ikke publisert."}`}
-      style={({ pressed }) => [stil.kort, pressed && { opacity: 0.85 }]}
-    >
-      <View style={[stil.kant, { backgroundColor: s.farge }]} />
-      <View style={stil.kropp}>
-        <Tekst variant="liten" farget="myk">
-          {nar}
-          {a.gruppe_navn ? ` · ${a.gruppe_navn}` : ""}
-        </Tekst>
-        <Tekst variant="mellom" halvfet>
-          {a.tittel}
-        </Tekst>
-        <View style={stil.linje}>
-          <Tekst variant="liten" halvfet={a.antall_frivillige > 0}>
-            {antall}
+    <Inn nr={nr}>
+      <Trykk
+        dypde={0.98}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${a.tittel}, ${langDato(start)}. ${antall}.${a.publisert ? "" : " Kladd, ikke publisert."}`}
+        style={[stil.kort, stor && stil.kortStor]}
+      >
+        <Datorute start={start} sesongfarge={sesongFor(start).farge} />
+        <View style={[stil.kropp, !stor && { flex: 1 }]}>
+          <Tekst variant="mellom" halvfet>
+            {a.tittel}
           </Tekst>
-          {!a.publisert ? (
-            <View style={stil.kladd}>
-              <Tekst variant="etikett" farget="messing">
-                Kladd
-              </Tekst>
-            </View>
-          ) : null}
+          <Tekst variant="liten" farget="myk">
+            kl. {klokka(start).replace(":", ".")}
+            {a.gruppe_navn ? ` · ${a.gruppe_navn}` : ""}
+          </Tekst>
+          <View style={stil.linje}>
+            <Tekst variant="liten" halvfet={a.antall_frivillige > 0}>
+              {antall}
+            </Tekst>
+            {!a.publisert ? (
+              <View style={stil.kladd}>
+                <Tekst variant="liten" halvfet farget="messing">
+                  Kladd
+                </Tekst>
+              </View>
+            ) : null}
+          </View>
         </View>
-      </View>
-    </Pressable>
+      </Trykk>
+    </Inn>
   );
 }
 
 const stil = StyleSheet.create({
-  varsling: { marginTop: rom.xl, gap: rom.xs },
-  innhold: { padding: rom.l, paddingBottom: rom.xxxl, gap: rom.m },
-  midt: { flex: 1, alignItems: "center", justifyContent: "center" },
+  varsling: {
+    marginTop: rom.xl,
+    padding: rom.l,
+    gap: rom.xs,
+    borderRadius: radius.kort,
+    backgroundColor: farge.papir,
+    ...skygge.kort,
+  },
   kort: {
     flexDirection: "row",
+    alignItems: "center",
+    gap: rom.l,
+    padding: rom.l,
     backgroundColor: farge.papir,
-    borderWidth: 1,
-    borderColor: farge.strek,
     borderRadius: radius.kort,
-    overflow: "hidden",
-    minHeight: TREFF,
+    ...skygge.kort,
   },
-  kant: { width: 4 },
-  kropp: { flex: 1, padding: rom.l, gap: rom.xs },
+  kortStor: { flexDirection: "column", alignItems: "flex-start" },
+  kropp: { gap: 2 },
   linje: { flexDirection: "row", alignItems: "center", gap: rom.s, flexWrap: "wrap" },
   kladd: {
-    borderWidth: 1,
-    borderColor: farge.messing,
     borderRadius: radius.liten,
-    paddingHorizontal: rom.xs,
+    backgroundColor: farge.messingLys,
+    paddingHorizontal: rom.s,
   },
   loggUt: { marginTop: rom.xl, minHeight: TREFF, justifyContent: "center", alignSelf: "flex-start" },
 });

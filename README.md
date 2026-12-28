@@ -64,8 +64,8 @@ EXPO_PUBLIC_API_BASE=http://192.168.1.42:3000 npm run mobil
   konto, ingen kode, ingen passord. Navnet blir liggende på telefonen og fyller
   ut skjemaene siden. Telefon og e-post er frivillig her, og kan endres når
   som helst under Mine vakter. Det er også her vi ber om lov til å sende varsler.
-- **Vi trenger deg** — én oppgave per kort, gruppert etter måned. Kanten til
-  venstre har den liturgiske fargen for tiden i kirkeåret. Under står hvor mange
+- **Vi trenger deg** — én oppgave per kort, gruppert etter måned. Datoen står
+  i en glassrute i den liturgiske fargen for tiden i kirkeåret. Under står hvor mange
   som mangler, i rødt når oppgaven er nær i tid og fortsatt ikke er dekket.
 - **Grupper.** Etter navnet i velkomsten velger man hvilke grupper man vil høre
   fra, så mange man vil. Det kan endres under Mine vakter. Valget ligger på
@@ -658,7 +658,8 @@ appen å være avhengig av at maskinen din står på.
 ## Designet
 
 Fargene er hentet fra kirkerommet: kalket vegg, gran og messing. Hvert
-arrangement er et kort med en kant i den liturgiske fargen for tiden det faller i
+arrangement er et kort der datoen står i en glassrute, som i vinduene i Skjold
+kirke, farget etter tiden det faller i
 — grønn i treenighetstiden, fiolett i advent og faste, gull i jule- og
 påsketiden, rød i pinsen. Datoene er regnet ut fra påskedag i
 `delt/src/kirkeaar.ts`, så det følger med av seg selv år for år.
@@ -666,6 +667,10 @@ påsketiden, rød i pinsen. Datoene er regnet ut fra påskedag i
 Skriftene er Fraunces til titler og Schibsted Grotesk til alt som skal leses
 raskt. Brødteksten er 17–18px og trykkflatene minst 52px, fordi en stor del av
 dem som skal bruke dette er godt voksne.
+
+Bevegelsene ligger i `mobil/design/Bevegelse.tsx` og bruker bare det som følger
+med React Native, så de kan sendes ut med `npm run oppdater`. De slås av når
+telefonen er stilt inn på å redusere bevegelse.
 
 ## Neste steg
 

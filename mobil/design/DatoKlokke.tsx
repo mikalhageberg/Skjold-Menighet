@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 import { dato as datotekst, maned, ukedag } from "@skjold/delt";
 import { useTastaturFokus } from "./Tastatur";
 import { Tekst } from "./Grunnelementer";
+import { mykOvergang, Trykk } from "./Bevegelse";
 import { farge, radius, rom, skrift, storrelse, TREFF } from "./tema";
 
 /**
@@ -63,6 +64,7 @@ export function DatoVelger({
   function veksle() {
     const [aar, mnd] = (verdi || apneVed || idag()).split("-").map(Number);
     settVist({ aar, mnd });
+    mykOvergang();
     settApen((v) => !v);
   }
 
@@ -89,7 +91,7 @@ export function DatoVelger({
 
   return (
     <View style={{ gap: rom.s }}>
-      <Pressable
+      <Trykk
         onPress={veksle}
         accessibilityRole="button"
         accessibilityLabel={`${etikett}: ${lang || "ikke valgt"}`}
@@ -97,7 +99,7 @@ export function DatoVelger({
         style={[stil.boks, apen && { borderColor: farge.gran }]}
       >
         <Tekst farget={verdi ? "gran" : "svak"}>{lang || "Velg dato"}</Tekst>
-      </Pressable>
+      </Trykk>
 
       {apen ? (
         <View style={stil.kalender}>
@@ -128,20 +130,20 @@ export function DatoVelger({
                 const d = lagDato(aar, mnd, dag);
                 const valgt = d === verdi;
                 return (
-                  <Pressable
+                  <Trykk
                     key={j}
                     onPress={() => {
                       onEndre(d);
+                      mykOvergang();
                       settApen(false);
                     }}
                     accessibilityRole="button"
                     accessibilityLabel={`${ukedag(somDate(d))} ${datotekst(somDate(d))}`}
                     accessibilityState={{ selected: valgt }}
-                    style={({ pressed }) => [
+                    style={[
                       stil.dag,
                       d === iDag && stil.iDag,
                       valgt && stil.valgt,
-                      pressed && { opacity: 0.7 },
                     ]}
                   >
                     <Tekst
@@ -151,13 +153,13 @@ export function DatoVelger({
                     >
                       {dag}
                     </Tekst>
-                  </Pressable>
+                  </Trykk>
                 );
               })}
             </View>
           ))}
           {kanFjernes && verdi ? (
-            <Pressable
+            <Trykk
               onPress={() => {
                 onEndre("");
                 settApen(false);
@@ -166,7 +168,7 @@ export function DatoVelger({
               style={stil.fjern}
             >
               <Tekst farget="rod">Fjern datoen</Tekst>
-            </Pressable>
+            </Trykk>
           ) : null}
         </View>
       ) : null}
@@ -176,14 +178,14 @@ export function DatoVelger({
 
 function Blaknapp({ tegn, etikett, onPress }: { tegn: string; etikett: string; onPress: () => void }) {
   return (
-    <Pressable
+    <Trykk
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={etikett}
-      style={({ pressed }) => [stil.bla, pressed && { backgroundColor: farge.kalkDyp }]}
+      style={stil.bla}
     >
       <Tekst variant="stor">{tegn}</Tekst>
-    </Pressable>
+    </Trykk>
   );
 }
 

@@ -1,5 +1,6 @@
-import { Linking, Pressable, StyleSheet } from "react-native";
+import { Linking, StyleSheet } from "react-native";
 import { Tekst } from "@/design/Grunnelementer";
+import { Trykk } from "@/design/Bevegelse";
 import { rom, TREFF } from "@/design/tema";
 import { API_BASE } from "@/lib/api";
 
@@ -13,7 +14,7 @@ import { API_BASE } from "@/lib/api";
  */
 export function Personvernlenke() {
   return (
-    <Pressable
+    <Trykk
       onPress={() => Linking.openURL(`${API_BASE}/personvern`)}
       accessibilityRole="link"
       accessibilityLabel="Les personvernerklæringen"
@@ -22,10 +23,10 @@ export function Personvernlenke() {
       <Tekst variant="liten" farget="messing">
         Slik tar vi vare på opplysningene dine
       </Tekst>
-    </Pressable>
+    </Trykk>
   );
 }
 
 const stil = StyleSheet.create({
-  lenke: { alignSelf: "flex-start", paddingVertical: rom.s, minHeight: TREFF },
+  lenke: { alignSelf: "flex-start", justifyContent: "center", minHeight: TREFF },
 });

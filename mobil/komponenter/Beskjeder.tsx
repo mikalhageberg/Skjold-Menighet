@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { klokka, ukedag, dato, type Beskjed, type Svarmelding } from "@skjold/delt";
 import { Tekst } from "@/design/Grunnelementer";
-import { farge, radius, rom, TREFF } from "@/design/tema";
+import { Trykk } from "@/design/Bevegelse";
+import { farge, radius, rom, skygge, TREFF } from "@/design/tema";
 
 /**
  * Inngangen til beskjedene, på arrangementssiden.
@@ -39,11 +40,12 @@ export function BeskjedInngang({
     nye > 0 ? `${nye} ${nye === 1 ? "ny beskjed" : "nye beskjeder"}` : null;
 
   return (
-    <Pressable
+    <Trykk
+      dypde={0.98}
       onPress={() => router.push(`/beskjeder/${slug}`)}
       accessibilityRole="button"
       accessibilityLabel={`Beskjeder${merkelapp ? `, ${merkelapp}` : ""}. Åpner samtalen med ${fornavn}.`}
-      style={({ pressed }) => [stil.kort, pressed && { opacity: 0.85 }]}
+      style={stil.kort}
     >
       <View style={stil.topp}>
         <Tekst variant="mellom" halvfet>
@@ -80,7 +82,7 @@ export function BeskjedInngang({
           ›
         </Tekst>
       </View>
-    </Pressable>
+    </Trykk>
   );
 }
 
@@ -94,9 +96,8 @@ const stil = StyleSheet.create({
     gap: rom.m,
     padding: rom.l,
     backgroundColor: farge.papir,
-    borderWidth: 1,
-    borderColor: farge.strek,
     borderRadius: radius.kort,
+    ...skygge.kort,
   },
   topp: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: rom.s },
   merke: {
@@ -107,9 +108,10 @@ const stil = StyleSheet.create({
   },
   siste: {
     gap: 2,
-    paddingLeft: rom.m,
-    borderLeftWidth: 2,
-    borderLeftColor: farge.strek,
+    paddingHorizontal: rom.m,
+    paddingVertical: rom.s,
+    borderRadius: radius.liten,
+    backgroundColor: farge.kalk,
   },
   handling: {
     minHeight: TREFF - rom.l,

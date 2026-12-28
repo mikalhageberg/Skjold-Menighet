@@ -1,7 +1,7 @@
-import { forwardRef, useRef } from "react";
+import { forwardRef, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Pressable,
+  Animated,
   StyleSheet,
   Switch,
   Text,
@@ -9,8 +9,9 @@ import {
   View,
   type ViewProps,
 } from "react-native";
+import { Inn, Trykk, useAvPa } from "./Bevegelse";
 import { useTastaturFokus } from "./Tastatur";
-import { farge, MAKS_TITTELSKALA, radius, rom, skrift, storrelse, TREFF } from "./tema";
+import { farge, MAKS_MEGASKALA, MAKS_TITTELSKALA, radius, rom, skrift, storrelse, TREFF } from "./tema";
 
 /* ── Tekst ───────────────────────────────────────────────────────────── */
 
@@ -32,7 +33,9 @@ export function Tekst({
     <Text
       // Titlene vokser med tekststørrelsen på telefonen, men mindre enn
       // brødteksten — se MAKS_TITTELSKALA.
-      maxFontSizeMultiplier={erDisplay ? MAKS_TITTELSKALA : undefined}
+      maxFontSizeMultiplier={
+        variant === "mega" ? MAKS_MEGASKALA : erDisplay ? MAKS_TITTELSKALA : undefined
+      }
       style={[
         {
           fontFamily: erDisplay
@@ -86,20 +89,21 @@ export function Knapp({
 }: KnappProps) {
   const av = deaktivert || travel;
   return (
-    <Pressable
+    <Trykk
       onPress={onPress}
       disabled={av}
       accessibilityRole="button"
       accessibilityLabel={tittel}
       accessibilityState={{ disabled: Boolean(av), busy: Boolean(travel) }}
-      style={({ pressed }) => [
+      style={[
         stil.knapp,
         variant === "fylt" && stil.knappFylt,
         variant === "stille" && stil.knappStille,
         variant === "fare" && stil.knappFare,
         fyllBredde && { alignSelf: "stretch" },
-        pressed && !av && { opacity: 0.82 },
-        av && stil.knappAv,
+        // Mens den jobber, beholder knappen fargen sin. Bare den som ikke
+        // kan brukes, blir grå.
+        deaktivert && stil.knappAv,
       ]}
     >
       {travel ? (
@@ -110,13 +114,13 @@ export function Knapp({
             stil.knappTekst,
             variant === "fylt" ? { color: farge.papir } : { color: farge.gran },
             variant === "fare" && { color: farge.rod },
-            av && { color: farge.granSvak },
+            deaktivert && { color: farge.granSvak },
           ]}
         >
           {tittel}
         </Text>
       )}
-    </Pressable>
+    </Trykk>
   );
 }
 
@@ -131,13 +135,15 @@ type FeltProps = TextInputProps & {
 };
 
 export const Felt = forwardRef<TextInput, FeltProps>(function Felt(
-  { etikett, hjelp, feil, style, onFocus, ...resten },
+  { etikett, hjelp, feil, style, onFocus, onBlur, ...resten },
   ref,
 ) {
   // Hele feltet — etikett, hjelpetekst og feilmelding — skal fram over
   // tastaturet, ikke bare selve boksen man skriver i.
   const helhet = useRef<View>(null);
   const tastatur = useTastaturFokus();
+  const [iFokus, settIFokus] = useState(false);
+  const ring = useAvPa(iFokus);
 
   return (
     <View ref={helhet} style={{ gap: rom.xs }} collapsable={false}>
@@ -147,27 +153,71 @@ export const Felt = forwardRef<TextInput, FeltProps>(function Felt(
           {hjelp}
         </Tekst>
       ) : null}
-      <TextInput
-        ref={ref}
-        accessibilityLabel={etikett}
-        placeholderTextColor={farge.granSvak}
-        style={[stil.felt, feil ? { borderColor: farge.rod } : null, style]}
-        onFocus={(e) => {
-          if (helhet.current) tastatur?.fokus(helhet.current);
-          onFocus?.(e);
-        }}
-        {...resten}
-      />
+      <View>
+        <TextInput
+          ref={ref}
+          accessibilityLabel={etikett}
+          placeholderTextColor={farge.granSvak}
+          style={[stil.felt, feil ? { borderColor: farge.rod } : null, style]}
+          onFocus={(e) => {
+            if (helhet.current) tastatur?.fokus(helhet.current);
+            settIFokus(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            settIFokus(false);
+            onBlur?.(e);
+          }}
+          {...resten}
+        />
+        {/* Ringen toner inn rundt feltet man skriver i. */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            stil.ring,
+            { opacity: ring },
+            feil ? { borderColor: farge.rod } : null,
+          ]}
+        />
+      </View>
       {feil ? (
-        <Tekst variant="liten" farget="rod">
-          {feil}
-        </Tekst>
+        <Inn fra={-6}>
+          <Tekst variant="liten" farget="rod">
+            {feil}
+          </Tekst>
+        </Inn>
       ) : null}
     </View>
   );
 });
 
 /* ── Avkryssing ──────────────────────────────────────────────────────── */
+
+/** Boksen med haken i. Fylles og haken spretter fram når den merkes. */
+export function Hakeboks({ merket, rund }: { merket: boolean; rund?: boolean }) {
+  const v = useAvPa(merket);
+  return (
+    <View style={[stil.boks, rund && stil.rund]}>
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFill,
+          stil.boksFyll,
+          rund && stil.rund,
+          { opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }] },
+        ]}
+      />
+      <Animated.View
+        style={{
+          opacity: v,
+          transform: [{ scale: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0.2, 1] }) }],
+        }}
+      >
+        <View style={stil.hake} />
+      </Animated.View>
+    </View>
+  );
+}
 
 export function Avkryss({
   merket,
@@ -184,16 +234,16 @@ export function Avkryss({
   rolle?: "checkbox" | "radio";
 }) {
   return (
-    <Pressable
+    <Trykk
+      dypde={0.985}
       onPress={() => onEndre(!merket)}
       accessibilityRole={rolle}
       accessibilityState={rolle === "radio" ? { selected: merket } : { checked: merket }}
       accessibilityLabel={tekst}
-      style={stil.avkryss}
+      // Én linje står midt på boksen; med hjelpetekst følger boksen øverste linje.
+      style={[stil.avkryss, !hjelp && { alignItems: "center" }]}
     >
-      <View style={[stil.boks, merket && stil.boksMerket]}>
-        {merket ? <View style={stil.hake} /> : null}
-      </View>
+      <Hakeboks merket={merket} rund={rolle === "radio"} />
       <View style={{ flex: 1, gap: 2 }}>
         <Tekst>{tekst}</Tekst>
         {hjelp ? (
@@ -202,7 +252,7 @@ export function Avkryss({
           </Tekst>
         ) : null}
       </View>
-    </Pressable>
+    </Trykk>
   );
 }
 
@@ -221,7 +271,8 @@ export function Bryter({
   hjelp?: string;
 }) {
   return (
-    <Pressable
+    <Trykk
+      dypde={0.985}
       onPress={() => onEndre(!pa)}
       accessibilityRole="switch"
       accessibilityState={{ checked: pa }}
@@ -241,9 +292,9 @@ export function Bryter({
         >
           <Switch
             value={pa}
-            trackColor={{ false: farge.granSvak, true: farge.gran }}
+            trackColor={{ false: farge.granLys, true: farge.gran }}
             thumbColor={farge.papir}
-            ios_backgroundColor={farge.granSvak}
+            ios_backgroundColor={farge.granLys}
           />
         </View>
       </View>
@@ -252,7 +303,7 @@ export function Bryter({
           {hjelp}
         </Tekst>
       ) : null}
-    </Pressable>
+    </Trykk>
   );
 }
 
@@ -262,30 +313,31 @@ export function Notis({
   tone = "noytral",
   children,
   ...resten
-}: ViewProps & { tone?: "noytral" | "fare" | "klar" }) {
+}: Omit<ViewProps, "style"> & { tone?: "noytral" | "fare" | "klar" }) {
   return (
-    <View
+    <Inn
       accessibilityLiveRegion="polite"
+      {...resten}
+      fra={8}
       style={[
         stil.notis,
         {
-          borderLeftColor: {
-            noytral: farge.messing,
-            fare: farge.rod,
-            klar: "#3D6B55",
+          backgroundColor: {
+            noytral: farge.messingLys,
+            fare: farge.rodLys,
+            klar: farge.gronnLys,
           }[tone],
         },
       ]}
-      {...resten}
     >
       {children}
-    </View>
+    </Inn>
   );
 }
 
 const stil = StyleSheet.create({
   knapp: {
-    minHeight: TREFF,
+    minHeight: TREFF + 4,
     paddingHorizontal: rom.xl,
     // Merkes bare med stor tekst — ved normal størrelse er det minstehøyden
     // som bestemmer. Uten den ligger teksten klistret mot kantene når den
@@ -298,23 +350,24 @@ const stil = StyleSheet.create({
     alignSelf: "flex-start",
   },
   knappFylt: { backgroundColor: farge.gran, borderColor: farge.gran },
-  knappStille: { backgroundColor: "transparent", borderColor: farge.strek },
-  knappFare: { backgroundColor: "transparent", borderColor: farge.strek },
+  knappStille: { backgroundColor: farge.papir, borderColor: farge.strek },
+  knappFare: { backgroundColor: "transparent", borderColor: farge.rod },
   knappAv: { backgroundColor: farge.strek, borderColor: farge.strek },
   knappTekst: {
-    fontFamily: skrift.tekstMedium,
+    fontFamily: skrift.tekstHalvfet,
     fontSize: storrelse.brod,
     // Blir knappeteksten så stor at den må over to linjer, skal den stå
     // midt i knappen og ikke til venstre.
     textAlign: "center",
   },
+  ring: { borderWidth: 2, borderColor: farge.gran, borderRadius: radius.knapp },
   felt: {
-    minHeight: TREFF,
+    minHeight: TREFF + 4,
     borderWidth: 1,
     borderColor: farge.strek,
     borderRadius: radius.knapp,
     backgroundColor: farge.papir,
-    paddingHorizontal: rom.m,
+    paddingHorizontal: rom.l,
     paddingVertical: rom.m,
     fontFamily: skrift.tekst,
     fontSize: storrelse.brod,
@@ -330,17 +383,17 @@ const stil = StyleSheet.create({
   bryter: { gap: rom.xs, paddingVertical: rom.s, minHeight: TREFF },
   bryterrad: { flexDirection: "row", alignItems: "center", gap: rom.m },
   boks: {
-    width: 26,
-    height: 26,
+    width: 28,
+    height: 28,
     borderRadius: radius.liten,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: farge.granMyk,
     backgroundColor: farge.papir,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 1,
   },
-  boksMerket: { backgroundColor: farge.gran, borderColor: farge.gran },
+  boksFyll: { backgroundColor: farge.gran, margin: -1.5, borderRadius: radius.liten },
+  rund: { borderRadius: 14 },
   hake: {
     width: 8,
     height: 14,
@@ -351,10 +404,8 @@ const stil = StyleSheet.create({
     marginTop: -3,
   },
   notis: {
-    backgroundColor: farge.papir,
-    borderLeftWidth: 3,
-    paddingHorizontal: rom.l,
-    paddingVertical: rom.m,
+    borderRadius: radius.kort,
+    padding: rom.l,
     gap: rom.xs,
   },
 });

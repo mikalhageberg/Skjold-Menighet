@@ -4,6 +4,7 @@ import type { Gruppe } from "@skjold/delt";
 import { Avkryss, Felt, Knapp, Notis, Tekst } from "@/design/Grunnelementer";
 import { Topplinje } from "@/komponenter/Tilbakeknapp";
 import { TastaturRulle } from "@/design/Tastatur";
+import { mykOvergang } from "@/design/Bevegelse";
 import { bekreft } from "@/design/bekreft";
 import { rom } from "@/design/tema";
 import { hentGrupper } from "@/lib/api";
@@ -84,7 +85,7 @@ export default function AdminVarsel() {
     <View style={{ flex: 1 }}>
       <Topplinje fra="Admin" />
       <TastaturRulle contentContainerStyle={stil.innhold} keyboardShouldPersistTaps="handled">
-        <Tekst variant="stor" accessibilityRole="header">
+        <Tekst variant="mega" halvfet accessibilityRole="header">
           Send varsel
         </Tekst>
         <Tekst farget="myk">
@@ -98,7 +99,10 @@ export default function AdminVarsel() {
           </Tekst>
           <Avkryss
             merket={mottakere === "grupper"}
-            onEndre={() => settMottakere("grupper")}
+            onEndre={() => {
+              mykOvergang();
+              settMottakere("grupper");
+            }}
             tekst="En eller flere grupper"
             rolle="radio"
             hjelp="De som har valgt gruppa i appen."
@@ -127,7 +131,10 @@ export default function AdminVarsel() {
           ) : null}
           <Avkryss
             merket={mottakere === "alle"}
-            onEndre={() => settMottakere("alle")}
+            onEndre={() => {
+              mykOvergang();
+              settMottakere("alle");
+            }}
             tekst="Alle med appen"
             rolle="radio"
           />

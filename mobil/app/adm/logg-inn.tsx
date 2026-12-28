@@ -48,7 +48,7 @@ export default function AdminInnlogging() {
       <Topplinje fra="Mine vakter" />
       <TastaturRulle contentContainerStyle={stil.innhold} keyboardShouldPersistTaps="handled">
         <View style={{ gap: rom.s }}>
-          <Tekst variant="stor">Logg inn som admin</Tekst>
+          <Tekst variant="mega" halvfet accessibilityRole="header">Logg inn som admin</Tekst>
           <Tekst farget="myk">
             Bruk det samme brukernavnet og passordet som på nettsiden. Da får du en egen
             fane med alle påmeldte, og kan sende beskjeder og varsler.

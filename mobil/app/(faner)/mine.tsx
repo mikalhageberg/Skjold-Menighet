@@ -1,16 +1,20 @@
 import { useCallback, useState } from "react";
 import type { Gruppe } from "@skjold/delt";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
-import { dag, klokka, maned, nartid, sesongFor, ukedag } from "@skjold/delt";
+import { klokka, nartid, sesongFor } from "@skjold/delt";
 import { hentGrupper, meldAv } from "@/lib/api";
 import { hentMineGrupper } from "@/lib/grupper";
 import { glem, hentMine, type MinPamelding } from "@/lib/lager";
 import { hentProfil, type Profil } from "@/lib/profil";
 import { useAdmin } from "@/lib/admin";
-import { Tekst } from "@/design/Grunnelementer";
+import { Faneside } from "@/komponenter/Faneside";
+import { Datorute } from "@/komponenter/Glass";
+import { Inn, mykOvergang, Trykk } from "@/design/Bevegelse";
+import { useTekstskala } from "@/design/tekstskala";
+import { Knapp, Tekst } from "@/design/Grunnelementer";
 import { Personvernlenke } from "@/komponenter/Personvernlenke";
-import { farge, radius, rom, TREFF } from "@/design/tema";
+import { farge, radius, rom, skygge, TREFF } from "@/design/tema";
 
 /**
  * Vaktene telefonen husker at du har sagt ja til. Ingen innlogging — lista
@@ -22,6 +26,7 @@ import { farge, radius, rom, TREFF } from "@/design/tema";
 export default function Mine() {
   const router = useRouter();
   const admin = useAdmin();
+  const { stor } = useTekstskala();
   const [mine, settMine] = useState<MinPamelding[] | null>(null);
   const [profil, settProfil] = useState<Profil | null>(null);
   const [avmelder, settAvmelder] = useState<string | null>(null);
@@ -52,72 +57,60 @@ export default function Mine() {
   async function utforAvmelding(p: MinPamelding) {
     settAvmelder(p.pameldingId);
     const svar = await meldAv(p.pameldingId);
-    settAvmelder(null);
 
     if (!svar.ok) {
+      settAvmelder(null);
       Alert.alert("Fikk det ikke til", svar.feil);
       return;
     }
 
+    // Kortet står med «Melder avbud …» til det er borte, så teksten ikke
+    // blinker tilbake mens det toner ut.
     await glem(p.pameldingId);
+    mykOvergang();
     settMine((liste) => liste?.filter((x) => x.pameldingId !== p.pameldingId) ?? liste);
   }
-
-  // Raden som svarer «hvem er jeg i denne appen», og lar deg rette det.
-  const megrad = (
-    <Pressable
-      onPress={() => router.push("/velkommen?rediger=1")}
-      accessibilityRole="button"
-      accessibilityLabel={`Endre opplysningene dine. Du er registrert som ${profil?.navn ?? ""}`}
-      style={({ pressed }) => [stil.meg, pressed && { backgroundColor: farge.kalkDyp }]}
-    >
-      <View style={{ flex: 1, gap: 2 }}>
-        <Tekst variant="etikett" farget="myk">
-          Du er
-        </Tekst>
-        <Tekst halvfet>{profil?.navn ?? "…"}</Tekst>
-      </View>
-      <Tekst farget="messing" halvfet>
-        Endre
-      </Tekst>
-    </Pressable>
-  );
 
   const gruppenavn = (mineGrupper ?? [])
     .map((id) => alleGrupper.find((g) => g.id === id)?.navn)
     .filter(Boolean)
     .join(", ");
 
-  // Raden som viser hvilke grupper man får varsler fra.
-  const grupperad = (
-    <Pressable
-      onPress={() => router.push("/grupper")}
-      accessibilityRole="button"
-      accessibilityLabel="Endre hvilke grupper du får varsler fra"
-      style={({ pressed }) => [stil.meg, pressed && { backgroundColor: farge.kalkDyp }]}
-    >
-      <View style={{ flex: 1, gap: 2 }}>
-        <Tekst variant="etikett" farget="myk">
-          Du får varsler fra
-        </Tekst>
-        <Tekst halvfet>
-          {mineGrupper === null
-            ? "Alle grupper — du har ikke valgt ennå"
-            : mineGrupper.length === 0
-              ? "Ingen grupper"
-              : gruppenavn || `${mineGrupper.length} grupper`}
-        </Tekst>
-      </View>
-      <Tekst farget="messing" halvfet>
-        Endre
+  // Hvem man er i denne appen, og hvilke grupper man får varsler fra. Står
+  // under vaktene: det er dem man kommer hit for.
+  const omDeg = (
+    <Inn nr={(mine?.length ?? 0) + 1} style={stil.omDeg}>
+      <Tekst variant="mellom" halvfet accessibilityRole="header">
+        Om deg
       </Tekst>
-    </Pressable>
+      <View style={stil.panel}>
+        <Rad
+          navn="Du er"
+          verdi={profil?.navn ?? "…"}
+          onPress={() => router.push("/velkommen?rediger=1")}
+          etikett={`Endre opplysningene dine. Du er registrert som ${profil?.navn ?? ""}`}
+        />
+        <View style={stil.skille} />
+        <Rad
+          navn="Du får varsler fra"
+          verdi={
+            mineGrupper === null
+              ? "Alle grupper — du har ikke valgt ennå"
+              : mineGrupper.length === 0
+                ? "Ingen grupper"
+                : gruppenavn || `${mineGrupper.length} grupper`
+          }
+          onPress={() => router.push("/grupper")}
+          etikett="Endre hvilke grupper du får varsler fra"
+        />
+      </View>
+    </Inn>
   );
 
   // Inngangen til admin. Liten og nederst: de fleste skal aldri hit.
   const adminlenke =
     admin.innlogget === false ? (
-      <Pressable
+      <Trykk
         onPress={() => router.push("/adm/logg-inn")}
         accessibilityRole="link"
         accessibilityLabel="For administratorer: logg inn"
@@ -126,159 +119,177 @@ export default function Mine() {
         <Tekst variant="liten" farget="svak">
           For administratorer: logg inn
         </Tekst>
-      </Pressable>
+      </Trykk>
     ) : null;
 
-  if (mine && mine.length === 0) {
-    return (
-      <ScrollView contentContainerStyle={stil.innhold}>
-        {megrad}
-        {grupperad}
-        <View style={stil.tomt}>
-          <Tekst variant="mellom">Ingen vakter ennå</Tekst>
+  return (
+    <Faneside tittel="Mine vakter">
+      {mine && mine.length === 0 ? (
+        <Inn style={stil.tomt}>
+          <Tekst variant="mellom" halvfet>
+            Ingen vakter ennå
+          </Tekst>
           <Tekst farget="myk">
             Når du sier ja til noe, samles det her — med tid, sted og oppgavene du tok.
           </Tekst>
-          <Pressable
-            onPress={() => router.push("/")}
-            accessibilityRole="button"
-            style={stil.lenke}
-          >
-            <Tekst farget="messing" halvfet>
-              Se hva som trenger folk
-            </Tekst>
-          </Pressable>
-        </View>
-        {adminlenke}
-      </ScrollView>
-    );
-  }
-
-  return (
-    <ScrollView contentContainerStyle={stil.innhold}>
-      {megrad}
-      {grupperad}
-      {mine?.map((p) => {
-        const start = new Date(p.starter);
-        const sesong = sesongFor(start);
-        return (
-          <View key={p.pameldingId} style={stil.kort}>
-            <View style={[stil.kant, { backgroundColor: sesong.farge }]} />
-            <View style={stil.kropp}>
-              <Pressable
-                onPress={() =>
-                  router.push(
-                    `/arrangement/${p.slug}?fra=${encodeURIComponent("Mine vakter")}`,
-                  )
-                }
-                accessibilityRole="button"
-                accessibilityLabel={`${p.tittel}, ${nartid(start)}`}
-                style={({ pressed }) => [stil.kortinnhold, pressed && { opacity: 0.6 }]}
-              >
-                <Tekst variant="etikett" farget="myk">
-                  {nartid(start)}
-                </Tekst>
-                <Tekst variant="mellom" halvfet>
-                  {p.tittel}
-                </Tekst>
-                <Tekst variant="liten" farget="myk">
-                  {ukedag(start)} {dag(start)}. {maned(start).split(" ")[0]} kl.{" "}
-                  {klokka(start).replace(":", ".")} · {p.sted}
-                </Tekst>
-
-                {p.oppgaver?.length ? (
-                  <View style={stil.navn}>
-                    <Tekst variant="etikett" farget="myk">
-                      {p.oppgaver.length === 1 ? "Din oppgave" : "Dine oppgaver"}
-                    </Tekst>
-                    {p.oppgaver.map((o) => (
-                      <Tekst key={o} variant="liten">
-                        {o}
-                      </Tekst>
-                    ))}
-                  </View>
-                ) : null}
-
-                {p.bidrag ? (
-                  <View style={stil.navn}>
-                    <Tekst variant="etikett" farget="myk">
-                      Du bidrar med
-                    </Tekst>
-                    <Tekst variant="liten">{p.bidrag}</Tekst>
-                  </View>
-                ) : null}
-              </Pressable>
-
-              <Pressable
-                onPress={() => sporAvmelding(p)}
-                disabled={avmelder === p.pameldingId}
-                accessibilityRole="button"
-                accessibilityLabel={`Meld avbud fra ${p.tittel}`}
-                style={stil.avmeld}
-                hitSlop={8}
-              >
-                <Tekst variant="liten" farget="rod">
-                  {avmelder === p.pameldingId ? "Melder avbud …" : "Meld avbud"}
-                </Tekst>
-              </Pressable>
-            </View>
+          <View style={{ marginTop: rom.s, alignSelf: "stretch" }}>
+            <Knapp
+              tittel="Se hva som trenger folk"
+              onPress={() => router.navigate("/")}
+              fyllBredde
+            />
           </View>
+        </Inn>
+      ) : null}
+
+      {mine?.map((p, i) => {
+        const start = new Date(p.starter);
+        const melderAvbud = avmelder === p.pameldingId;
+        return (
+          <Inn key={p.pameldingId} nr={i} style={stil.kort}>
+            <Trykk
+              dypde={0.98}
+              onPress={() =>
+                router.push(`/arrangement/${p.slug}?fra=${encodeURIComponent("Mine vakter")}`)
+              }
+              accessibilityRole="button"
+              accessibilityLabel={`${p.tittel}, ${nartid(start)}`}
+              style={stil.kortinnhold}
+            >
+              <View style={stor ? stil.toppStor : stil.topp}>
+                <Datorute start={start} sesongfarge={sesongFor(start).farge} />
+                <View style={[{ gap: 2 }, !stor && { flex: 1 }]}>
+                  <Tekst variant="liten" farget="messing" halvfet>
+                    {nartid(start).replace(/^./, (b) => b.toUpperCase())}
+                  </Tekst>
+                  <Tekst variant="mellom" halvfet>
+                    {p.tittel}
+                  </Tekst>
+                  <Tekst variant="liten" farget="myk">
+                    kl. {klokka(start).replace(":", ".")} · {p.sted}
+                  </Tekst>
+                </View>
+              </View>
+
+              {p.oppgaver?.length ? (
+                <View style={stil.oppgaver}>
+                  <Tekst variant="liten" farget="myk">
+                    {p.oppgaver.length === 1 ? "Din oppgave" : "Dine oppgaver"}
+                  </Tekst>
+                  {p.oppgaver.map((o) => (
+                    <Tekst key={o} halvfet>
+                      {o}
+                    </Tekst>
+                  ))}
+                </View>
+              ) : null}
+
+              {p.bidrag ? (
+                <View style={stil.oppgaver}>
+                  <Tekst variant="liten" farget="myk">
+                    Du bidrar med
+                  </Tekst>
+                  <Tekst halvfet>{p.bidrag}</Tekst>
+                </View>
+              ) : null}
+            </Trykk>
+
+            <View style={stil.skille} />
+            <Trykk
+              onPress={() => sporAvmelding(p)}
+              disabled={melderAvbud}
+              accessibilityRole="button"
+              accessibilityLabel={`Meld avbud fra ${p.tittel}`}
+              style={stil.avmeld}
+            >
+              <Tekst farget="rod" halvfet>
+                {melderAvbud ? "Melder avbud …" : "Meld avbud"}
+              </Tekst>
+            </Trykk>
+          </Inn>
         );
       })}
 
       {mine && mine.length > 0 ? (
-        <Tekst variant="liten" farget="svak" style={{ marginTop: rom.m }}>
+        <Tekst variant="liten" farget="svak">
           Lista ligger på denne telefonen. Blir du forhindret, meld avbud over — da spør vi
           de andre for deg.
         </Tekst>
       ) : null}
 
+      {mine ? omDeg : null}
+
       <Personvernlenke />
 
       {adminlenke}
-    </ScrollView>
+    </Faneside>
+  );
+}
+
+/** Én opplysning om deg, med «Endre» til høyre. */
+function Rad({
+  navn,
+  verdi,
+  etikett,
+  onPress,
+}: {
+  navn: string;
+  verdi: string;
+  etikett: string;
+  onPress: () => void;
+}) {
+  return (
+    <Trykk
+      dypde={0.985}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={etikett}
+      style={stil.rad}
+    >
+      <View style={{ flex: 1, gap: 2 }}>
+        <Tekst variant="liten" farget="myk">
+          {navn}
+        </Tekst>
+        <Tekst halvfet>{verdi}</Tekst>
+      </View>
+      <Tekst farget="messing" halvfet>
+        Endre
+      </Tekst>
+    </Trykk>
   );
 }
 
 const stil = StyleSheet.create({
-  innhold: { padding: rom.l, paddingBottom: rom.xxxl, gap: rom.m },
-  tomt: { paddingVertical: rom.xxl, gap: rom.s, alignItems: "flex-start" },
-  meg: {
+  tomt: {
+    padding: rom.xl,
+    gap: rom.s,
+    alignItems: "flex-start",
+    borderRadius: radius.kort,
+    backgroundColor: farge.papir,
+    ...skygge.kort,
+  },
+  kort: { backgroundColor: farge.papir, borderRadius: radius.kort, ...skygge.kort },
+  kortinnhold: { padding: rom.l, gap: rom.m },
+  topp: { flexDirection: "row", gap: rom.l, alignItems: "center" },
+  toppStor: { gap: rom.m },
+  oppgaver: {
+    gap: 2,
+    paddingHorizontal: rom.m,
+    paddingVertical: rom.s,
+    borderRadius: radius.liten,
+    backgroundColor: farge.kalk,
+  },
+  skille: { height: 1, backgroundColor: farge.strekSvak, marginHorizontal: rom.l },
+  avmeld: { minHeight: TREFF, alignItems: "center", justifyContent: "center" },
+  omDeg: { gap: rom.m, marginTop: rom.xl },
+  panel: { backgroundColor: farge.papir, borderRadius: radius.kort, ...skygge.kort },
+  rad: {
     flexDirection: "row",
     alignItems: "center",
     gap: rom.m,
     paddingVertical: rom.m,
     paddingHorizontal: rom.l,
-    minHeight: 64,
-    backgroundColor: farge.papir,
-    borderWidth: 1,
-    borderColor: farge.strek,
-    borderRadius: radius.kort,
-  },
-  lenke: { paddingVertical: rom.m, minHeight: 52, justifyContent: "center" },
-  kort: {
-    flexDirection: "row",
-    backgroundColor: farge.papir,
-    borderWidth: 1,
-    borderColor: farge.strek,
-    borderRadius: radius.kort,
-    overflow: "hidden",
-  },
-  kant: { width: 4 },
-  kropp: { flex: 1, padding: rom.l },
-  kortinnhold: { gap: rom.xs },
-  navn: {
-    marginTop: rom.s,
-    paddingTop: rom.s,
-    borderTopWidth: 1,
-    borderTopColor: farge.strekSvak,
-    gap: 2,
+    minHeight: 68,
   },
   adminlenke: { alignSelf: "flex-start", minHeight: TREFF, justifyContent: "center" },
-  avmeld: {
-    marginTop: rom.s,
-    alignSelf: "flex-start",
-    minHeight: TREFF,
-    justifyContent: "center",
-  },
 });

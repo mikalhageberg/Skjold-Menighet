@@ -15,6 +15,7 @@ import {
   SchibstedGrotesk_600SemiBold,
 } from "@expo-google-fonts/schibsted-grotesk";
 import { Apning } from "@/komponenter/Apning";
+import { slippFram } from "@/design/Bevegelse";
 import { farge, skrift, storrelse } from "@/design/tema";
 import { meldInnEnhet, varselrute } from "@/lib/varsler";
 import { oppdaterInnboks } from "@/lib/innboks";
@@ -97,13 +98,18 @@ export default function Rot() {
       >
         <Stack.Screen name="(faner)" options={{ headerShown: false }} />
         <Stack.Screen name="velkommen" options={{ headerShown: false }} />
-        <Stack.Screen name="grupper" options={{ title: "Grupper" }} />
+        <Stack.Screen name="grupper" options={{ headerShown: false }} />
         {/* Arrangementssiden har sin egen tilbakeknapp. Systemets henter
             teksten fra forrige skjerm, og fanene har ingen header å hente
             den fra — og kommer man hit fra et varsel, er det ingen skjerm
             bak i det hele tatt. */}
         <Stack.Screen name="arrangement/[slug]" options={{ headerShown: false }} />
-        <Stack.Screen name="meld-pa/[slug]" options={{ headerShown: false }} />
+        {/* Påmeldingen stiger opp nedenfra: den er en egen liten oppgave man
+            gjør ferdig eller avbryter, ikke et sted lenger inn i appen. */}
+        <Stack.Screen
+          name="meld-pa/[slug]"
+          options={{ headerShown: false, animation: "slide_from_bottom" }}
+        />
         <Stack.Screen name="beskjeder/[slug]" options={{ headerShown: false }} />
         {/* Admin-skjermene har også sin egen tilbakeknapp. Systemets, som
             på iOS 26 er en glassknapp, virket ikke fra admin-fanen. */}
@@ -119,7 +125,7 @@ export default function Rot() {
         <Stack.Screen name="adm/samtale/[id]" options={{ headerShown: false }} />
       </Stack>
       {!harProfil && <Redirect href="/velkommen" />}
-      {apner && <Apning ferdig={() => settApner(false)} />}
+      {apner && <Apning paVeiUt={slippFram} ferdig={() => settApner(false)} />}
     </>
   );
 }

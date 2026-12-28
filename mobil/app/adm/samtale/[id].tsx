@@ -19,10 +19,11 @@ import {
   type Beskjed,
 } from "@skjold/delt";
 import { Tilbakeknapp } from "@/komponenter/Tilbakeknapp";
+import { Inn, Trykk } from "@/design/Bevegelse";
 import { Knapp, Notis, Tekst } from "@/design/Grunnelementer";
 import { bekreft } from "@/design/bekreft";
 import { dagnokkel, dagtekst, useTastaturLuft } from "@/design/samtale";
-import { farge, radius, rom, skrift, storrelse, TREFF } from "@/design/tema";
+import { farge, radius, rom, skrift, skygge, storrelse, TREFF } from "@/design/tema";
 import { hentAdminArrangement, sendAdminBeskjed } from "@/lib/admin";
 
 /** Hvor ofte skjermen henter nytt mens den er åpen. */
@@ -57,6 +58,8 @@ export default function AdminSamtale() {
   const [sendesvar, settSendesvar] = useState<{ ok: boolean; melding?: string } | null>(null);
 
   const rulle = useRef<ScrollView>(null);
+  // Første gang står man nederst med én gang. Etterpå ruller det dit.
+  const harRullet = useRef(false);
   const tastaturLuft = useTastaturLuft();
 
   const last = useCallback(async () => {
@@ -163,7 +166,10 @@ export default function AdminSamtale() {
         contentContainerStyle={stil.samtale}
         keyboardShouldPersistTaps="handled"
         // Nyeste nederst, som i en meldingsapp: rull dit når noe kommer til.
-        onContentSizeChange={() => rulle.current?.scrollToEnd({ animated: false })}
+        onContentSizeChange={() => {
+          rulle.current?.scrollToEnd({ animated: harRullet.current });
+          harRullet.current = true;
+        }}
       >
         <View style={stil.forklaring}>
           <Tekst variant="liten" farget="myk" style={{ textAlign: "center" }}>
@@ -183,14 +189,14 @@ export default function AdminSamtale() {
             const forrige = meldinger[i - 1];
             const nyDag = !forrige || dagnokkel(forrige.opprettet) !== dagnokkel(m.opprettet);
             return (
-              <View key={`${m.type}-${m.id}`}>
+              <Inn key={`${m.type}-${m.id}`} fra={14}>
                 {nyDag ? (
                   <Tekst variant="etikett" farget="svak" style={stil.dag}>
                     {dagtekst(m.opprettet)}
                   </Tekst>
                 ) : null}
                 <Boble melding={m} />
-              </View>
+              </Inn>
             );
           })
         )}
@@ -257,17 +263,13 @@ export default function AdminSamtale() {
               maxLength={MAKS_BESKJED}
               style={stil.inn}
             />
-            <Pressable
+            <Trykk
               onPress={spor}
               disabled={!tekst.trim() || sender}
               accessibilityRole="button"
               accessibilityLabel="Send til alle påmeldte"
               accessibilityState={{ disabled: !tekst.trim() || sender, busy: sender }}
-              style={({ pressed }) => [
-                stil.send,
-                (!tekst.trim() || sender) && stil.sendAv,
-                pressed && { opacity: 0.82 },
-              ]}
+              style={[stil.send, (!tekst.trim() || sender) && stil.sendAv]}
             >
               {sender ? (
                 <ActivityIndicator color={farge.papir} />
@@ -276,7 +278,7 @@ export default function AdminSamtale() {
                   Send
                 </Tekst>
               )}
-            </Pressable>
+            </Trykk>
           </View>
         </View>
       )}
@@ -341,11 +343,11 @@ const stil = StyleSheet.create({
   topplinje: {
     backgroundColor: farge.kalk,
     borderBottomWidth: 1,
-    borderBottomColor: farge.strekSvak,
+    borderBottomColor: farge.strek,
     paddingHorizontal: rom.m,
     paddingBottom: rom.s,
   },
-  tittel: { paddingHorizontal: rom.xs, gap: 2 },
+  tittel: { paddingHorizontal: rom.xs, paddingTop: rom.xs, gap: 2 },
   midt: { flex: 1, alignItems: "center", justifyContent: "center", padding: rom.l },
   samtale: { padding: rom.l, gap: rom.m, paddingBottom: rom.xl },
   forklaring: {
@@ -369,13 +371,12 @@ const stil = StyleSheet.create({
   },
   bobleAndre: {
     backgroundColor: farge.papir,
-    borderWidth: 1,
-    borderColor: farge.strek,
-    borderBottomLeftRadius: radius.liten,
+    borderBottomLeftRadius: 4,
+    ...skygge.kort,
   },
   bobleEgen: {
     backgroundColor: farge.gran,
-    borderBottomRightRadius: radius.liten,
+    borderBottomRightRadius: 4,
   },
   skrivefelt: {
     gap: rom.s,
@@ -429,5 +430,5 @@ const stil = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  sendAv: { backgroundColor: farge.granSvak },
+  sendAv: { backgroundColor: farge.granLys },
 });

@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Inn } from "@/design/Bevegelse";
 import { Felt, Knapp, Tekst } from "@/design/Grunnelementer";
+import { Kirkeglass } from "@/komponenter/Glass";
 import { TastaturRulle } from "@/design/Tastatur";
 import { farge, rom } from "@/design/tema";
 import { hentProfil, lagreProfil } from "@/lib/profil";
+import { Topplinje } from "@/komponenter/Tilbakeknapp";
 import { Personvernlenke } from "@/komponenter/Personvernlenke";
 
 /**
@@ -24,6 +28,7 @@ export default function Velkommen() {
   const router = useRouter();
   const { rediger } = useLocalSearchParams<{ rediger?: string }>();
   const redigerer = rediger === "1";
+  const insets = useSafeAreaInsets();
 
   const [navn, settNavn] = useState("");
   const [telefon, settTelefon] = useState("");
@@ -60,23 +65,31 @@ export default function Velkommen() {
       <Stack.Screen
         options={{
           title: redigerer ? "Om deg" : "",
-          headerShown: redigerer,
+          headerShown: false,
           gestureEnabled: redigerer,
         }}
       />
-      <TastaturRulle style={{ backgroundColor: farge.kalk }} contentContainerStyle={stil.innhold}>
-        {!redigerer && (
-          <View style={stil.hode}>
-            <View style={stil.merke}>
-              <View style={[stil.stripe, { backgroundColor: "#59468c" }]} />
-              <View style={[stil.stripe, { backgroundColor: "#a07a1c" }]} />
-              <View style={[stil.stripe, { backgroundColor: "#99332a" }]} />
-              <View style={[stil.stripe, { backgroundColor: "#3d6b55" }]} />
+      {redigerer && <Topplinje />}
+      <TastaturRulle
+        style={{ backgroundColor: farge.kalk }}
+        contentContainerStyle={[
+          stil.innhold,
+          { paddingTop: redigerer ? rom.m : insets.top + rom.xl },
+        ]}
+      >
+        {redigerer ? (
+          <Tekst variant="mega" halvfet accessibilityRole="header">
+            Om deg
+          </Tekst>
+        ) : (
+          <Inn style={stil.hode}>
+            <View style={{ marginBottom: rom.m }}>
+              <Kirkeglass />
             </View>
-            <Tekst variant="etikett" farget="myk">
+            <Tekst variant="liten" farget="myk">
               Velkommen · steg 1 av 2
             </Tekst>
-            <Tekst variant="stor" halvfet>
+            <Tekst variant="mega" halvfet accessibilityRole="header">
               Skjold menighet
             </Tekst>
             <Tekst farget="myk">
@@ -84,10 +97,10 @@ export default function Velkommen() {
               for deg. Skriv navnet ditt én gang, så slipper du å fylle ut det samme hver
               gang.
             </Tekst>
-          </View>
+          </Inn>
         )}
 
-        <View style={{ gap: rom.l }}>
+        <Inn nr={2} style={{ gap: rom.l }}>
           <Felt
             etikett="Hva heter du?"
             value={navn}
@@ -124,9 +137,9 @@ export default function Velkommen() {
             autoComplete="email"
             textContentType="emailAddress"
           />
-        </View>
+        </Inn>
 
-        <View style={{ gap: rom.m, alignItems: "stretch" }}>
+        <Inn nr={4} style={{ gap: rom.m, alignItems: "stretch" }}>
           <Knapp
             tittel={redigerer ? "Lagre" : "Neste"}
             onPress={lagre}
@@ -142,7 +155,7 @@ export default function Velkommen() {
           )}
 
           <Personvernlenke />
-        </View>
+        </Inn>
       </TastaturRulle>
     </>
   );
@@ -151,12 +164,9 @@ export default function Velkommen() {
 const stil = StyleSheet.create({
   innhold: {
     padding: rom.xl,
-    paddingTop: rom.xxxl,
+    paddingTop: rom.xl,
     paddingBottom: rom.xxxl * 2,
     gap: rom.xxl,
   },
   hode: { gap: rom.s },
-  // Kirkeåret i miniatyr — fargene i glasset på appikonet.
-  merke: { flexDirection: "row", gap: 3, marginBottom: rom.l },
-  stripe: { width: 18, height: 5, borderRadius: 1 },
 });

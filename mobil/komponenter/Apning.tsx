@@ -21,6 +21,8 @@ import { farge } from "@/design/tema";
 
 const SLUTT = 2300;
 const TENN_MS = 280;
+/** Når kirka begynner å tone bort, og appen bak kommer til syne. */
+const TONER_UT = 2060;
 
 /** Rekkefølgen lysene tennes i, med tidspunktet i millisekunder. */
 const LYS = [
@@ -47,7 +49,14 @@ const GLOD_BREDDE = 460;
 /** Hvor langt under midten av bildet korsvinduet har sin midte. */
 const VINDU_NED = 20;
 
-export function Apning({ ferdig }: { ferdig: () => void }) {
+export function Apning({
+  ferdig,
+  paVeiUt,
+}: {
+  ferdig: () => void;
+  /** Kalles når appen bak begynner å vises, så innholdet kan gli inn da. */
+  paVeiUt: () => void;
+}) {
   // Én klokke styrer alt. Da går hele animasjonen på den native tråden, og
   // hakker ikke selv om appen er opptatt med å starte.
   const tid = useRef(new Animated.Value(0)).current;
@@ -61,8 +70,15 @@ export function Apning({ ferdig }: { ferdig: () => void }) {
   const lastet = useRef(0);
   const ferdigRef = useRef(ferdig);
   ferdigRef.current = ferdig;
+  const paVeiUtRef = useRef(paVeiUt);
+  paVeiUtRef.current = paVeiUt;
+  const slipp = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (slipp.current) clearTimeout(slipp.current);
+  }, []);
 
   const tonBort = useCallback(() => {
+    paVeiUtRef.current();
     Animated.timing(synlig, { toValue: 0, duration: 220, useNativeDriver: true }).start(() =>
       ferdigRef.current(),
     );
@@ -77,6 +93,7 @@ export function Apning({ ferdig }: { ferdig: () => void }) {
       tonBort();
       return;
     }
+    slipp.current = setTimeout(() => paVeiUtRef.current(), TONER_UT);
     Animated.timing(tid, {
       toValue: SLUTT,
       duration: SLUTT,
@@ -110,7 +127,7 @@ export function Apning({ ferdig }: { ferdig: () => void }) {
       aria-hidden
     >
       <Pressable style={StyleSheet.absoluteFill} onPress={tonBort} accessible={false}>
-        <Animated.View style={[stil.flate, { opacity: mellom([2060, SLUTT], [1, 0]) }]}>
+        <Animated.View style={[stil.flate, { opacity: mellom([TONER_UT, SLUTT], [1, 0]) }]}>
           <Animated.View style={[stil.kirke, { transform: [{ scale: zoom }] }]}>
             <Animated.Image
               source={GLOD}

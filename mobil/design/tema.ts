@@ -1,3 +1,5 @@
+import { FIOLETT, GRONN, GULL, ROD } from "@skjold/delt";
+
 /**
  * Designsystemet i appen.
  *
@@ -10,16 +12,50 @@
 export const farge = {
   kalk: "#EFF2EE",
   kalkDyp: "#E5EAE5",
-  papir: "#FAFBF8",
+  papir: "#FFFFFF",
   gran: "#16302A",
   granMyk: "#3F5B53",
-  granSvak: "#748982",
+  // Den svakeste teksten vi har, men fortsatt over 4,5:1 mot kalken.
+  granSvak: "#586C65",
+  /** Avslåtte knapper og brytere. Aldri til tekst. */
+  granLys: "#A9B8B1",
   strek: "#D3DBD5",
   strekSvak: "#E3E9E4",
-  messing: "#8F6716",
-  messingLys: "#ECDFC2",
+  messing: "#7D590F",
+  messingLys: "#F3EAD3",
   rod: "#99332A",
+  rodLys: "#F6E4E0",
+  gronnLys: "#DDE9E1",
+  /** Lyset i ei rute som nettopp er tent — korset i tårnet på merket. */
+  lys: "#E3B64C",
 } as const;
+
+/* ── Glasset ─────────────────────────────────────────────────────────── */
+// Vinduet i Skjold kirke er satt sammen av små, fargede ruter. Kirkeårets
+// farge vises som slikt glass: datoen på kortene, toppen av arrangementet og
+// rutene som tennes når noen sier ja.
+
+export type Glass = {
+  /** Fylt rute. Hvit tekst oppå har minst 5:1. */
+  dyp: string;
+  /** Ei rute det ikke er lys i ennå. */
+  svak: string;
+  /** Kanten på ei slik rute. */
+  kant: string;
+};
+
+const GLASS: Record<string, Glass> = {
+  [FIOLETT]: { dyp: "#59468C", svak: "#EFECF6", kant: "#A79BC6" },
+  // Gullet er mørkere enn i kirkeaar.ts, så hvit tekst er til å lese.
+  [GULL]: { dyp: "#8C6912", svak: "#F8F1DF", kant: "#C4AA68" },
+  [ROD]: { dyp: "#99332A", svak: "#F9ECE9", kant: "#CF958E" },
+  [GRONN]: { dyp: "#3D6B55", svak: "#EAF2ED", kant: "#94B3A3" },
+};
+
+/** Glasset for en farge fra `sesongFor`. */
+export function glassFor(sesongfarge: string): Glass {
+  return GLASS[sesongfarge] ?? GLASS[GRONN];
+}
 
 export const skrift = {
   // Fraunces til titler — utskåret, med litt uro i formene.
@@ -54,9 +90,17 @@ export const rom = {
 export const TREFF = 52;
 
 export const radius = {
-  kort: 4,
-  knapp: 4,
-  liten: 2,
+  kort: 18,
+  knapp: 14,
+  liten: 7,
+  /** Hjørnet på ei rute. Glass er skåret, ikke rundet. */
+  rute: 3,
+} as const;
+
+/** Kortene løftes fra kalken med en myk skygge i stedet for en strek. */
+export const skygge = {
+  kort: { boxShadow: "0px 1px 2px rgba(22,48,42,0.07), 0px 6px 18px rgba(22,48,42,0.06)" },
+  linje: { boxShadow: "0px -1px 0px rgba(22,48,42,0.07), 0px -8px 20px rgba(22,48,42,0.05)" },
 } as const;
 
 /* ── Tekststørrelsen på telefonen ────────────────────────────────────── */
@@ -72,6 +116,9 @@ export const radius = {
  * ett ord alene blir bredere enn hele kortet.
  */
 export const MAKS_TITTELSKALA = 1.5;
+
+/** Sidetitlene er alt store. Med mer enn dette brekkes «Formiddagstreff» på en smal telefon. */
+export const MAKS_MEGASKALA = 1.2;
 
 /**
  * Fra denne tekststørrelsen legges ting under hverandre i stedet for ved

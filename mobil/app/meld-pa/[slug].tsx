@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Animated, StyleSheet, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   dato,
   pameldingsstatus,
+  sesongFor,
   ukedag,
   type ArrangementMedAntall,
   type OppgaveValg,
@@ -14,9 +15,12 @@ import { husk, minPameldingId } from "@/lib/lager";
 import { hentProfil, lagreProfil } from "@/lib/profil";
 import { hentPushToken } from "@/lib/varsler";
 import { Hake, Kalenderknapp } from "@/komponenter/Kalenderknapp";
+import { Ruter } from "@/komponenter/Glass";
+import { Inn, mykOvergang, tempo, Trykk, useAvPa, useRolig, UT } from "@/design/Bevegelse";
+import { Bunnlinje } from "@/design/Bunnlinje";
 import { TastaturRulle } from "@/design/Tastatur";
-import { Avkryss, Felt, Knapp, Notis, Tekst } from "@/design/Grunnelementer";
-import { farge, radius, rom, TREFF } from "@/design/tema";
+import { Avkryss, Felt, Hakeboks, Knapp, Notis, Tekst } from "@/design/Grunnelementer";
+import { farge, glassFor, radius, rom, skygge, TREFF } from "@/design/tema";
 
 /**
  * Påmeldingen, på en skjerm for seg selv.
@@ -62,17 +66,17 @@ export default function Pameldingsskjerm() {
 
   const topplinje = (
     <View style={[stil.topplinje, { paddingTop: insets.top }]}>
-      <Pressable
+      <Trykk
         onPress={lukk}
         accessibilityRole="button"
         accessibilityLabel="Avbryt påmeldingen"
         hitSlop={8}
-        style={({ pressed }) => [stil.avbryt, pressed && { backgroundColor: farge.kalkDyp }]}
+        style={stil.avbryt}
       >
-        <Tekst variant="mellom" farget="messing" halvfet>
+        <Tekst farget="messing" halvfet>
           Avbryt
         </Tekst>
-      </Pressable>
+      </Trykk>
     </View>
   );
 
@@ -114,13 +118,17 @@ export default function Pameldingsskjerm() {
     return (
       <View style={{ flex: 1, paddingTop: insets.top }}>
         <TastaturRulle contentContainerStyle={stil.innhold}>
-          <Bekreftelse varsler={kvittert.varsler} oppgaver={kvittert.oppgaver}>
+          <Bekreftelse
+            arrangement={arrangement}
+            varsler={kvittert.varsler}
+            oppgaver={kvittert.oppgaver}
+          >
             <Kalenderknapp arrangement={arrangement} ramme={false} />
           </Bekreftelse>
         </TastaturRulle>
-        <View style={[stil.bunn, { paddingBottom: insets.bottom + rom.m }]}>
+        <Bunnlinje>
           <Knapp tittel="Ferdig" onPress={lukk} fyllBredde />
-        </View>
+        </Bunnlinje>
       </View>
     );
   }
@@ -171,44 +179,34 @@ const HAKE_MS = 640;
  * de to kjempet om oppmerksomheten.
  */
 function Bekreftelse({
+  arrangement,
   varsler,
   oppgaver,
   children,
 }: {
+  /** Slik det var før man meldte seg, så ens egne ruter kan tennes. */
+  arrangement: ArrangementMedAntall;
   varsler: boolean;
   oppgaver: string[];
   children: React.ReactNode;
 }) {
-  const innhold = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.timing(innhold, {
-      toValue: 1,
-      duration: 260,
-      delay: HAKE_MS,
-      useNativeDriver: true,
-    }).start();
-  }, [innhold]);
-
   return (
-    <Notis tone="klar">
+    <View style={stil.kvittering} accessibilityLiveRegion="polite">
       <Hake />
 
-      <Animated.View
-        style={{
-          gap: rom.s,
-          opacity: innhold,
-          transform: [
-            { translateY: innhold.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) },
-          ],
-        }}
-      >
-        <Tekst variant="etikett" farget="myk" style={{ textAlign: "center" }}>
+      <Inn forsinkelse={HAKE_MS} style={{ gap: rom.m, alignItems: "center" }}>
+        <Tekst variant="mega" halvfet accessibilityRole="header" style={{ textAlign: "center" }}>
           Du står på lista
         </Tekst>
-        <Tekst variant="mellom" halvfet style={{ textAlign: "center" }}>
-          Takk for at du stiller.
-        </Tekst>
+        {/* Ens egen rute i vinduet tennes, i gull. */}
+        <Ruter
+          arrangement={arrangement}
+          sesongfarge={sesongFor(new Date(arrangement.starter)).farge}
+          nye={Math.max(1, oppgaver.length)}
+          stor
+          forsinkelse={HAKE_MS + 200}
+        />
+        <Tekst style={{ textAlign: "center" }}>Takk for at du stiller.</Tekst>
         {oppgaver.length > 0 ? (
           <Tekst style={{ textAlign: "center" }}>
             {oppgaver.length === 1 ? "Din oppgave: " : "Dine oppgaver: "}
@@ -221,8 +219,8 @@ function Bekreftelse({
             : "Du finner vakta under Mine vakter. Skru på varsler om du vil ha påminnelse dagen før."}
         </Tekst>
         <View style={{ marginTop: rom.s, alignItems: "center" }}>{children}</View>
-      </Animated.View>
-    </Notis>
+      </Inn>
+    </View>
   );
 }
 
@@ -260,7 +258,7 @@ function Skjema({
   onPameldt: (kvittering: { varsler: boolean; oppgaver: string[] }) => void;
 }) {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const stille = useRolig();
   const [navn, settNavn] = useState("");
   const [telefon, settTelefon] = useState("");
   const [epost, settEpost] = useState("");
@@ -305,7 +303,7 @@ function Skjema({
   function ga(til: Steg) {
     const retning = stegliste.indexOf(til) > nr ? 1 : -1;
     settFeil(null);
-    glid.setValue(retning);
+    if (!stille) glid.setValue(retning);
     settSteg(til);
   }
 
@@ -313,7 +311,12 @@ function Skjema({
   // rulleliste (for å begynne øverst), og en animasjon som var startet før
   // den kom, ville stoppet sammen med den gamle og latt steget stå usynlig.
   useEffect(() => {
-    Animated.timing(glid, { toValue: 0, duration: 240, useNativeDriver: true }).start();
+    Animated.timing(glid, {
+      toValue: 0,
+      duration: tempo.myk + 60,
+      easing: UT,
+      useNativeDriver: true,
+    }).start();
   }, [steg, glid]);
 
   /** Sjekker steget man står på, og gir false om noe mangler. */
@@ -403,13 +406,16 @@ function Skjema({
 
   return (
     <>
+      {/* Står utenfor steget, så streken får vokse fra det ene til det neste. */}
+      <View style={stil.steghode}>
+        <Stegviser steg={stegliste} na={nr} sesongfarge={sesongFor(start).farge} />
+        <Tekst variant="liten" farget="myk" numberOfLines={2}>
+          {arrangement.tittel} · {ukedag(start)} {dato(start)}
+        </Tekst>
+      </View>
       {/* Ny nøkkel per steg, så hvert steg begynner øverst. */}
       <TastaturRulle key={steg} contentContainerStyle={stil.innhold}>
         <View style={{ gap: rom.m }}>
-          <Tekst variant="etikett" farget="myk" numberOfLines={2}>
-            {arrangement.tittel} · {ukedag(start)} {dato(start)}
-          </Tekst>
-          <Stegviser steg={stegliste} na={nr} />
           <Tekst variant="stor" halvfet accessibilityRole="header">
             {STEGNAVN[steg]}
           </Tekst>
@@ -440,14 +446,14 @@ function Skjema({
 
               <View style={stil.megrad}>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Tekst variant="etikett" farget="myk">
+                  <Tekst variant="liten" farget="myk">
                     Du melder deg som
                   </Tekst>
                   <Tekst variant="mellom" halvfet>
                     {navn || "…"}
                   </Tekst>
                 </View>
-                <Pressable
+                <Trykk
                   onPress={() => router.push("/velkommen?rediger=1")}
                   accessibilityRole="button"
                   accessibilityLabel="Endre hvem du er"
@@ -456,7 +462,7 @@ function Skjema({
                   <Tekst farget="messing" halvfet>
                     Endre
                   </Tekst>
-                </Pressable>
+                </Trykk>
               </View>
               {feltfeil.navn ? (
                 <Tekst variant="liten" farget="rod">
@@ -473,7 +479,10 @@ function Skjema({
                 }
                 pakrevd={arrangement.krev_telefon}
                 merket={delTelefon}
-                onEndre={settDelTelefon}
+                onEndre={(v) => {
+                  mykOvergang();
+                  settDelTelefon(v);
+                }}
               >
                 <Felt
                   etikett="Telefon"
@@ -503,7 +512,10 @@ function Skjema({
                 }
                 pakrevd={arrangement.krev_epost}
                 merket={delEpost}
-                onEndre={settDelEpost}
+                onEndre={(v) => {
+                  mykOvergang();
+                  settDelEpost(v);
+                }}
               >
                 <Felt
                   etikett="E-post"
@@ -554,9 +566,11 @@ function Skjema({
                   ? `${telefon}${delNummer ? " — vises til de andre frivillige" : " — bare til den ansvarlige"}`
                   : "Deles ikke"}
               </Oversiktsrad>
-              <Oversiktsrad navn="E-post">{delEpost ? epost : "Deles ikke"}</Oversiktsrad>
+              <Oversiktsrad navn="E-post" siste={oppgaver.length === 0}>
+                {delEpost ? epost : "Deles ikke"}
+              </Oversiktsrad>
               {oppgaver.length > 0 ? (
-                <Oversiktsrad navn={valgteOppgaver.length === 1 ? "Oppgave" : "Oppgaver"}>
+                <Oversiktsrad navn={valgteOppgaver.length === 1 ? "Oppgave" : "Oppgaver"} siste>
                   {valgteOppgaver.map((o) => o.tittel).join("\n")}
                 </Oversiktsrad>
               ) : null}
@@ -565,7 +579,7 @@ function Skjema({
         </Animated.View>
       </TastaturRulle>
 
-      <View style={[stil.bunn, { paddingBottom: insets.bottom + rom.m }]}>
+      <Bunnlinje>
         {steg === "oversikt" ? (
           <Knapp tittel="Jeg kan hjelpe" onPress={send} travel={sender} fyllBredde />
         ) : (
@@ -580,30 +594,46 @@ function Skjema({
             fyllBredde
           />
         ) : null}
-      </View>
+      </Bunnlinje>
     </>
   );
 }
 
 /** Prikkene øverst, og hvilket steg av hvor mange man står på. */
-function Stegviser({ steg, na }: { steg: Steg[]; na: number }) {
+function Stegviser({
+  steg,
+  na,
+  sesongfarge,
+}: {
+  steg: Steg[];
+  na: number;
+  sesongfarge: string;
+}) {
   return (
     <View style={{ gap: rom.xs }}>
       <View style={stil.prikker} accessibilityElementsHidden importantForAccessibility="no">
         {steg.map((s, i) => (
-          <View
-            key={s}
-            style={[
-              stil.stegprikk,
-              i === na && stil.stegprikkNa,
-              i < na && { backgroundColor: farge.granMyk },
-            ]}
-          />
+          <Stegstrek key={s} fylt={i <= na} farge={glassFor(sesongfarge).dyp} />
         ))}
       </View>
-      <Tekst variant="etikett" farget="myk" accessibilityLiveRegion="polite">
+      <Tekst variant="liten" halvfet accessibilityLiveRegion="polite">
         Steg {na + 1} av {steg.length}
       </Tekst>
+    </View>
+  );
+}
+
+/** Fylles fra venstre når man kommer til steget, og tømmes når man går tilbake. */
+function Stegstrek({ fylt, farge: f }: { fylt: boolean; farge: string }) {
+  const v = useAvPa(fylt);
+  return (
+    <View style={stil.stegstrek}>
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: f, transformOrigin: "left", transform: [{ scaleX: v }] },
+        ]}
+      />
     </View>
   );
 }
@@ -639,7 +669,11 @@ function Delevalg({
       ) : (
         <Avkryss merket={merket} onEndre={onEndre} tekst={`Del ${tekst.toLowerCase()}`} hjelp={hjelp} />
       )}
-      {merket ? <View style={{ gap: rom.m }}>{children}</View> : null}
+      {merket ? (
+        <Inn fra={-8} style={{ gap: rom.m }}>
+          {children}
+        </Inn>
+      ) : null}
     </View>
   );
 }
@@ -662,22 +696,16 @@ function Oppgavekort({
       : "Ledig";
 
   return (
-    <Pressable
+    <Trykk
+      dypde={0.98}
       onPress={onTrykk}
       disabled={tatt}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: valgt, disabled: tatt }}
       accessibilityLabel={`${oppgave.tittel}. ${oppgave.beskrivelse ?? ""} ${plasstekst}`}
-      style={({ pressed }) => [
-        stil.oppgave,
-        valgt && stil.oppgaveValgt,
-        tatt && stil.oppgaveTatt,
-        pressed && !tatt && { opacity: 0.8 },
-      ]}
+      style={[stil.oppgave, valgt && stil.oppgaveValgt, tatt && stil.oppgaveTatt]}
     >
-      <View style={[stil.boks, valgt && stil.boksValgt]}>
-        {valgt ? <View style={stil.boksHake} /> : null}
-      </View>
+      {tatt ? <View style={stil.tattrute} /> : <Hakeboks merket={valgt} />}
       <View style={{ flex: 1, gap: 2 }}>
         <Tekst halvfet style={tatt ? { textDecorationLine: "line-through" } : null}>
           {oppgave.tittel}
@@ -691,13 +719,21 @@ function Oppgavekort({
           {plasstekst}
         </Tekst>
       </View>
-    </Pressable>
+    </Trykk>
   );
 }
 
-function Oversiktsrad({ navn, children }: { navn: string; children: React.ReactNode }) {
+function Oversiktsrad({
+  navn,
+  siste,
+  children,
+}: {
+  navn: string;
+  siste?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <View style={stil.faktarad}>
+    <View style={[stil.faktarad, siste && { borderBottomWidth: 0 }]}>
       <Tekst variant="liten" farget="myk">
         {navn}
       </Tekst>
@@ -708,10 +744,10 @@ function Oversiktsrad({ navn, children }: { navn: string; children: React.ReactN
 
 const stil = StyleSheet.create({
   innhold: { padding: rom.l, paddingBottom: rom.xxxl, gap: rom.xl },
+  kvittering: { gap: rom.s, paddingTop: rom.xl },
+  steghode: { gap: rom.xs, paddingHorizontal: rom.l, paddingBottom: rom.s },
   topplinje: {
     backgroundColor: farge.kalk,
-    borderBottomWidth: 1,
-    borderBottomColor: farge.strekSvak,
     paddingHorizontal: rom.m,
     paddingBottom: rom.xs,
   },
@@ -720,19 +756,8 @@ const stil = StyleSheet.create({
     minHeight: TREFF,
     justifyContent: "center",
     paddingHorizontal: rom.s,
-    borderRadius: 4,
   },
   midt: { flex: 1, alignItems: "center", justifyContent: "center", padding: rom.l },
-  // Knappene står fast nederst. Den som leter etter «Neste», skal ikke
-  // måtte vite at den ligger lenger ned i en liste.
-  bunn: {
-    gap: rom.m,
-    paddingHorizontal: rom.l,
-    paddingTop: rom.m,
-    backgroundColor: farge.kalk,
-    borderTopWidth: 1,
-    borderTopColor: farge.strekSvak,
-  },
   faktarad: {
     paddingVertical: rom.m,
     borderBottomWidth: 1,
@@ -744,59 +769,49 @@ const stil = StyleSheet.create({
     alignItems: "center",
     gap: rom.m,
     backgroundColor: farge.papir,
-    borderWidth: 1,
-    borderColor: farge.strek,
-    borderRadius: 4,
+    borderRadius: radius.kort,
+    ...skygge.kort,
     paddingVertical: rom.m,
     paddingHorizontal: rom.l,
   },
   endre: { minHeight: TREFF, justifyContent: "center", paddingHorizontal: rom.s },
   prikker: { flexDirection: "row", gap: rom.xs },
-  stegprikk: { height: 5, flex: 1, borderRadius: 3, backgroundColor: farge.strek },
-  stegprikkNa: { backgroundColor: farge.gran },
+  stegstrek: {
+    height: 8,
+    flex: 1,
+    borderRadius: radius.rute,
+    overflow: "hidden",
+    backgroundColor: farge.strek,
+  },
   delevalg: {
     gap: rom.s,
-    paddingHorizontal: rom.m,
-    paddingVertical: rom.xs,
-    borderWidth: 1,
-    borderColor: farge.strekSvak,
+    paddingHorizontal: rom.l,
+    paddingVertical: rom.s,
     borderRadius: radius.kort,
     backgroundColor: farge.papir,
+    ...skygge.kort,
   },
-  delevalgPa: { borderColor: farge.strek, paddingBottom: rom.m },
+  delevalgPa: { paddingBottom: rom.l },
   oppgave: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: rom.m,
     minHeight: TREFF,
-    padding: rom.m,
-    borderWidth: 1,
-    borderColor: farge.strek,
+    padding: rom.l,
+    borderWidth: 2,
+    borderColor: farge.papir,
     borderRadius: radius.kort,
     backgroundColor: farge.papir,
+    ...skygge.kort,
   },
-  oppgaveValgt: { borderColor: farge.gran, borderWidth: 2, padding: rom.m - 1 },
-  oppgaveTatt: { opacity: 0.55 },
-  boks: {
-    width: 26,
-    height: 26,
-    marginTop: 1,
-    borderRadius: radius.liten,
-    borderWidth: 1,
-    borderColor: farge.granMyk,
+  oppgaveValgt: { borderColor: farge.gran },
+  oppgaveTatt: { backgroundColor: farge.kalkDyp, borderColor: farge.kalkDyp, boxShadow: undefined },
+  tattrute: { width: 28 },
+  oversikt: {
+    paddingHorizontal: rom.l,
+    paddingVertical: rom.xs,
+    borderRadius: radius.kort,
     backgroundColor: farge.papir,
-    alignItems: "center",
-    justifyContent: "center",
+    ...skygge.kort,
   },
-  boksValgt: { backgroundColor: farge.gran, borderColor: farge.gran },
-  boksHake: {
-    width: 8,
-    height: 14,
-    borderColor: farge.papir,
-    borderRightWidth: 2.5,
-    borderBottomWidth: 2.5,
-    transform: [{ rotate: "45deg" }],
-    marginTop: -3,
-  },
-  oversikt: { borderTopWidth: 1, borderTopColor: farge.strek },
 });
