@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, Schibsted_Grotesk } from "next/font/google";
 import Link from "next/link";
+import { hentInnlogget } from "@/lib/auth";
 import "./globals.css";
 
 const display = Fraunces({
@@ -25,7 +26,15 @@ export const metadata: Metadata = {
     "Se hva Skjold kirke trenger hjelp til, og meld deg som frivillig til det som passer.",
 };
 
-export default function RotLayout({ children }: { children: React.ReactNode }) {
+/**
+ * Toppen viser hvem som er innlogget, så ingen side kan lages på forhånd.
+ * Uten denne ville bygget, som ikke har noen database, frosset «Demovisning»
+ * inn i hjelp og personvern.
+ */
+export const dynamic = "force-dynamic";
+
+export default async function RotLayout({ children }: { children: React.ReactNode }) {
+  const innlogget = await hentInnlogget();
   return (
     <html lang="nb" className={`${display.variable} ${tekst.variable}`}>
       <body>
@@ -36,8 +45,12 @@ export default function RotLayout({ children }: { children: React.ReactNode }) {
             </Link>
             {/* Navnet lenker allerede hjem, så «Hva skjer» ville sagt det samme to ganger. */}
             <nav className="topp__lenker">
-              <Link href="/admin" className="topp__lenke">
-                For ansvarlige
+              <Link
+                href="/admin"
+                className="topp__lenke"
+                aria-label={innlogget ? `${innlogget.navn}, gå til admin` : undefined}
+              >
+                {innlogget?.navn ?? "For ansvarlige"}
               </Link>
             </nav>
           </div>

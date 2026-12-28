@@ -145,12 +145,17 @@ img {
 }
 
 .topp__lenker {
+  min-width: 0;
   display: flex;
   gap: 1.5rem;
   font-size: var(--t-liten);
 }
 
 .topp__lenke {
+  /* Et langt navn kortes av i stedet for å skyve toppen ut av skjermen. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--gran-myk);
   text-decoration: none;
   padding: 0.5rem 0;
