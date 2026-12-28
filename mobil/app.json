@@ -70,7 +70,16 @@
         }
       ],
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "extraProguardRules": "-keep class expo.modules.notifications.** { *; }"
+          }
+        }
+      ]
     ],
     "extra": {
       "apiBase": "https://skjold.online",
