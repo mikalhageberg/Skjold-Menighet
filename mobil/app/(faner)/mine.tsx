@@ -107,19 +107,15 @@ export default function Mine() {
     </Inn>
   );
 
-  // Inngangen til admin. Liten og nederst: de fleste skal aldri hit.
+  // Inngangen til admin. Stille knapp, nederst: de fleste skal aldri hit.
   const adminlenke =
     admin.innlogget === false ? (
-      <Trykk
+      <Knapp
+        tittel="For administratorer: logg inn"
+        variant="stille"
         onPress={() => router.push("/adm/logg-inn")}
-        accessibilityRole="link"
-        accessibilityLabel="For administratorer: logg inn"
-        style={stil.adminlenke}
-      >
-        <Tekst variant="liten" farget="svak">
-          For administratorer: logg inn
-        </Tekst>
-      </Trykk>
+        fyllBredde
+      />
     ) : null;
 
   return (
@@ -291,5 +287,4 @@ const stil = StyleSheet.create({
     paddingHorizontal: rom.l,
     minHeight: 68,
   },
-  adminlenke: { alignSelf: "flex-start", minHeight: TREFF, justifyContent: "center" },
 });
