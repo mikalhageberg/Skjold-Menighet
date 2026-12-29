@@ -77,6 +77,8 @@ type KnappProps = {
   travel?: boolean;
   deaktivert?: boolean;
   fyllBredde?: boolean;
+  /** Hold teksten på én linje. Får den ikke plass, krymper den i stedet for å brytes. */
+  enLinje?: boolean;
 };
 
 export function Knapp({
@@ -86,6 +88,7 @@ export function Knapp({
   travel,
   deaktivert,
   fyllBredde,
+  enLinje,
 }: KnappProps) {
   const av = deaktivert || travel;
   return (
@@ -110,6 +113,8 @@ export function Knapp({
         <ActivityIndicator color={variant === "fylt" ? farge.papir : farge.gran} />
       ) : (
         <Text
+          numberOfLines={enLinje ? 1 : undefined}
+          adjustsFontSizeToFit={enLinje}
           style={[
             stil.knappTekst,
             variant === "fylt" ? { color: farge.papir } : { color: farge.gran },

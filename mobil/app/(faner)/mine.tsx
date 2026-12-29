@@ -111,8 +111,9 @@ export default function Mine() {
   const adminlenke =
     admin.innlogget === false ? (
       <Knapp
-        tittel="For administratorer: logg inn"
+        tittel="Logg inn som admin"
         variant="stille"
+        enLinje
         onPress={() => router.push("/adm/logg-inn")}
         fyllBredde
       />
