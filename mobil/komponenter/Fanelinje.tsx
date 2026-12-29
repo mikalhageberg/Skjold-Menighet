@@ -22,6 +22,13 @@ export function Fanelinje({
   skjul,
 }: BottomTabBarProps & { /** Navn på faner som ikke skal vises. */ skjul: string[] }) {
   const insets = useSafeAreaInsets();
+  // På iPhone er det bare en tynn strek nederst, og etikettene kan gå litt
+  // ned mot den. På Android kan det ligge knapper der, og de dekker alt som
+  // stikker ned i feltet deres — så der må hele margen være fri.
+  const luftNederst =
+    Platform.OS === "ios"
+      ? Math.max(insets.bottom - rom.s, rom.s)
+      : Math.max(insets.bottom + rom.xs, rom.s);
   const stille = useRolig();
   const [bredde, settBredde] = useState(0);
   const ruter = state.routes.filter((r) => !skjul.includes(r.name));
@@ -40,7 +47,7 @@ export function Fanelinje({
   }, [bredde, fanebredde, valgt, stille, x]);
 
   return (
-    <View style={[stil.linje, { paddingBottom: Math.max(insets.bottom - rom.s, rom.s) }]}>
+    <View style={[stil.linje, { paddingBottom: luftNederst }]}>
       <View
         style={stil.faner}
         accessibilityRole="tablist"
